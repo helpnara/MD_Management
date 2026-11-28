@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>연말정산 체크 편 쇼츠</title>
+<!--
+  느린 여백 쇼츠 · 연말정산 체크 편 (2026-11-28). 세로 1080 × 1920 · 30fps · 33.6초 · 소리 없음.
+  일정표(People_mgmt docs/promo-youtube-stats.md) 12-08(화) 칸 · 돈 · 시간 다리 시험의 마지막 여백 편 · 공개 18:00 → 06:30 (사용자 11-28 · 7회차 분석).
+  첫 물음에 돈 숫자 — 영수증 30만원 × 세액공제 15%(가정 · 예시) = 45,000원 (파이썬 대조). 공제율은 항목 · 해마다 달라 단정하지 않고 "15%라면" 으로만 쓴다.
+  체크상자는 하루 편 · 목록 편에서 잠깐 보였다 — 이 편에서 새로 보이는 것은 노트 정보의 할 일 칸(315).
+  코드에서 읽은 것(RootView): 노트 화면 위 `읽기` · `쓰기` 단추 · 읽기 화면에서 체크상자를 누르면 파일의 [ ] 가 [x](211 · 취소선 없이 상자만 채워짐 — MarkdownHTML) ·
+  `···` → `노트 정보`(⌘⇧I) 시트 — `글` 구역(글자 (공백 포함) · 문단 · 읽는 시간 약 N분) · 체크상자가 있을 때만 `할 일` 구역 `끝낸 일 5 / 7`.
+  노트 글은 지어낸 견본이다.
+-->
+<link rel="stylesheet" href="fonts/local.css">
+<style>
+/* 앱 색은 App/DesignSystem/Palette.swift 의 밝은 판 (1.1.26 · 316) — 종이 · 먹 · 잎 초록 */
+:root{ --paper:#FAF7F1; --raised:#F1ECE3; --grouped:#F3EFE8; --ink:#24211E; --faint:#6B655C; --marker:#B0A99D;
+  --leaf:#4A7429; --leaf2:#6FA53A; --wood:#D6A266; --gold:#C49A45; --red:#E5483C; --stage:#F6F1E7; --stage2:#EDE4D4; }
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--stage)}
+body{font-family:'Noto Sans KR',sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;
+  background:radial-gradient(1200px 900px at 50% -10%, #FFFFFF 0%, var(--stage) 55%, var(--stage2) 100%)}
+#glow{position:absolute;right:-260px;top:-260px;width:820px;height:820px;border-radius:50%;
+  background:radial-gradient(circle, rgba(255,226,170,.5) 0%, rgba(255,226,170,0) 70%)}
+#leafline{position:absolute;left:0;right:0;bottom:0;height:10px;background:linear-gradient(90deg,var(--leaf2),var(--gold),var(--wood))}
+.scene{position:absolute;inset:0;opacity:0}
+
+.hook{position:absolute;left:0;right:0;top:120px;text-align:center}
+.hook .kk{font-size:30px;font-weight:700;letter-spacing:10px;color:var(--leaf);margin-bottom:26px}
+.hook h1{font-family:'Noto Serif KR',serif;font-weight:900;font-size:100px;line-height:1.22;letter-spacing:-2px}
+.hook p{margin-top:26px;font-size:50px;font-weight:700;color:#3F3B36}
+.hook p b{color:var(--red)}
+
+.cap{position:absolute;left:70px;right:70px;top:170px;text-align:center}
+.cap .kicker{display:inline-block;padding:10px 30px;border-radius:40px;background:rgba(74,116,41,.12);color:var(--leaf);font-size:30px;font-weight:700;margin-bottom:26px}
+.cap h2{font-family:'Noto Serif KR',serif;font-weight:900;font-size:84px;line-height:1.22;letter-spacing:-1px}
+.cap p{margin-top:22px;font-size:38px;color:#55514B;font-weight:500;line-height:1.45}
+
+/* 폰 */
+.phone{position:absolute;left:170px;top:700px;width:740px;height:1150px;border-radius:100px;background:#1C1B1A;padding:16px;
+  box-shadow:0 40px 90px rgba(80,60,30,.24), 0 6px 18px rgba(0,0,0,.12)}
+.phone.low{top:760px}
+.screen{position:relative;width:100%;height:100%;border-radius:86px;background:var(--paper);overflow:hidden;color:var(--ink)}
+.island{position:absolute;top:24px;left:50%;margin-left:-95px;width:190px;height:54px;border-radius:30px;background:#1C1B1A;z-index:20}
+.homebar{position:absolute;bottom:20px;left:50%;margin-left:-110px;width:220px;height:10px;border-radius:5px;background:#1C1B1A;opacity:.8;z-index:19}
+.tap{position:absolute;width:120px;height:120px;border-radius:60px;background:rgba(74,116,41,.20);border:4px solid rgba(74,116,41,.55);pointer-events:none;z-index:18;opacity:0}
+.caret{display:inline-block;width:4px;height:1.05em;background:var(--leaf);vertical-align:-0.15em;margin-left:2px;border-radius:2px}
+.layer{position:absolute;inset:0}
+
+/* 홈 화면 */
+.home{background:linear-gradient(180deg,#DCE3EE,#E9E2D6)}
+.home .grid{position:absolute;top:140px;left:52px;right:52px;display:grid;grid-template-columns:repeat(4,1fr);row-gap:34px;justify-items:center}
+.home .ap{width:132px;text-align:center;font-size:24px;color:#2A2724;position:relative;height:170px}
+.home .ap .sq{width:132px;height:132px;border-radius:32px;background:#F4F1EA;margin-bottom:10px;box-shadow:0 6px 16px rgba(0,0,0,.08)}
+.home .ap img{width:132px;height:132px;border-radius:32px;display:block;margin-bottom:10px;box-shadow:0 6px 16px rgba(0,0,0,.12)}
+.home .ap .x{position:absolute;left:-14px;top:-14px;width:46px;height:46px;border-radius:23px;background:#8E8E93;color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;opacity:0;z-index:2}
+.home .dock{position:absolute;left:30px;right:30px;bottom:34px;height:170px;border-radius:50px;background:rgba(255,255,255,.45);display:flex;align-items:center;justify-content:space-around;padding:0 20px}
+.home .dock .sq{width:120px;height:120px;border-radius:30px;background:#F4F1EA;box-shadow:0 6px 16px rgba(0,0,0,.08)}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.28);opacity:0;z-index:5}
+.alert{position:absolute;left:94px;right:94px;top:400px;border-radius:40px;background:rgba(246,246,248,.98);text-align:center;z-index:6;opacity:0;overflow:hidden}
+.alert b{display:block;font-size:32px;padding:38px 30px 34px}
+.alert small{display:block;font-size:24px;color:#55514B;padding:0 36px 28px;line-height:1.45}
+.alert .bt{border-top:1px solid #DCDCE0;font-size:32px;padding:24px 0}
+.alert .bt.red{color:var(--red);font-weight:700}
+
+/* 파일 앱 (이름 없는 그림) */
+.files{background:#FFFFFF}
+.files .hd{position:absolute;top:110px;left:40px;font-size:30px;color:#8A8A8E;display:flex;align-items:center;gap:6px}
+.files .hd svg{width:30px;height:30px;stroke:#8A8A8E;stroke-width:4;fill:none;stroke-linecap:round}
+.files .big{position:absolute;top:160px;left:44px;font-size:60px;font-weight:900}
+.files .lst{position:absolute;top:270px;left:40px;right:40px}
+.files .fr{display:flex;align-items:center;gap:22px;height:110px;border-bottom:1px solid #EDEDF0;font-size:34px}
+.files .fr small{margin-left:auto;font-size:26px;color:#8A8A8E}
+.files .fd{width:54px;height:68px;border-radius:8px;background:#fff;border:2px solid #D8D8DC;flex:none;position:relative}
+.files .fd:after{content:'MD';position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:14px;font-weight:700;color:#8A8A8E}
+.files .fi{width:64px;height:50px;border-radius:9px;background:#7FB6E8;flex:none}
+.files .fr.glow{background:rgba(74,116,41,.10);border-radius:16px}
+
+/* 스토어 (이름 없는 그림) */
+.store{background:#fff}
+.ssf{position:absolute;top:120px;left:40px;right:40px;height:84px;border-radius:24px;background:#EEEEF0;display:flex;align-items:center;padding:0 26px;gap:16px;font-size:34px;color:#24211E}
+.ssf svg{width:36px;height:36px;stroke:#8A8A8E;stroke-width:4;fill:none;flex:none}
+.sres{position:absolute;top:250px;left:40px;right:40px;display:flex;gap:26px;align-items:center}
+.sres img{width:150px;height:150px;border-radius:34px;box-shadow:0 8px 22px rgba(0,0,0,.14);flex:none}
+.sres .nm{font-size:38px;font-weight:700}
+.sres .sb{font-size:25px;color:#8A8A8E;margin-top:6px;line-height:1.35}
+.sres .get{margin-left:auto;flex:none;min-width:130px;height:62px;border-radius:31px;background:#EEF1F6;color:#0A7AFF;font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 26px}
+.ring{width:58px;height:58px;border-radius:29px;border:6px solid #DDE3EC;border-top-color:#0A7AFF}
+.sshots{position:absolute;top:450px;left:40px;right:0;display:flex;gap:22px}
+.sshots i{display:block;width:300px;height:560px;border-radius:30px;background:var(--raised);flex:none}
+
+/* 앱 — 새 디자인 (종이 · 먹 · 잎 초록 · 명조 제목) */
+.app{background:var(--grouped)}
+.abar{position:absolute;top:96px;left:0;right:0;height:110px;display:flex;align-items:center;padding:0 30px;z-index:3}
+.abar .circ{width:76px;height:76px;border-radius:38px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.06)}
+.abar .circ svg{width:34px;height:34px;stroke:var(--ink);stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.abar .mid{position:absolute;left:0;right:0;text-align:center;pointer-events:none}
+.abar .mid b{display:block;font-family:'Noto Serif KR',serif;font-weight:700;font-size:34px}
+.abar .mid small{display:block;font-size:22px;color:var(--faint)}
+.abar .pill{margin-left:auto;height:76px;padding:0 24px;border-radius:38px;background:#fff;display:flex;align-items:center;gap:26px;box-shadow:0 4px 12px rgba(0,0,0,.06)}
+.abar .pill svg{width:40px;height:40px;stroke:var(--leaf);stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.asf{position:absolute;top:220px;left:30px;right:30px;height:76px;border-radius:38px;background:rgba(36,33,30,.07);display:flex;align-items:center;gap:14px;padding:0 26px;font-size:30px;color:var(--faint)}
+.asf svg{width:32px;height:32px;stroke:var(--faint);stroke-width:4;fill:none}
+.alist{position:absolute;top:330px;left:30px;right:30px;background:var(--paper);border-radius:30px;padding:0 30px}
+.arow{padding:24px 0;border-bottom:1px solid rgba(36,33,30,.10)}
+.arow:last-child{border-bottom:none}
+.arow b{display:block;font-family:'Noto Serif KR',serif;font-weight:700;font-size:34px}
+.arow span{display:block;font-size:26px;color:var(--faint);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arow small{display:block;font-size:22px;color:var(--faint);margin-top:4px}
+.flabel{position:absolute;top:300px;left:60px;font-size:26px;color:var(--faint)}
+.editor{background:var(--paper)}
+.ebody{position:absolute;top:240px;left:52px;right:52px;font-size:36px;line-height:1.62}
+.eln{min-height:58px;white-space:pre}
+.eln.t{font-family:'Noto Serif KR',serif;font-weight:700;font-size:58px;line-height:1.35;min-height:90px;letter-spacing:-.5px}
+.eln .mk{color:var(--marker)}
+.ebar{position:absolute;left:0;right:0;bottom:0;height:120px;background:var(--raised);display:flex;align-items:center;justify-content:space-around;padding:0 30px 20px;font-size:32px;color:var(--leaf);font-weight:700}
+
+/* 정리 카드 */
+.bigcard{position:absolute;left:96px;right:96px;top:640px;border-radius:44px;background:#fff;box-shadow:0 40px 80px rgba(80,60,30,.18);padding:26px 50px}
+.bigcard .row{display:flex;align-items:center;gap:28px;font-size:40px;padding:30px 0;border-bottom:1px solid #EEE9E0;opacity:0}
+.bigcard .row:last-child{border-bottom:none}
+.bigcard .row .ck{flex:none;width:62px;height:62px;border-radius:31px;background:var(--leaf);color:#fff;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900}
+.bigcard .row b{min-width:170px;font-weight:700}
+.bigcard .row span{color:#4A4640}
+
+/* 끝 */
+.hero{position:absolute;left:0;right:0;top:300px;text-align:center}
+.hero img{width:300px;height:300px;border-radius:70px;box-shadow:0 40px 80px rgba(120,80,30,.28)}
+.hero h1{font-family:'Noto Serif KR',serif;font-weight:900;font-size:120px;margin-top:50px;letter-spacing:2px}
+.hero .tagline{margin-top:24px;font-family:'Noto Serif KR',serif;font-weight:700;font-size:50px;color:#4A4640}
+.hero .say{font-size:40px;margin-top:80px;font-weight:700;color:var(--leaf)}
+.hero .say2{font-size:36px;margin-top:40px;font-weight:500;color:#55514B}
+.bigsearch{display:flex;align-items:center;gap:22px;margin:24px auto 0;width:760px;height:120px;border-radius:36px;background:#fff;box-shadow:0 20px 50px rgba(80,60,30,.16);padding:0 40px;font-size:52px;font-weight:700;text-align:left}
+.bigsearch svg{width:56px;height:56px;stroke:var(--faint);stroke-width:4;fill:none;flex:none}
+.hero .foot{margin-top:46px;font-size:36px;color:var(--faint);font-weight:500;letter-spacing:2px}
+.pointer{display:inline-block;margin-left:12px;font-size:44px}
+
+.stack{position:absolute;left:150px;right:150px;top:930px}
+.stack .n{height:120px;border-radius:26px;background:var(--paper);box-shadow:0 10px 26px rgba(80,60,30,.12);margin-bottom:22px;padding:22px 34px}
+.stack .n b{display:block;font-family:'Noto Serif KR',serif;font-weight:700;font-size:34px}
+.stack .n span{display:block;font-size:24px;color:var(--faint);margin-top:6px}
+.big2{position:absolute;left:0;right:0;top:760px;text-align:center}
+.big2 .num{font-family:'Noto Serif KR',serif;font-weight:900;font-size:220px;letter-spacing:-4px;color:var(--leaf)}
+.big2 .unit{font-size:44px;font-weight:700;color:#3F3B36;margin-top:6px}
+.days{position:absolute;left:150px;right:150px;top:1220px;display:flex;gap:18px}
+.days i{flex:1;height:150px;border-radius:24px;background:var(--leaf);opacity:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:16px;font-style:normal;color:#fff;font-size:28px;font-weight:700}
+.days i.part{background:var(--leaf2)}
+/* 폴더 화면 찾기 (screenshots/15 의 꼴) */
+.fbar{position:absolute;top:110px;left:0;right:0;text-align:center;font-family:'Noto Serif KR',serif;font-weight:700;font-size:34px}
+.sfield{position:absolute;top:180px;left:30px;right:110px;height:76px;border-radius:38px;background:rgba(36,33,30,.08);display:flex;align-items:center;gap:14px;padding:0 24px;font-size:32px}
+.sfield svg{width:32px;height:32px;stroke:var(--faint);stroke-width:4;fill:none;flex:none}
+.sfield .ph{color:var(--faint)}
+.scancel{position:absolute;top:198px;right:30px;font-size:30px;color:var(--leaf)}
+.res{position:absolute;top:300px;left:30px;right:30px;background:var(--paper);border-radius:30px;padding:0 30px}
+.rr{padding:24px 0;border-bottom:1px solid rgba(36,33,30,.10)}
+.rr:last-child{border-bottom:none}
+.rr b{display:block;font-family:'Noto Serif KR',serif;font-weight:700;font-size:34px}
+.rr span{display:block;font-size:25px;color:#55514B;margin-top:8px;line-height:1.4}
+.rr span em{font-style:normal}
+.rr small{display:flex;align-items:center;gap:10px;font-size:22px;color:var(--faint);margin-top:8px}
+.rr small svg{width:28px;height:22px;stroke:var(--faint);stroke-width:2.4;fill:none}
+.rcount{position:absolute;top:270px;left:62px;font-size:24px;color:var(--faint)}
+.gfoot{position:absolute;left:46px;right:46px;bottom:70px;font-size:24px;color:var(--faint);line-height:1.45}
+/* 연말정산 체크 편 */
+.rcpts{position:absolute;left:0;right:0;top:860px;height:700px}
+.rc{position:absolute;width:300px;padding:26px 28px;border-radius:14px;background:#fff;box-shadow:0 12px 30px rgba(80,60,30,.14);font-size:26px;color:var(--faint)}
+.rc b{display:block;font-size:32px;color:var(--ink);margin-bottom:10px}
+.rc i{display:block;height:8px;border-radius:4px;background:rgba(36,33,30,.08);margin-top:12px;font-style:normal}
+.rc.miss{width:400px;border:4px dashed var(--red);background:#FFF6F4}
+.big2 .num.won{font-size:170px;color:var(--red)}
+.eq{position:absolute;left:0;right:0;top:1060px;text-align:center;font-size:46px;font-weight:700;color:#3F3B36}
+.chkl{position:absolute;left:52px;right:52px;top:340px;font-size:34px;line-height:1.5}
+.chkl .ln{display:flex;align-items:center;min-height:78px;gap:20px}
+.chkl .ln .mk{color:var(--marker);font-family:'Noto Sans Mono',monospace;font-size:30px;flex:none}
+.box{flex:none;width:46px;height:46px;border-radius:10px;border:4px solid var(--marker);display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px;font-weight:900}
+.box.on{background:var(--leaf);border-color:var(--leaf)}
+.ntitle{position:absolute;left:52px;top:220px;font-family:'Noto Serif KR',serif;font-weight:700;font-size:56px}
+.modebtn{position:absolute;top:110px;right:30px;height:70px;padding:0 26px;border-radius:35px;background:#fff;display:flex;align-items:center;color:var(--leaf);font-size:28px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.06)}
+/* 노트 정보 (RootView 노트 정보 시트) */
+.ihd{position:absolute;left:46px;font-size:26px;color:var(--faint)}
+.igrp{position:absolute;left:30px;right:30px;background:var(--paper);border-radius:30px;padding:0 30px}
+.irow{display:flex;justify-content:space-between;align-items:center;height:88px;border-bottom:1px solid rgba(36,33,30,.10);font-size:32px}
+.irow:last-child{border-bottom:none}
+.irow span:last-child{font-variant-numeric:tabular-nums;color:#55514B}
+.irow.hl span:last-child{color:var(--leaf);font-weight:700;font-size:40px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="glow"></div>
+
+  <!-- 0 · 0초부터 다 떠 있는 물음 + 영수증 -->
+  <section class="scene" id="s0">
+    <div class="hook"><div class="kk">연말정산 서류 7가지</div><h1>영수증 30만원 한 장,<br>빠뜨리면 4만 5천원?</h1><p>세액공제 15%라면 — <b>체크</b> 한 장이면</p></div>
+    <div class="rcpts">
+      <div class="rc" style="left:90px;top:0;transform:rotate(-4deg)"><b>의료비</b>안경 구입<i></i><i style="width:60%"></i></div>
+      <div class="rc" style="left:400px;top:60px;transform:rotate(3deg)"><b>교육비</b>교복 구입<i></i><i style="width:70%"></i></div>
+      <div class="rc" style="left:700px;top:10px;transform:rotate(-2deg)"><b>월세</b>계약서 · 이체<i></i><i style="width:50%"></i></div>
+      <div class="rc miss" style="left:170px;top:320px;transform:rotate(2deg)"><b>기부금 300,000원</b>영수증 — 어디 뒀더라?<i></i><i style="width:65%"></i></div>
+      <div class="rc" style="left:620px;top:360px;transform:rotate(-3deg);opacity:.85"><b>간소화 자료</b>PDF 내려받기<i></i><i style="width:55%"></i></div>
+    </div>
+  </section>
+
+  <!-- 1 · 셈 -->
+  <section class="scene" id="s1">
+    <div class="cap" id="c1"><div class="kicker">세액공제 15%라면 (예시)</div><h2>300,000원 × 15%</h2></div>
+    <div class="big2" id="b1" style="top:640px"><div class="num won" id="n1">0원</div><div class="unit">영수증 한 장이 돌려받는 돈</div></div>
+    <div class="eq" id="e1">간소화 자료에 안 뜨는 영수증은 직접 챙겨야 합니다</div>
+  </section>
+
+  <!-- 2 · 쓰기 — 노트 한 장에 - [ ] 일곱 줄 -->
+  <section class="scene" id="s2">
+    <div class="cap" id="c2"><div class="kicker">노트 한 장에</div><h2>- [ ] 일곱 줄</h2><p>줄 앞에 - [ ] 를 치면 할 일 상자</p></div>
+    <div class="phone" id="p2"><div class="screen"><div class="island"></div>
+      <div class="layer editor">
+        <div class="modebtn">읽기</div>
+        <div class="ntitle">연말정산 2026</div>
+        <div class="chkl" id="w2"></div>
+      </div>
+      <div class="homebar"></div>
+    </div></div>
+  </section>
+
+  <!-- 3 · 읽기 — 누르면 파일에 [x] -->
+  <section class="scene" id="s3">
+    <div class="cap" id="c3"><div class="kicker">읽기 화면에서</div><h2>누르면 체크,<br>파일에도 [x]</h2></div>
+    <div class="phone" id="p3" style="top:760px;height:1090px"><div class="screen"><div class="island"></div>
+      <div class="layer editor">
+        <div class="modebtn">쓰기</div>
+        <div class="ntitle">연말정산 2026</div>
+        <div class="chkl" id="r3"></div>
+      </div>
+      <div class="homebar"></div>
+    </div></div>
+  </section>
+
+  <!-- 4 · 노트 정보 — 끝낸 일 5 / 7 -->
+  <section class="scene" id="s4">
+    <div class="cap" id="c4"><div class="kicker">··· → 노트 정보</div><h2>남은 건 두 장</h2><p>체크상자가 있으면 할 일 칸이 보입니다</p></div>
+    <div class="phone" id="p4"><div class="screen"><div class="island"></div>
+      <div class="layer app">
+        <div class="mbar" style="position:absolute;top:96px;left:0;right:0;height:96px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:34px">노트 정보</div>
+        <div class="ihd" style="top:220px">글</div>
+        <div class="igrp" style="top:258px">
+          <div class="irow"><span>글자 (공백 포함)</span><span>214</span></div>
+          <div class="irow"><span>문단</span><span>8</span></div>
+          <div class="irow"><span>읽는 시간</span><span>약 1분</span></div>
+        </div>
+        <div class="ihd" style="top:560px">할 일</div>
+        <div class="igrp" style="top:598px" id="i4">
+          <div class="irow hl"><span>끝낸 일</span><span>5 / 7</span></div>
+        </div>
+        <div id="ring4" style="position:absolute;left:18px;right:18px;top:594px;height:100px;border-radius:34px;border:8px solid var(--leaf);opacity:0"></div>
+      </div>
+      <div class="homebar"></div>
+    </div></div>
+  </section>
+
+  <!-- 5 · 끝 -->
+  <section class="scene" id="s5">
+    <div class="hero" id="h5">
+      <img src="icon.png" alt="">
+      <h1>느린 여백</h1>
+      <div class="tagline">연말정산도 노트 한 장</div>
+      <div class="say">받는 링크는 설명과 고정 댓글에<span class="pointer">👇</span></div>
+      <div class="say2">또는 앱스토어 검색창에</div>
+      <div class="bigsearch"><svg viewBox="0 0 56 56"><circle cx="24" cy="24" r="14"/><path d="M35 35 L46 46"/></svg><span id="bq5"></span></div>
+      <div class="foot">아이폰 · 아이패드 · 무료</div>
+    </div>
+  </section>
+  <div id="leafline"></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (x,a=0,b=1) => Math.min(b, Math.max(a, x));
+const seg = (t,a,b) => clamp((t-a)/(b-a));
+const ease = x => x<.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2;
+const out = x => 1-Math.pow(1-x,3);
+const typed = (str,t,a,cps) => { const arr=[...str]; return arr.slice(0, Math.floor(clamp((t-a)*cps,0,arr.length))).join(''); };
+const blink = t => (Math.floor(t*2.2)%2===0) ? 1 : 0.15;
+const SC = { s0:[0,3.6], s1:[3.6,9.2], s2:[9.2,15.4], s3:[15.4,22.0], s4:[22.0,28.4], s5:[28.4,33.6] };
+const DURATION = 33.6;
+function rise(el,t,a,d=0.7,dy=60){ const p=out(seg(t,a,a+d)); el.style.opacity=p; el.style.transform=`translateY(${(1-p)*dy}px)`; }
+// 지어낸 견본 — 일곱 줄
+const ITEMS = ['간소화 자료 PDF 내려받기','기부금 영수증 (300,000원)','안경 구입 영수증','교복 구입 영수증','월세 계약서 · 이체 내역','부양가족 자료 제공 동의','회사에 제출 (1월 셋째 주)'];
+const DONE_ORDER = [0,1,2,4,5];   // 다섯 줄을 차례로 누른다 → 5 / 7
+function renderS0(t){}
+function renderS1(t){
+  const s=SC.s1[0];
+  rise($('c1'),t,s+0.1); rise($('b1'),t,s+0.3,0.6,40);
+  const k=seg(t,s+0.6,s+2.2); const v=Math.round(45000*ease(k)/100)*100;
+  $('n1').textContent = (k>=1?45000:v).toLocaleString('ko-KR')+'원';
+  rise($('e1'),t,s+2.6,0.5,30);
+}
+function renderS2(t){
+  const s=SC.s2[0];
+  rise($('c2'),t,s+0.1); rise($('p2'),t,s+0.25,0.8,90);
+  const n=Math.floor(clamp((t-(s+1.0))/0.45,0,7));
+  $('w2').innerHTML = ITEMS.slice(0,n).map(x=>`<div class="ln"><span class="mk">- [ ]</span><span class="tx">${x}</span></div>`).join('');
+}
+function renderS3(t){
+  const s=SC.s3[0];
+  rise($('c3'),t,s+0.1); rise($('p3'),t,s+0.25,0.8,90);
+  const done=new Set(DONE_ORDER.filter((_,k)=> t > s+1.4+k*0.55));
+  $('r3').innerHTML = ITEMS.map((x,i)=>`<div class="ln${done.has(i)?' done':''}"><span class="box${done.has(i)?' on':''}">${done.has(i)?'✓':''}</span><span class="tx">${x}</span></div>`).join('');
+}
+function renderS4(t){
+  const s=SC.s4[0];
+  rise($('c4'),t,s+0.1); rise($('p4'),t,s+0.25,0.8,90);
+  const r=seg(t,s+1.4,s+1.8); $('ring4').style.opacity=r;
+}
+function renderS5(t){
+  const s=SC.s5[0];
+  rise($('h5'),t,s+0.2,0.8,40);
+  $('bq5').innerHTML = typed('느린 여백',t,s+2.2,5)+`<span class="caret" style="opacity:${blink(t)}"></span>`;
+}
+function sceneAlpha(t,[a,b],first,last){
+  const i = first ? 1 : out(seg(t,a+0.02,a+0.4));
+  const o = last ? 1 : 1-ease(seg(t,b-0.35,b-0.02));
+  return Math.min(i,o);
+}
+const R = {s0:renderS0,s1:renderS1,s2:renderS2,s3:renderS3,s4:renderS4,s5:renderS5};
+window.render = function(t){
+  const keys=Object.keys(SC);
+  keys.forEach((k,i)=>{
+    const el=$(k); const [a,b]=SC[k];
+    const vis = t>=a && t<b;
+    const alpha = vis ? sceneAlpha(t,SC[k],i===0,i===keys.length-1) : 0;
+    el.style.opacity=alpha; el.style.visibility = alpha>0.001?'visible':'hidden';
+    if(alpha>0.001) R[k](t);
+  });
+};
+window.DURATION = DURATION;
+render(new URLSearchParams(location.search).has('t') ? parseFloat(new URLSearchParams(location.search).get('t')) : 0);
+</script>
+</body>
+</html>
