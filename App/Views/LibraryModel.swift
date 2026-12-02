@@ -824,6 +824,39 @@ final class LibraryModel: ObservableObject {
     /// `didSet` 으로 `last.note` 를 첫 노트로 **덮어써**, 그 뒤에 읽으면 이미 첫 노트였다 — 열 것이 없었다. 아이폰은 저절로 고르지 않아 안 걸렸다.
     /// 모델이 생길 때(어떤 노트도 고르기 전) 읽은 값을 쓴다.
     let lastNotePath: String? = UserDefaults.standard.string(forKey: "last.note")
+    /// **337 — 앱을 열면 마지막 노트가 한 번에** (2026-12-02 사용자 — *폴더 보여주고 노트 선택해서 보여주는 과정으로 인해서 뭔가 사람이
+    /// 자동화시켜놓은 듯한 부자연스러운 느낌 … 마치 미리보기가 열리듯이 빠르고 자연스럽게 한번에*). 예전에는 폴더 전체를 훑은 **뒤에** 열어,
+    /// 폴더 화면 → 기다림 → 목록 칸 → 노트 칸이 차례로 보였다. 이제 폴더가 서자마자 **그 노트의 폴더 하나만** 읽어 먼저 열고,
+    /// 그동안 바깥 화면은 시작 화면과 같은 종이 바탕(`launchCover`)으로 가린다. 폴더 전체 훑기 · 색인은 그 뒤 뒤에서.
+    @Published private(set) var launchCover = false
+    /// 마지막 노트를 먼저 열었다 — 바깥 화면이 아이폰의 칸을 노트 칸으로 세우고(`preferredCompactColumn`) 가리개를 걷는다.
+    @Published private(set) var openedAtLaunch = false
+    private var launchOpenPending = false
+
+    /// 가리개를 걷는다 — 바깥 화면이 노트가 선 뒤에, 또는 안전망으로 몇 초 뒤에.
+    func liftLaunchCover() {
+        if launchCover { launchCover = false }
+    }
+
+    /// 폴더가 선 직후(`use`) 한 번 — 노트가 있고 · 기기에 내려와 있을 때만. 아니면 가리개를 바로 걷고 지금까지의 길(`openLastNote`)로.
+    private func openLastNoteFirst() async {
+        defer { if !openedAtLaunch { launchCover = false } }
+        guard opensLastNote, let store, let path = lastNotePath else { return }
+        guard await store.existingPaths(among: [path]).contains(path) else { return }
+        // 아직 안 내려온 노트(iCloud)는 받기를 기다리며 가리개 뒤에 멈춰 있지 않는다 — 지금까지처럼 연다.
+        guard let summary = await store.summary(of: path), summary.isDownloaded else {
+            log("마지막 노트가 아직 안 내려와 먼저 열지 않음: \(path)")
+            return
+        }
+        await reloadPins()
+        selectedFolder = Paths.directory(of: path)
+        await reloadNotes(switchingFolder: true)
+        guard let commit = await prepareOpen(relativePath: path) else { return }
+        commit()
+        openedAtLaunch = true
+        log("마지막 노트를 먼저 엶: \(path)")
+    }
+
     /// **마지막으로 보던 노트를 연다** (302) — 앱이 선 직후 바깥 화면(`RootView`)이 한 번 부른다.
     ///
     /// 빌드 148 은 이 일을 **폴더 목록 화면**의 `.task(id:)` 에 걸었다 — 아이폰은 앱이 열릴 때 그 위에 노트 목록이 덮여 있어
@@ -1175,6 +1208,12 @@ final class LibraryModel: ObservableObject {
     init(launch: LaunchOptions = .fromProcess()) {
         self.launch = launch
         self.isReading = launch.readingMode
+        // 337 — 마지막 노트로 열 때만 가리개를 처음부터 세운다 (첫 그림에 폴더 화면이 비치지 않게). CI 가 다른 화면을 찍는 인자면 하지 않는다.
+        let wantsLastNote = UserDefaults.standard.bool(forKey: "open.last") && UserDefaults.standard.string(forKey: "last.note") != nil
+            && launch.searchTerm == nil && !launch.newNote && !launch.openFirstNote && !launch.noteMap && !launch.searchSheet
+            && !launch.folderSearch && !launch.attachmentTest && !launch.showDiagnostics && !launch.showSettings
+        self.launchOpenPending = wantsLastNote
+        self.launchCover = wantsLastNote
         if launch.showDiagnostics {
             self.sheet = .diagnostics
         } else if launch.showSettings {
@@ -1284,6 +1323,11 @@ final class LibraryModel: ObservableObject {
         rootPath = choice.url.path
         selectedFolder = ""
         selectedNoteID = nil
+        // 337 — 켤 때 한 번: 폴더 전체를 훑기 전에 마지막 노트부터.
+        if launchOpenPending {
+            launchOpenPending = false
+            await openLastNoteFirst()
+        }
         await working(String(localized: "폴더를 읽는 중")) { _ in
             await reloadPins()
             await reloadFolders()

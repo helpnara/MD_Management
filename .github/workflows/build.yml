@@ -390,6 +390,9 @@ jobs:
           # **화면을 지정해 찍는다.** 앱을 켜기만 하면 한 장밖에 못 본다.
           shoot 01-list.png -sampleFolder
           shoot 02-note.png -sampleFolder -openFirstNote
+          # **337 — 앱을 열면 마지막 노트가 한 번에.** 설정 *마지막 노트로* 를 켜고 마지막 노트를 정해 둔 채(실행 인자 = 설정 값) 켠다.
+          # **3초에** 찍는다 — 폴더 화면이나 노트 목록이 아니라 `앱 구상` 노트가 보여야 한다 (예전에는 폴더 전체를 훑은 뒤 칸이 차례로 넘어갔다).
+          SHOOT_WAIT=3 shoot 23-last-note.png -sampleFolder -open.last YES -last.note "아이디어/앱 구상.md"
           # **큰 글씨** (접근성). 이 한 장이 없으면 Dynamic Type 이 아무것도
           # 안 바꾸고 있는 것을 못 잡는다 — 지난 앱에서 275곳을 나중에 고쳤다.
           shoot 03-large-text.png -sampleFolder -openFirstNote \

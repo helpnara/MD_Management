@@ -11,6 +11,8 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @State private var columnVisibility = NavigationSplitViewVisibility.all
+    /// 337 — 아이폰에서 맨 위에 설 칸. 마지막 노트를 먼저 열었으면 노트 칸으로 — 목록 · 노트 칸이 차례로 밀려 들어오지 않게.
+    @State private var compactColumn = NavigationSplitViewColumn.sidebar
     /// 236 — 키보드가 내려간 뒤 아래 띠 높이를 잠깐 1포인트 바꿔 위 화면이 크기를 다시 재게 한다.
     @State private var bannerNudge: CGFloat = 0
     /// 애플의 평가 창 (`LibraryModel.reviewRequest`).
@@ -25,6 +27,32 @@ struct RootView: View {
             splitView
             StatusBanner()
                 .padding(.bottom, bannerNudge)
+        }
+        // **337 — 첫 화면 가리개.** 마지막 노트로 열 때만, 노트가 설 때까지 시작 화면과 같은 종이 바탕(`LaunchPaper` = `Palette.paper`)을
+        // 그대로 둔다 — 폴더 화면이 비쳤다가 목록 · 노트 칸이 밀려 들어오는 장면이 보이지 않게. 걷을 때는 짧게 옅어진다.
+        .overlay {
+            if library.launchCover {
+                Palette.paper
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.18), value: library.launchCover)
+        .onChange(of: library.openedAtLaunch) { _, opened in
+            guard opened else { return }
+            var quiet = Transaction()
+            quiet.disablesAnimations = true
+            withTransaction(quiet) { compactColumn = .detail }
+            Task { @MainActor in
+                // 칸이 자리를 잡고 노트 글이 그려질 틈.
+                try? await Task.sleep(for: .milliseconds(450))
+                library.liftLaunchCover()
+            }
+        }
+        // 안전망 — 무엇이 늦어져도 가리개가 남지 않는다.
+        .task {
+            try? await Task.sleep(for: .seconds(2))
+            library.liftLaunchCover()
         }
         // **키보드가 내려간 뒤 화면을 한 번 다시 재게 한다** (236, 2026-10-11 사용자 화면). 띠가 떠 있는 채 쓰기에서
         // 목록으로 돌아오면 목록이 **키보드가 떠 있던 때의 높이**에서 잘렸다 — 띠가 없으면 안 잘렸고(사용자 확인), 띠를 닫으면
@@ -49,7 +77,7 @@ struct RootView: View {
     }
 
     private var splitView: some View {
-        NavigationSplitView(columnVisibility: $columnVisibility) {
+        NavigationSplitView(columnVisibility: $columnVisibility, preferredCompactColumn: $compactColumn) {
             FolderSidebar()
         } content: {
             NoteList()
