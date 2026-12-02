@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>사진 일기 쇼츠</title>
+<title>자소서 글자 수 쇼츠</title>
 <link rel="stylesheet" href="fonts/local.css">
 <style>
 /* 앱 색은 App/DesignSystem/Palette.swift 의 밝은 판 (1.1.26 · 316) — 종이 · 먹 · 잎 초록 · 태그 */
@@ -123,61 +123,87 @@ body{font-family:'Noto Sans KR',sans-serif;color:var(--ink);-webkit-font-smoothi
 .msg .m3{font-family:'Noto Sans KR',sans-serif;font-weight:600;font-size:44px;color:#55514B;margin-top:56px}
 .fine{position:absolute;left:60px;right:60px;bottom:150px;text-align:center;font-size:26px;color:var(--faint);line-height:1.5}
 
-/* 사진 일기 편 */
-.grid{position:absolute;left:90px;right:90px;top:820px;display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
-.grid i{display:block;aspect-ratio:1;border-radius:10px}
-.snap{position:relative;width:100%;height:420px;border-radius:28px;overflow:hidden;margin:18px 0 22px;
-  background:linear-gradient(180deg,#C9D8E6 0%,#E8EEF3 58%,#FBFCFD 58%,#F3F6F8 100%)}
-.snap .sm{position:absolute;border-radius:50%;background:#fff;box-shadow:0 4px 10px rgba(60,80,100,.18)}
-.snap .fl{position:absolute;width:10px;height:10px;border-radius:5px;background:#fff;opacity:.9}
+/* 자소서 글자 수 편 — 노트 정보 시트 (RootView.NoteInfoSheet) */
+.ihd{position:absolute;left:46px;font-size:26px;color:var(--faint)}
+.igrp{position:absolute;left:30px;right:30px;background:#fff;border-radius:30px;padding:0 30px}
+.irow{display:flex;justify-content:space-between;align-items:center;height:84px;border-bottom:1px solid rgba(36,33,30,.10);font-size:32px}
+.irow:last-child{border-bottom:none}
+.irow span:last-child{font-variant-numeric:tabular-nums;color:#55514B}
+.irow.hl span:last-child{color:var(--leaf);font-weight:700;font-size:40px}
+.ifoot{position:absolute;left:46px;right:46px;font-size:24px;line-height:1.45;color:var(--faint)}
+.mbar{position:absolute;top:96px;left:0;right:0;height:96px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:34px}
+.mbar span{position:absolute;right:40px;font-weight:500;font-size:30px;color:var(--leaf)}
+.ring{position:absolute;border-radius:36px;border:8px solid var(--leaf);opacity:0}
+.ebody.small{font-size:30px;line-height:1.6}
+.cut{background:rgba(196,84,60,.16);border-radius:6px;transition:none}
+.badge{position:absolute;left:30px;right:30px;bottom:150px;height:110px;border-radius:30px;background:#fff;box-shadow:0 12px 30px rgba(80,60,30,.16);display:flex;align-items:center;justify-content:space-between;padding:0 34px;font-size:32px;opacity:0}
+.badge b{color:var(--leaf);font-size:44px;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
 <div id="stage">
   <div id="glow"></div>
 
-  <!-- 0 · 썸네일 — 물음 + 사진첩 격자 -->
+  <!-- 0 · 썸네일 — 물음 + 노트 정보 -->
   <section class="scene" id="s0">
-    <div class="hook"><div class="kk">올해 찍은 사진</div><h1>사진첩 3만 장,<br>그날 기억나요?</h1><p>하루 10장이면 1년 <b>3,650장</b></p></div>
-    <div class="grid"><i style="background:#C9B79C;opacity:0.55"></i><i style="background:#8FA3A0;opacity:0.82"></i><i style="background:#D7A9A0;opacity:0.64"></i><i style="background:#9DB4C0;opacity:0.91"></i><i style="background:#CDB7D3;opacity:0.73"></i><i style="background:#B8C4D6;opacity:0.55"></i><i style="background:#E2C799;opacity:0.82"></i><i style="background:#C2D3B8;opacity:0.64"></i><i style="background:#E6D3B3;opacity:0.91"></i><i style="background:#A7B79A;opacity:0.73"></i><i style="background:#C9B79C;opacity:0.55"></i><i style="background:#8FA3A0;opacity:0.82"></i><i style="background:#D7A9A0;opacity:0.64"></i><i style="background:#9DB4C0;opacity:0.91"></i><i style="background:#CDB7D3;opacity:0.73"></i><i style="background:#B8C4D6;opacity:0.55"></i><i style="background:#E2C799;opacity:0.82"></i><i style="background:#C2D3B8;opacity:0.64"></i><i style="background:#E6D3B3;opacity:0.91"></i><i style="background:#A7B79A;opacity:0.73"></i><i style="background:#C9B79C;opacity:0.55"></i><i style="background:#8FA3A0;opacity:0.82"></i><i style="background:#D7A9A0;opacity:0.64"></i><i style="background:#9DB4C0;opacity:0.91"></i><i style="background:#CDB7D3;opacity:0.73"></i><i style="background:#B8C4D6;opacity:0.55"></i><i style="background:#E2C799;opacity:0.82"></i><i style="background:#C2D3B8;opacity:0.64"></i><i style="background:#E6D3B3;opacity:0.91"></i><i style="background:#A7B79A;opacity:0.73"></i><i style="background:#C9B79C;opacity:0.55"></i><i style="background:#8FA3A0;opacity:0.82"></i><i style="background:#D7A9A0;opacity:0.64"></i><i style="background:#9DB4C0;opacity:0.91"></i><i style="background:#CDB7D3;opacity:0.73"></i></div>
-  </section>
-
-  <!-- 1 · 셈 -->
-  <section class="scene" id="s1">
-    <div class="cap" id="c1"><div class="kicker">하루 10장이라면 (예시)</div><h2>10장 × 365일</h2></div>
-    <div class="big2" id="b1" style="top:620px"><div class="num" id="n1">0장</div><div class="unit">1년 동안 찍은 사진</div></div>
-    <div class="eq" id="e1" style="top:1080px">사진은 남았는데<br><b>그날 무슨 일이 있었는지는 없습니다</b></div>
-  </section>
-
-  <!-- 2 · 쓰기 — ··· → 넣기 → 사진첩에서 (아이폰 · 쓰기 화면에서만) → assets/ 에 jpg · 커서 자리에 링크 -->
-  <section class="scene" id="s2">
-    <div class="cap" id="c2"><div class="kicker">··· → 넣기 → 사진첩에서</div><h2>사진 한 장에<br>한 줄</h2><p>사진은 노트 옆 assets 폴더에 jpg 파일로</p></div>
-    <div class="phone" id="p2"><div class="screen"><div class="island"></div>
-      <div class="layer">
-        <div class="abar"><span class="circ"><svg viewBox="0 0 34 34"><path d="M21 7 L11 17 L21 27"/></svg></span><div class="mid"><b>2026-12-15</b></div><span class="pill"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><circle cx="13" cy="20" r="1.6"/><circle cx="20" cy="20" r="1.6"/><circle cx="27" cy="20" r="1.6"/></svg></span></div>
-        <div class="ebody">
-          <div class="eln t">2026-12-15</div>
-          <div class="eln" id="l1"></div>
-          <div class="eln" id="l2"></div>
+    <div class="hook"><div class="kk">자소서 · 지원서 · 원고</div><h1>'500자 이내',<br>띄어쓰기도 세나요?</h1><p>공백 포함 518자 — <b>18자 넘었습니다</b></p></div>
+    <div class="phone low" style="top:860px;height:1000px"><div class="screen"><div class="island"></div>
+      <div class="layer" style="background:var(--grouped)">
+        <div class="mbar">노트 정보<span>완료</span></div>
+        <div class="ihd" style="top:210px">글</div>
+        <div class="igrp" style="top:248px">
+          <div class="irow hl"><span>글자 (공백 포함)</span><span id="z0a">518</span></div>
+          <div class="irow"><span>글자 (공백 빼고)</span><span>379</span></div>
+          <div class="irow"><span>낱말</span><span>143</span></div>
+          <div class="irow"><span>문단</span><span>4</span></div>
+          <div class="irow"><span>줄</span><span>4</span></div>
+          <div class="irow"><span>읽는 시간</span><span>약 1분</span></div>
         </div>
-        <div class="ebar"><span>B</span><span><i>I</i></span><span><s>S</s></span><span>&lt;/&gt;</span><span>☰</span></div>
+        <div class="ifoot" style="top:768px">굵게 · 제목 같은 마크다운 표시와 링크 주소는 세지 않고, 읽는 사람이 보는 글만 셉니다. 읽는 시간은 공백을 뺀 500자에 1분으로 셉니다.</div>
       </div>
       <div class="homebar"></div>
     </div></div>
   </section>
 
-  <!-- 3 · 읽기 — 사진과 한 줄 -->
-  <section class="scene" id="s3">
-    <div class="cap" id="c3"><div class="kicker">읽기 화면에서</div><h2>그날의 사진 옆에<br>그날의 한 줄</h2></div>
-    <div class="phone" id="p3" style="top:640px;height:1210px"><div class="screen"><div class="island"></div>
-      <div class="layer">
-        <div class="abar"><span class="circ"><svg viewBox="0 0 34 34"><path d="M21 7 L11 17 L21 27"/></svg></span><div class="mid"><b>2026-12-15</b></div><span class="pill"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><circle cx="13" cy="20" r="1.6"/><circle cx="20" cy="20" r="1.6"/><circle cx="27" cy="20" r="1.6"/></svg><svg viewBox="0 0 40 40"><path d="M8 32 L12 22 L26 8 L32 14 L18 28 Z"/></svg></span></div>
-        <div class="rbody">
-          <h1>2026-12-15</h1>
-          <div class="snap"><span class="sm" style="left:300px;top:250px;width:150px;height:150px"></span><span class="sm" style="left:322px;top:160px;width:106px;height:106px"></span><span class="sm" style="left:343px;top:95px;width:72px;height:72px"></span><span class="fl" style="left:20px;top:10px"></span><span class="fl" style="left:117px;top:63px"></span><span class="fl" style="left:214px;top:116px"></span><span class="fl" style="left:311px;top:169px"></span><span class="fl" style="left:408px;top:222px"></span><span class="fl" style="left:505px;top:55px"></span><span class="fl" style="left:602px;top:108px"></span><span class="fl" style="left:99px;top:161px"></span><span class="fl" style="left:196px;top:214px"></span><span class="fl" style="left:293px;top:47px"></span><span class="fl" style="left:390px;top:100px"></span><span class="fl" style="left:487px;top:153px"></span><span class="fl" style="left:584px;top:206px"></span><span class="fl" style="left:81px;top:39px"></span></div>
-          <p id="r3">첫눈. 아이가 처음으로 눈사람을 만들었다. 코는 귤.</p>
+  <!-- 1 · 셈 -->
+  <section class="scene" id="s1">
+    <div class="cap" id="c1"><div class="kicker">같은 글, 두 숫자</div><h2>518자 − 379자</h2></div>
+    <div class="big2" id="b1" style="top:620px"><div class="num" id="n1">0자</div><div class="unit">띄어쓰기만</div></div>
+    <div class="eq" id="e1" style="top:1080px">공백 포함이냐, 빼고냐에 따라<br><b>같은 글이 제한 안쪽이 되기도, 넘기도 합니다</b></div>
+  </section>
+
+  <!-- 2 · 노트 정보 (··· → 노트 정보 · 읽기 · 쓰기 두 화면 모두) -->
+  <section class="scene" id="s2">
+    <div class="cap" id="c2"><div class="kicker">··· → 노트 정보</div><h2>공백 포함 · 빼고<br>한 번에</h2><p>마크다운 표시는 빼고, 보이는 글만 셉니다</p></div>
+    <div class="phone" id="p2"><div class="screen"><div class="island"></div>
+      <div class="layer" style="background:var(--grouped)">
+        <div class="mbar">노트 정보<span>완료</span></div>
+        <div class="ihd" style="top:210px">글</div>
+        <div class="igrp" style="top:248px">
+          <div class="irow hl"><span>글자 (공백 포함)</span><span id="z2a">518</span></div>
+          <div class="irow"><span>글자 (공백 빼고)</span><span>379</span></div>
+          <div class="irow"><span>낱말</span><span>143</span></div>
+          <div class="irow"><span>문단</span><span>4</span></div>
+          <div class="irow"><span>줄</span><span>4</span></div>
+          <div class="irow"><span>읽는 시간</span><span>약 1분</span></div>
         </div>
+        <div class="ifoot" style="top:768px">굵게 · 제목 같은 마크다운 표시와 링크 주소는 세지 않고, 읽는 사람이 보는 글만 셉니다. 읽는 시간은 공백을 뺀 500자에 1분으로 셉니다.</div>
       </div>
+      <div class="ring" id="ring2" style="left:18px;right:18px;top:236px;height:108px"></div>
+      <div class="homebar"></div>
+    </div></div>
+  </section>
+
+  <!-- 3 · 쓰기 화면에서 한 문장 덜고 → 다시 열면 487 -->
+  <section class="scene" id="s3">
+    <div class="cap" id="c3"><div class="kicker">쓰던 자리에서 한 문장 덜고</div><h2>다시 열면<br>487자</h2></div>
+    <div class="phone" id="p3"><div class="screen"><div class="island"></div>
+      <div class="layer">
+        <div class="abar"><span class="circ"><svg viewBox="0 0 34 34"><path d="M21 7 L11 17 L21 27"/></svg></span><div class="mid"><b>지원 동기</b></div><span class="pill"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><circle cx="13" cy="20" r="1.6"/><circle cx="20" cy="20" r="1.6"/><circle cx="27" cy="20" r="1.6"/></svg></span></div>
+        <div class="ebody small" style="top:230px"><div class="eln" style="margin-bottom:22px">작은 불편을 그냥 넘기지 않는 사람이 되고 싶어 이 일에 지원했습니다.</div><div class="eln" style="margin-bottom:22px">대학 시절 학과 도서관에서 근로 학생으로 일하며, 반납이 늦은 책을 찾느라 매주 두 시간씩 서가를 뒤지는 일을 맡았습니다. 저는 반납 기록을 표로 정리하고 자주 늦는 분야를 따로 모아 두는 방법을 제안했습니다. <span id="j1">한 학기 뒤에는 찾는 시간이 절반으로 줄었고,</span><span class="cut" id="j2"> 그 방식은 다음 학기 근로 학생에게도 그대로 전해졌습니다.</span></div><div class="eln" style="margin-bottom:22px">이 경험으로 배운 것은 거창한 해결보다 매일 반복되는 일을 조금씩 덜어 주는 것이 더 오래 남는다는 점입니다. 귀사의 고객 지원 업무 역시 같은 질문이 하루에도 수십 번 되풀이되는 일이라고 들었습니다. 저는 그 질문들을 모으고 나누어, 고객이 묻기 전에 답을 찾을 수 있는 안내를 만드는 데 힘을 보태고 싶습니다.</div><div class="eln" style="margin-bottom:22px">입사 후에는 첫 석 달 동안 가장 많이 들어오는 문의 열 가지를 정리하고, 그 답을 누구나 고칠 수 있는 한 장의 문서로 만들겠습니다. 작은 정리가 쌓여 팀 전체의 시간을 아끼는 일, 그것이 제가 이 자리에서 하고 싶은 일입니다.</div></div>
+      </div>
+      <div style="position:absolute;left:0;right:0;bottom:0;height:330px;background:linear-gradient(180deg,rgba(250,247,241,0) 0%,var(--paper) 40%)"></div>
+      <div class="badge" id="bd3"><span>글자 (공백 포함)</span><b id="bn3">518</b></div>
       <div class="homebar"></div>
     </div></div>
   </section>
@@ -185,9 +211,9 @@ body{font-family:'Noto Sans KR',sans-serif;color:var(--ink);-webkit-font-smoothi
   <!-- 4 · 메시지 -->
   <section class="scene" id="s4">
     <div class="msg">
-      <div class="m1" id="m1">사진은 그날을 남기고</div>
-      <div class="m2" id="m2">한 줄은 그날을 기억한다</div>
-      <div class="m3" id="m3">하루 한 장, 한 줄이면 — 1년 365일</div>
+      <div class="m1" id="m1" style="font-size:62px">붙여 넣고 세고, 고치고 또 붙여 넣고</div>
+      <div class="m2" id="m2">이제 쓰던 자리에서 바로</div>
+      <div class="m3" id="m3">한 글자를 덜 때마다, 문장은 단단해집니다</div>
     </div>
   </section>
 
@@ -196,7 +222,7 @@ body{font-family:'Noto Sans KR',sans-serif;color:var(--ink);-webkit-font-smoothi
     <div class="hero" id="h5">
       <img src="icon.png" alt="">
       <h1>느린 여백</h1>
-      <div class="tagline">사진 옆에 한 줄을 남기는 노트</div>
+      <div class="tagline">쓰던 자리에서 글자 수까지</div>
       <div class="say">받는 링크는 설명 · 고정 댓글에 👇</div>
       <div class="say2">또는 앱스토어 검색창에</div>
       <div class="bigsearch"><svg viewBox="0 0 56 56"><circle cx="24" cy="24" r="14"/><path d="M35 35 L46 46"/></svg><span id="bq5"></span></div>
@@ -213,29 +239,34 @@ const ease = x => x<.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2;
 const out = x => 1-Math.pow(1-x,3);
 const typed = (str,t,a,cps) => { const arr=[...str]; return arr.slice(0, Math.floor(clamp((t-a)*cps,0,arr.length))).join(''); };
 const blink = t => (Math.floor(t*2.2)%2===0) ? 1 : 0.15;
-const SC = { s0:[0,3.6], s1:[3.6,9.0], s2:[9.0,15.6], s3:[15.6,21.4], s4:[21.4,25.6], s5:[25.6,30.8] };
-const DURATION = 30.8;
+const SC = { s0:[0,3.6], s1:[3.6,9.0], s2:[9.0,14.6], s3:[14.6,21.4], s4:[21.4,25.8], s5:[25.8,31.0] };
+const DURATION = 31.0;
 function rise(el,t,a,d=0.7,dy=60){ const p=out(seg(t,a,a+d)); el.style.opacity=p; el.style.transform=`translateY(${(1-p)*dy}px)`; }
 const car = t => `<span class="caret" style="opacity:${blink(t)}"></span>`;
 function renderS0(t){}
 function renderS1(t){
   const s=SC.s1[0];
   rise($('c1'),t,s+0.1); rise($('b1'),t,s+0.3,0.6,40);
-  const k=seg(t,s+0.6,s+2.2); const v=Math.round(3650*ease(k));
-  $('n1').textContent=(k>=1?3650:v).toLocaleString('ko-KR')+'장';
+  const k=seg(t,s+0.6,s+2.2); const v=Math.round(139*ease(k));
+  $('n1').textContent=(k>=1?139:v)+'자';
   rise($('e1'),t,s+2.6,0.5,30);
 }
-// 2 · 사진 링크 줄이 들어오고(커서 줄은 표시가 옅은 회색) → 다음 줄에 한 줄을 친다
 function renderS2(t){
   const s=SC.s2[0];
   rise($('c2'),t,s+0.1); rise($('p2'),t,s+0.25,0.8,90);
-  const ins=s+1.4;
-  $('l1').innerHTML = t<ins ? car(t) : (t<ins+0.8 ? '<span class="mk">![](</span><span class="mk">assets/2026-12-15-1.jpg</span><span class="mk">)</span>'+car(t) : '<span class="mk">![](</span><span style="color:var(--leaf)">assets/2026-12-15-1.jpg</span><span class="mk">)</span>');
-  $('l2').innerHTML = t<ins+0.8 ? '' : typed('첫눈. 아이가 처음으로 눈사람을 만들었다. 코는 귤.',t,ins+1.0,8)+car(t);
+  $('ring2').style.opacity=seg(t,s+1.5,s+1.9);
 }
+// 3 · 지울 문장에 옅은 빨강 → 사라지고 앞 문장 끝이 '줄었습니다.' 로 → 아래 띠의 숫자 518 → 487
 function renderS3(t){
   const s=SC.s3[0];
   rise($('c3'),t,s+0.1); rise($('p3'),t,s+0.25,0.8,90);
+  const gone=s+2.6;
+  $('j2').style.display = t<gone ? 'inline' : 'none';
+  $('j2').style.opacity = t<gone ? 1-0.6*seg(t,s+1.8,gone) : 0;
+  $('j1').textContent = t<gone ? '한 학기 뒤에는 찾는 시간이 절반으로 줄었고,' : '한 학기 뒤에는 찾는 시간이 절반으로 줄었습니다.';
+  rise($('bd3'),t,s+1.0,0.5,30);
+  const k=seg(t,gone+0.3,gone+1.3);
+  $('bn3').textContent = Math.round(518-31*ease(k));
 }
 function renderS4(t){
   const s=SC.s4[0];
