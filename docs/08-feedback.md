@@ -7436,3 +7436,5 @@ Tab · ⇧Tab · ↑↓ 만 남는다. ⌘F 는 화면이 열 자리를 정해�
 
 **착수 (2026-12-02 사용자 — *바로 착수해서 개선하자*).** ① `LibraryModel.use` 가 폴더 전체를 훑기 **전에** `openLastNoteFirst` — 노트가 있고 기기에 내려와 있을 때만, 그 폴더 하나의 목록을 읽고 `prepareOpen` 으로 연다(아니면 지금까지의 `openLastNote` 길). ② `RootView` 의 `NavigationSplitView(preferredCompactColumn:)` — 먼저 열었으면 아이폰의 맨 위 칸을 노트 칸으로(움직임 없이). ③ 가리개 `launchCover` — 마지막 노트로 열 때만 처음부터 서고(첫 그림에 폴더 화면이 안 비치게), 노트가 서고 0.45초 뒤 0.18초 동안 옅어지며 걷힌다 · 2초 안전망. 시작 화면 색(`LaunchPaper`)과 `Palette.paper` 가 같아(밝음 #FAF7F1 · 어두움 #1B1A18) 이음매가 없다. 심판 — CI 화면 사진 `23-last-note`(실행 인자 `-open.last YES -last.note …` · 3초에 찍음).
 
+**빌드 163 (1.1.32 · 2026-12-02).** 자동 빌드 검사 실행 386 초록 · 테스트플라이트 실행 163. 체크리스트 — `docs/98-build-163.md`.
+
