@@ -12,6 +12,7 @@
 
 01-list.png            0,0.12,1,0.75
 02-note.png            0,0.15,1,0.75
+23-last-note.png       0,0.15,1,0.75
 03-large-text.png      0,0.15,1,0.75
 05-reading.png         0,0.15,1,0.75
 07-diagnostics.png     0,0.15,1,0.80
