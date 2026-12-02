@@ -10540,6 +10540,339 @@
         ],
         "people": [],
         "today": 900
+      },
+      {
+        "hidden": [],
+        "keywords": [
+          "공유 확장",
+          "권한",
+          "높이기",
+          "디자인",
+          "방안",
+          "심사 제출",
+          "제한",
+          "품질"
+        ],
+        "name": "338 · 339 · 340 숨긴 말 — 동사 꼴 · 부사 · 꾸밈 명사 · 상태어 둘",
+        "neighbors": [
+          {
+            "center": "권한",
+            "days": 28,
+            "neighbors": [
+              {
+                "count": 2,
+                "keyword": "방안",
+                "level": 2
+              },
+              {
+                "count": 3,
+                "keyword": "공유 확장",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "높이기",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "디자인",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "심사 제출",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "제한",
+                "level": 3
+              }
+            ],
+            "statuses": [
+              {
+                "count": 3,
+                "keyword": "공유"
+              },
+              {
+                "count": 3,
+                "keyword": "완료"
+              },
+              {
+                "count": 3,
+                "keyword": "준비"
+              },
+              {
+                "count": 3,
+                "keyword": "확인"
+              }
+            ]
+          },
+          {
+            "center": "높이기",
+            "days": 28,
+            "neighbors": [
+              {
+                "count": 2,
+                "keyword": "방안",
+                "level": 2
+              },
+              {
+                "count": 3,
+                "keyword": "공유 확장",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "권한",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "디자인",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "심사 제출",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "제한",
+                "level": 3
+              }
+            ],
+            "statuses": [
+              {
+                "count": 3,
+                "keyword": "공유"
+              },
+              {
+                "count": 3,
+                "keyword": "완료"
+              },
+              {
+                "count": 3,
+                "keyword": "준비"
+              },
+              {
+                "count": 3,
+                "keyword": "확인"
+              }
+            ]
+          },
+          {
+            "center": "디자인",
+            "days": 28,
+            "neighbors": [
+              {
+                "count": 2,
+                "keyword": "방안",
+                "level": 2
+              },
+              {
+                "count": 3,
+                "keyword": "공유 확장",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "권한",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "높이기",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "심사 제출",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "제한",
+                "level": 3
+              }
+            ],
+            "statuses": [
+              {
+                "count": 3,
+                "keyword": "공유"
+              },
+              {
+                "count": 3,
+                "keyword": "완료"
+              },
+              {
+                "count": 3,
+                "keyword": "준비"
+              },
+              {
+                "count": 3,
+                "keyword": "확인"
+              }
+            ]
+          }
+        ],
+        "notes": [
+          {
+            "day": 1000,
+            "path": "a.md",
+            "text": "# 품질을 높이기 위한 방안 · 통한 · 따른 · 따라 · 하고 · 하지 · 않고 · 아니라 · 있는지 · 있도록\n# 어떻게 · 특히 · 향후 · 주요 · 가지 · 중심 · 포함 · 발생 · 위한 · 권한 · 제한 · 디자인\n확인 필요사항을 적었다. 필요사항 메모. 품질을 높이기 위한 일. 어떻게 할지 모르겠다. 쉽지 않다. 심사 제출 준비. 제출을 했다. 권한을 바꿨다. 제한을 두었다. 디자인을 봤다. 확인 완료. 공유 확장을 고쳤다. 공유 확장 메모."
+          },
+          {
+            "day": 999,
+            "path": "b.md",
+            "text": "# 품질을 높이기 위한 방안 · 통한 · 따른 · 따라 · 하고 · 하지 · 않고 · 아니라 · 있는지 · 있도록\n# 어떻게 · 특히 · 향후 · 주요 · 가지 · 중심 · 포함 · 발생 · 위한 · 권한 · 제한 · 디자인\n확인 필요사항을 적었다. 필요사항 메모. 품질을 높이기 위한 일. 어떻게 할지 모르겠다. 쉽지 않다. 심사 제출 준비. 제출을 했다. 권한을 바꿨다. 제한을 두었다. 디자인을 봤다. 확인 완료. 공유 확장을 고쳤다. 공유 확장 메모."
+          },
+          {
+            "day": 998,
+            "path": "c.md",
+            "text": "# 메모\n확인 필요사항을 적었다. 필요사항 메모. 품질을 높이기 위한 일. 어떻게 할지 모르겠다. 쉽지 않다. 심사 제출 준비. 제출을 했다. 권한을 바꿨다. 제한을 두었다. 디자인을 봤다. 확인 완료. 공유 확장을 고쳤다. 공유 확장 메모."
+          }
+        ],
+        "overviews": [
+          {
+            "by": "count",
+            "days": 28,
+            "entries": [
+              {
+                "count": 3,
+                "keyword": "권한",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "높이기",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "디자인",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "제한",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "품질",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "공유 확장",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "심사 제출",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 2,
+                "keyword": "방안",
+                "mark": "",
+                "previous": 0
+              }
+            ],
+            "notes": 3,
+            "previousNotes": 0
+          },
+          {
+            "by": "score",
+            "days": 28,
+            "entries": [
+              {
+                "count": 2,
+                "keyword": "방안",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "권한",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "높이기",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "디자인",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "제한",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "품질",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "공유 확장",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "심사 제출",
+                "mark": "",
+                "previous": 0
+              }
+            ],
+            "notes": 3,
+            "previousNotes": 0
+          }
+        ],
+        "paths": [
+          {
+            "also": null,
+            "days": 28,
+            "keyword": "권한",
+            "paths": [
+              "a.md",
+              "b.md",
+              "c.md"
+            ]
+          },
+          {
+            "also": null,
+            "days": 28,
+            "keyword": "높이기",
+            "paths": [
+              "a.md",
+              "b.md",
+              "c.md"
+            ]
+          }
+        ],
+        "people": [],
+        "today": 1000
       }
     ],
     "layout": [
