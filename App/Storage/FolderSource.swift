@@ -338,6 +338,8 @@ struct LaunchOptions: Sendable {
     var noteMap = false
     /// 노트 지도의 첫 키워드 화면(330)까지 연다. `-noteMap` 과 같이 준다.
     var noteMapKeyword = false
+    /// **아이패드 폴더 칸을 펼친 채로** (341) — 세로 화면은 시스템이 폴더 칸을 접어 두므로(323) CI 가 폴더 칸 위 도구 줄을 찍으려고 연다.
+    var showFolders = false
 
     static func fromProcess(_ arguments: [String] = ProcessInfo.processInfo.arguments) -> LaunchOptions {
         LaunchOptions(
@@ -362,7 +364,8 @@ struct LaunchOptions: Sendable {
             openFirstRecent: arguments.contains("-openFirstRecent"),
             searchSheet: arguments.contains("-searchSheet"),
             noteMap: arguments.contains("-noteMap") || arguments.contains("-noteMapKeyword"),
-            noteMapKeyword: arguments.contains("-noteMapKeyword")
+            noteMapKeyword: arguments.contains("-noteMapKeyword"),
+            showFolders: arguments.contains("-showFolders")
         )
     }
 }
