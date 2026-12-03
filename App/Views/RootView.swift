@@ -641,6 +641,10 @@ private struct FolderSidebar: View {
         }
         .navigationTitle("폴더")
         .navigationBarTitleDisplayMode(.inline)
+        // **341 — 아이패드는 제목을 도구 줄에서 뺀다** (2026-12-03 사용자 — *좌측 상단에 점3 (...) 이게 뭘까?*). 좁은 폴더 칸에 단추 넷
+        // (노트 지도 · 새 폴더 · 설정 · 칸 접기)이 서면 `폴더` 두 글자가 들어갈 자리가 없어 말줄임표만 남았다 (화면 사진 `ipad/07-folders` —
+        // 고치기 전 `폴` 만 보였다). 목록 맨 위에 폴더 이름이 이미 있다. 아이폰은 그대로 — 제목 · 노트 목록의 뒤로 단추 이름이 이것이다.
+        .modifier(HidesTitleInSplit(hides: !rootIsCompact))
         // 노트 목록과 같이 당겨서 새로 고침 (사용자 요청). 지켜보기가 놓친 것도 여기서 잡는다.
         .refreshable {
             await library.reloadFolders()
@@ -2612,5 +2616,23 @@ final class BackgroundSaveHold {
         guard id != .invalid else { return }
         UIApplication.shared.endBackgroundTask(id)
         id = .invalid
+    }
+}
+
+
+/// **341** — 칸이 여럿 보일 때 도구 줄의 제목을 뺀다. `navigationTitle` 은 남는다 (접근성 · 창 이름). iOS 18 부터의 길이라 17 은 그대로 둔다.
+private struct HidesTitleInSplit: ViewModifier {
+    let hides: Bool
+
+    func body(content: Content) -> some View {
+        if hides {
+            if #available(iOS 18.0, *) {
+                content.toolbar(removing: .title)
+            } else {
+                content
+            }
+        } else {
+            content
+        }
     }
 }
