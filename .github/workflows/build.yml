@@ -591,7 +591,7 @@ jobs:
             # 노트 지도의 키워드 화면 (330) — 아이패드 시트 폭에서 관계도
             shoot ipad/06-note-map-keyword.png -sampleFolder -noteMapKeyword
             # 341 — 폴더 칸을 펼친 채로: 폴더 칸 위 도구 줄 (제목 `폴더` 가 말줄임표로 줄어드는지).
-            shoot ipad/07-folders.png -sampleFolder -showFolders
+            SHOOT_WAIT=8 shoot ipad/07-folders.png -sampleFolder -showFolders
             mkdir -p screenshots/en/ipad
             shoot en/ipad/01-split.png -sampleFolder "${EN[@]}"
             UDID="${{ steps.sim.outputs.udid }}"

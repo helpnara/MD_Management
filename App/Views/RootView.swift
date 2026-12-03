@@ -123,10 +123,13 @@ struct RootView: View {
         // (그러면 노트 위에 겹쳐 뜬다 — 323). 폴더 칸 도구 줄(`노트 지도` · `새 폴더` · `설정` · 제목)을 찍으려는 것이다.
         .task {
             guard library.launch.showFolders, horizontalSizeClass != .compact else { return }
-            try? await Task.sleep(for: .milliseconds(1500))
-            columnVisibility = .doubleColumn
-            try? await Task.sleep(for: .milliseconds(200))
-            columnVisibility = .all
+            // 켜지는 속도가 실행마다 달라 한 번 펴면 빗나갈 때가 있다 (실행 390 — 접힌 채 찍혔다). 세 번 편다 — 마지막이 남는다.
+            for _ in 0..<3 {
+                try? await Task.sleep(for: .milliseconds(1500))
+                columnVisibility = .doubleColumn
+                try? await Task.sleep(for: .milliseconds(200))
+                columnVisibility = .all
+            }
         }
         // CI — **어디서나 찾기 시트** (`-searchSheet` · 286). 앱이 자리를 잡은 뒤에 · `-search` 와 같이 주면 결과가 든 시트를 찍는다.
         .task {
