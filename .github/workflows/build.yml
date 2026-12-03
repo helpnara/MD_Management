@@ -486,13 +486,28 @@ jobs:
           WIDE="${{ steps.wide.outputs.udid }}"
           if [ -n "$WIDE" ]; then
             echo "── 아이폰 가로: ${{ steps.wide.outputs.name }} ──"
+            # 341 (실행 389) — 가로 아이폰을 켜다 44분을 멈춰 작업 시간 한도로 통째로 취소됐다 (아이패드 장까지 못 갔다).
+            # 아이패드(같은 일 세 번)처럼 켜기 · 설치 · 열기에 시간 제한 — 넘으면 가로 장만 건너뛴다 (덤이다).
             if [ "$WIDE" != "$UDID" ]; then
-              xcrun simctl boot "$WIDE" || true
-              xcrun simctl bootstatus "$WIDE" -b || true
-              status_bar "$WIDE"
-              xcrun simctl install "$WIDE" "$APP" || true
+              perl -e 'alarm 120; exec @ARGV' xcrun simctl boot "$WIDE" || true
+              if ! perl -e 'alarm 300; exec @ARGV' xcrun simctl bootstatus "$WIDE" -b; then
+                echo "::warning::가로용 아이폰이 5분 안에 켜지지 않아 가로 스크린샷을 건너뜁니다"
+                WIDE=""
+              fi
             fi
-            open -a Simulator --args -CurrentDeviceUDID "$WIDE" || true
+          fi
+          if [ -n "$WIDE" ]; then
+            if [ "$WIDE" != "$UDID" ]; then
+              perl -e 'alarm 60; exec @ARGV' xcrun simctl status_bar "$WIDE" override --time "9:41" \
+                --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState charged --batteryLevel 100 || true
+              if ! perl -e 'alarm 300; exec @ARGV' xcrun simctl install "$WIDE" "$APP"; then
+                echo "::warning::가로용 아이폰에 앱을 5분 안에 설치하지 못해 가로 스크린샷을 건너뜁니다"
+                WIDE=""
+              fi
+            fi
+          fi
+          if [ -n "$WIDE" ]; then
+            perl -e 'alarm 60; exec @ARGV' open -a Simulator --args -CurrentDeviceUDID "$WIDE" || true
             sleep 12
             osascript -e 'tell application "Simulator" to activate' 2>/dev/null || true
             sleep 2
