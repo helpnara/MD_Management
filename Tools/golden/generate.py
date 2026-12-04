@@ -3466,6 +3466,35 @@ def hangul_initials_query(raw: str):
     return text if len(text) >= 2 else None
 
 
+def body_initials(body: str) -> str:
+    """344 — 본문 **줄마다** 첫소리. 줄 수가 본문과 같고(`\n` 으로 잇는다), 한 줄 안에서는 낱말(음절 · 자음 글자가 이어진 동안)
+    사이에 빈칸 하나. 제목 초성(`hangul_initials`)과 달리 낱말을 넘어 잇지 않는다 — 본문은 길어 낱말을 넘으면 아무 데나 맞는다."""
+    out = []
+    for line in body.split("\n"):
+        words, current = [], []
+        for ch in unicodedata.normalize("NFC", line):
+            if 0xAC00 <= ord(ch) <= 0xD7A3:
+                lead = unicodedata.normalize("NFD", ch)[0]
+                current.append(unicodedata.lookup("HANGUL LETTER " + unicodedata.name(lead)[len("HANGUL CHOSEONG "):]))
+            elif _is_compat_consonant(ch):
+                current.append(_expand_consonant(ch))
+            elif current:
+                words.append("".join(current))
+                current = []
+        if current:
+            words.append("".join(current))
+        out.append(" ".join(words))
+    return "\n".join(out)
+
+
+def body_initial_lines(body: str, raw: str) -> list:
+    """검색 말(`hangul_initials_query`)이 첫소리에 이어서 든 줄의 번호들 (0부터)."""
+    q = hangul_initials_query(raw)
+    if q is None:
+        return []
+    return [i for i, line in enumerate(body_initials(body).split("\n")) if q in line]
+
+
 def build_initials_cases() -> dict:
     spec = json.loads(INITIALS_CASES.read_text(encoding="utf-8"))
     initials, queries, matches = [], [], []
@@ -3485,7 +3514,19 @@ def build_initials_cases() -> dict:
         if got != case["expect"]:
             raise SystemExit(f"::error::[{case['name']}] 초성 맞춤: 뜻 {case['expect']!r} · 셈 {got!r}")
         matches.append({"name": case["name"], "title": case["title"], "raw": case["raw"], "result": got})
-    return {"initials": initials, "queries": queries, "matches": matches}
+    bodies = []
+    for case in spec["bodies"]:
+        got = body_initials(case["body"])
+        if "expect" in case and got != case["expect"]:
+            raise SystemExit(f"::error::[{case['name']}] 본문 첫소리: 뜻 {case['expect']!r} · 셈 {got!r}")
+        if got.count("\n") != case["body"].count("\n"):
+            raise SystemExit(f"::error::[{case['name']}] 본문 첫소리의 줄 수가 본문과 다르다")
+        lines = body_initial_lines(case["body"], case["raw"])
+        if lines != case["lines"]:
+            raise SystemExit(f"::error::[{case['name']}] 맞는 줄: 뜻 {case['lines']!r} · 셈 {lines!r}")
+        bodies.append({"name": case["name"], "body": case["body"], "raw": case["raw"],
+                       "initials": got, "lines": lines})
+    return {"initials": initials, "queries": queries, "matches": matches, "bodies": bodies}
 
 
 # 252 — 지도 앱이 공유한 장소 글을 링크로 (Swift `MapPlaces`). **장소는 머리말에서 다음 머리말까지** (빌드 109 — 줄로 나눴더니
@@ -5060,7 +5101,8 @@ def tally(loaded: dict) -> str:
         counted.append(f"사진 줄이기 {len(fit)}건")
     initials = loaded.get("initialsCases")
     if initials:
-        counted.append(f"제목 초성 {len(initials['initials'])}·{len(initials['queries'])}·{len(initials['matches'])}건")
+        counted.append(f"제목 초성 {len(initials['initials'])}·{len(initials['queries'])}·{len(initials['matches'])}건"
+                       f" · 본문 초성 {len(initials['bodies'])}건")
     # **바꿔 붙이기는 셋이 한 묶음**이다 (157 · 158 · 159) — 안쪽까지 세어 보여 준다.
     convert = loaded.get("pasteConvertCases")
     if convert:

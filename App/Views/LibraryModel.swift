@@ -924,7 +924,8 @@ final class LibraryModel: ObservableObject {
 
     /// 찾기 결과로 노트를 연 **뒤에** 부른다 (314) — 결과를 고른 그 말로 노트 안 찾기를 연다.
     func findAfterSearch(_ query: String) {
-        guard let term = Self.inNoteTerm(query) else { return }
+        // 344 — 자음만 친 말(`ㅎㅇㄹ`)은 노트 안 글자와 안 맞는다. 찾기 막대를 *0개* 로 여는 대신 그냥 연다.
+        guard HangulInitials.query(query) == nil, let term = Self.inNoteTerm(query) else { return }
         findInNote(term)
     }
 

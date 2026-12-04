@@ -85,7 +85,8 @@ actor SearchIndex {
     /// - v8 (331 구절): `terms` 에 구절 후보(빈칸 든 말)가 더해졌다 — 옛 노트도 다시 셈한다.
     /// - v9 (333 덜어내기): `note.context`(노트의 낱말마다 나온 횟수 · 앞뒤 이웃 — 문맥 다양성) 열.
     /// - v10 (335 제목 · 머리글): `terms` 에 제목 · 머리글 줄의 낱말 표시(꼴 앞 `#`)가 더해졌다 — 옛 노트도 다시 셈한다.
-    private static let version = 10
+    /// - v11 (344 본문 초성): `note.initials`(본문 줄마다 첫소리 — `HangulInitials.bodyInitials`) 열.
+    private static let version = 11
 
     /// **안 받은 노트가 이보다 많으면 내려받기를 시키지 않는다** (245, 2026-10-13 사용자 — *만약 수천개라면 유사한 상황이
     /// 발생할 가능성 · a 방식이 나을 것*). 그 아래면 예전처럼 받아서 본문까지 — 노트 150개쯤인 폴더는 본문 검색이 그대로다.
@@ -174,7 +175,8 @@ actor SearchIndex {
           links TEXT NOT NULL DEFAULT '',
           terms TEXT NOT NULL DEFAULT '',
           created INTEGER,
-          context TEXT NOT NULL DEFAULT ''
+          context TEXT NOT NULL DEFAULT '',
+          initials TEXT NOT NULL DEFAULT ''
         );
         CREATE VIRTUAL TABLE IF NOT EXISTS note_fts USING fts5(
           rel_path UNINDEXED, title, body, tags, tokenize='\(tokenize)'
@@ -432,14 +434,17 @@ actor SearchIndex {
         let targets = AttachmentLedger.linkTargets(of: note.relativePath, text: text)
         let links = targets.isEmpty ? "" : Self.linksSeparator + targets.joined(separator: Self.linksSeparator) + Self.linksSeparator
         run("""
-        INSERT INTO note(rel_path, title, mtime, size, tags, first_line, links, terms, created, context) VALUES(?,?,?,?,?,?,?,?,?,?)
+        INSERT INTO note(rel_path, title, mtime, size, tags, first_line, links, terms, created, context, initials)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(rel_path) DO UPDATE SET title=excluded.title, mtime=excluded.mtime,
           size=excluded.size, tags=excluded.tags, first_line=excluded.first_line, links=excluded.links,
-          terms=excluded.terms, created=excluded.created, context=excluded.context
+          terms=excluded.terms, created=excluded.created, context=excluded.context, initials=excluded.initials
         """, [.text(note.relativePath), .text(title), .text(String(mtime)), .text(String(note.size)), .text(tags), .text(firstLine),
               .text(links), .text(NoteMap.encode(NoteMap.terms(of: text))),
               NoteMap.createdDay(parsed.frontMatter?.created).map { Bind.int(Int64($0)) } ?? Bind.null,
-              .text(NoteMap.encode(NoteMap.context(of: text)))])
+              .text(NoteMap.encode(NoteMap.context(of: text))),
+              // 344 — 머리말을 뗀 본문의 줄마다 첫소리. 찾을 때 같은 떼기(`FrontMatterParser`)로 줄을 맞춘다.
+              .text(HangulInitials.bodyInitials(of: parsed.body))])
         guard let id = rowID(of: note.relativePath) else { return firstLine }
         run("DELETE FROM note_fts WHERE rowid = ?", [.int(id)])
         run("INSERT INTO note_fts(rowid, rel_path, title, body, tags) VALUES(?,?,?,?,?)",
@@ -450,10 +455,11 @@ actor SearchIndex {
     /// **제목만** 넣는다 (245) — 본문 · 태그 · 미리보기 · 링크는 비운다. `mtime` 은 `titleOnlyStamp`.
     private func writeTitleOnly(_ note: NoteSummary) {
         run("""
-        INSERT INTO note(rel_path, title, mtime, size, tags, first_line, links, terms, created, context) VALUES(?,?,?,?,?,?,?,?,NULL,'')
+        INSERT INTO note(rel_path, title, mtime, size, tags, first_line, links, terms, created, context, initials)
+        VALUES(?,?,?,?,?,?,?,?,NULL,'','')
         ON CONFLICT(rel_path) DO UPDATE SET title=excluded.title, mtime=excluded.mtime,
           size=excluded.size, tags=excluded.tags, first_line=excluded.first_line, links=excluded.links,
-          terms=excluded.terms, created=excluded.created, context=excluded.context
+          terms=excluded.terms, created=excluded.created, context=excluded.context, initials=excluded.initials
         """, [note.relativePath, Paths.normalized(note.title), String(Self.titleOnlyStamp), String(note.size), "", "", "", ""])
         guard let id = rowID(of: note.relativePath) else { return }
         run("DELETE FROM note_fts WHERE rowid = ?", [.int(id)])
@@ -527,7 +533,7 @@ actor SearchIndex {
     func search(_ raw: String) -> SearchResults {
         do { try open() } catch { return SearchResults(hits: [], truncated: false) }
         var (hits, truncated) = textHits(raw)
-        // **제목 초성** (246) — 말이 한글 자음만이면 제목의 첫소리와도 견준다. 보통 검색에 **더한다**
+        // **제목 초성** (246) · **본문 초성** (344) — 말이 한글 자음만이면 제목 · 본문의 첫소리와도 견준다. 보통 검색에 **더한다**
         // (본문에 `ㅎㅎ` 를 쓴 노트도 그대로 찾힌다). 제목 수천 개도 한순간이라 표를 따로 두지 않는다.
         if let initials = HangulInitials.query(raw) {
             var seen = Set(hits.map(\.relativePath))
@@ -535,6 +541,24 @@ actor SearchIndex {
             where HangulInitials.matches(title: row[1], query: initials) {
                 guard seen.insert(row[0]).inserted else { continue }
                 hits.append(SearchHit(relativePath: row[0], title: row[1], line: row[2], byTitle: true))
+            }
+            // **본문 초성** (344) — 줄마다 적어 둔 첫소리(`note.initials`)에서. 맞은 줄을 미리보기로 보인다 (보통 검색과 같은 `shown`).
+            // 제목이 맞은 노트는 위에서 이미 들었다 — 차례는 아래 정렬이 제목 먼저로 세운다.
+            let pattern = SearchQueryParser.likePattern(for: initials)
+            for row in query("""
+            SELECT n.rel_path, n.title, n.initials, f.body FROM note n JOIN note_fts f ON f.rowid = n.id
+            WHERE n.initials LIKE ? ESCAPE '\\' LIMIT \(Self.resultLimit + 1)
+            """, [pattern]) {
+                guard seen.insert(row[0]).inserted else { continue }
+                let lines = FrontMatterParser.parse(row[3]).body.components(separatedBy: "\n")
+                var line = ""
+                for number in HangulInitials.matchingLines(bodyInitials: row[2], query: initials) where number < lines.count {
+                    let cleaned = Self.shown(lines[number])
+                    if cleaned.isEmpty || cleaned == row[1] { continue }
+                    line = cleaned
+                    break
+                }
+                hits.append(SearchHit(relativePath: row[0], title: row[1], line: line, byTitle: false))
             }
         }
         let sorted = hits.sorted { a, b in
