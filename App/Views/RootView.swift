@@ -141,6 +141,12 @@ struct RootView: View {
             try? await Task.sleep(for: .milliseconds(1200))
             library.sheet = .search
         }
+        // **단축어** (346) — 앱이 꺼져 있었어도 우체통에 남아 있다(`@Published` 는 지금 값부터 보낸다). 꺼내고 비운다.
+        .onReceive(ShortcutInbox.shared.$pending) { request in
+            guard let request else { return }
+            ShortcutInbox.shared.pending = nil
+            Task { await library.runShortcut(request) }
+        }
         // CI — **머리글로 건너뛰기 시트** (`-headingsSheet` · 345). 노트를 연 채 · 글이 들어온 뒤에.
         .task {
             guard library.launch.headingsSheet else { return }
