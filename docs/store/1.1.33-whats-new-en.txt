@@ -1,0 +1,6 @@
+• Highlight: select text and tap Highlight on the formatting bar to shade it. The file stores it as ==text==.
+• Search text by Korean consonants: type only consonants such as ㅎㅇㄹ to search note text as well as titles, with the matching line shown.
+• Jump to Heading: More → Jump to Heading lists a long note's headings and takes you straight there.
+• Shortcuts: run New Note and Open Last Note from the Shortcuts app or Siri.
+• Note Map shows fewer filler words.
+• Removed the stray dots above the iPad folder column, and refreshed the app icon.
