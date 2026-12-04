@@ -5,7 +5,7 @@ import Foundation
 ///
 /// 앞의 블록 표시(제목 `#` · 인용 `>` · 목록 `-` `1.` — 겹쳐도)를 떼고, 목록 바로 뒤의 할 일 상자는 ☐ · ☑ 로 바꾼 뒤,
 /// **줄 안 표시는 markdown-it 이 읽는 그대로** 보이는 글만 남긴다 — 링크 · 이미지는 제목(대체 글)만, 굵게 · 기울임 ·
-/// 취소선(`~` · `~~`) 표시는 짝이 맞을 때만 떼고, 코드는 안의 글, `\` 빗금 풀기, 자동 링크 `<주소>` 는 주소, 문자 참조는 글자.
+/// 취소선(`~` · `~~`) · 형광펜(`==`, 343) 표시는 짝이 맞을 때만 떼고, 코드는 안의 글, `\` 빗금 풀기, 자동 링크 `<주소>` 는 주소, 문자 참조는 글자.
 /// HTML 태그는 그대로 둔다. 파일 · 색인의 본문은 그대로다 — 보여 주는 줄만 바뀐다.
 ///
 /// **파이썬 `Tools/golden/preview_line.py` 와 같은 셈이다** (`previewCases`). 그 쌍둥이는 markdown-it 의 줄 안 규칙
@@ -382,6 +382,22 @@ public enum PreviewLine {
                         push(makeString(src[pos..<after]))
                     }
                     pos = after
+                    continue
+                }
+                if c == "=" {
+                    // 형광펜 `==` (343) — 취소선과 같은 규칙: 둘 이상, 홀수면 앞 하나는 글자, 나머지는 둘씩 짝.
+                    let (canOpen, canClose, n) = scanDelims(pos, end, true)
+                    if n < 2 {
+                        push("=")
+                        pos += 1
+                        continue
+                    }
+                    if n % 2 == 1 { push("=") }
+                    for _ in 0..<(n / 2) {
+                        push("==")
+                        delims.append(Delim("=", 0, contents.count - 1, canOpen, canClose))
+                    }
+                    pos += n
                     continue
                 }
                 if c == "~" {

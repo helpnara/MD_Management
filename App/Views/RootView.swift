@@ -2059,9 +2059,10 @@ private final class PressClock {
 
 /// **편집 도구 띠** (127 · T13 1차, 2026-09-18 사용자 — 워드의 도구 띠처럼).
 ///
-/// **여기 있는 것은 마크다운 표준 안쪽뿐이다** — 굵게 · 기울임 · 취소선 · 인용 · 표 ·
-/// 들여 · 내어쓰기. 글자색 · 밑줄 · 형광펜은 마크다운에 없어서 넣지 않았다 (로드맵 T13 검토):
+/// **여기 있는 것은 마크다운 표준 안쪽이 바탕이다** — 굵게 · 기울임 · 취소선 · 인용 · 표 ·
+/// 들여 · 내어쓰기. 글자색 · 밑줄은 마크다운에 없어서 넣지 않았다 (로드맵 T13 검토):
 /// 넣으면 **파일에 이 앱만 아는 글자를 심게 되고**, 그러면 다른 앱에서 그대로 드러난다.
+/// **형광펜 `==글==` 만 예외**다 (343) — 여러 마크다운 앱이 같은 꼴로 읽는 확장이라 이 앱만 아는 글자가 아니다 (`Formatting`).
 ///
 /// 자리는 **편집기 아래**다. 키보드가 올라오면 `safeAreaInset` 이 그 위로 밀어 올리므로
 /// 엄지가 닿는 자리에 선다 — **키보드 툴바(`placement: .keyboard`)는 쓰지 않는다**
@@ -2410,6 +2411,9 @@ private struct FormatBar: View {
                 button(String(localized: "기울임"), "italic", .wrap(.italic), on: library.activeFormats.italic)
                 button(String(localized: "취소선"), "strikethrough", .wrap(.strikethrough),
                        on: library.activeFormats.strikethrough)
+                // **형광펜** (343, 2026-12-04 사용자 — 늘 보임). `==글==` 로 감싼다 — 표준 밖이라 못 읽는 앱에서는 `==` 가 글자로 보인다.
+                button(String(localized: "형광펜"), "highlighter", .wrap(.highlight),
+                       on: library.activeFormats.highlight)
                 // **코드** (166, 2026-09-25 사용자 — *입력하는게 너무 불편해*). 역따옴표는
                 // 아이폰 자판에서 세 번 파고 들어가야 나온다. 한 줄이면 감싸고, 여러 줄이면
                 // 울타리로, 빈 줄이면 울타리를 세워 그 안에 커서를 둔다.

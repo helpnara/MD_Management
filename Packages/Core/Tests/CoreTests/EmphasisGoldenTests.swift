@@ -15,6 +15,8 @@ final class EmphasisGoldenTests: XCTestCase {
             let strong: Int
             let em: Int
             let del: Int
+            /// 형광펜 `==` (343) — 심판은 취소선 규칙을 `=` 로 옮긴 것.
+            let mark: Int
         }
         let emphasisCases: [Case]
     }
@@ -34,6 +36,7 @@ final class EmphasisGoldenTests: XCTestCase {
             XCTAssertEqual(html.components(separatedBy: "<em>").count - 1, item.em, "기울임 — [\(item.name)] \(html)")
             XCTAssertEqual(html.components(separatedBy: "<del>").count - 1
                            + html.components(separatedBy: "<s>").count - 1, item.del, "취소선 — [\(item.name)] \(html)")
+            XCTAssertEqual(html.components(separatedBy: "<mark>").count - 1, item.mark, "형광펜 — [\(item.name)] \(html)")
         }
     }
 
@@ -44,6 +47,7 @@ final class EmphasisGoldenTests: XCTestCase {
             XCTAssertEqual(spans.filter { $0.token == .strong }.count, item.strong, "굵게 — [\(item.name)]")
             XCTAssertEqual(spans.filter { $0.token == .emphasis }.count, item.em, "기울임 — [\(item.name)]")
             XCTAssertEqual(spans.filter { $0.token == .strikethrough }.count, item.del, "취소선 — [\(item.name)]")
+            XCTAssertEqual(spans.filter { $0.token == .highlight }.count, item.mark, "형광펜 — [\(item.name)]")
         }
     }
 }

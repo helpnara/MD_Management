@@ -24,6 +24,8 @@ struct EditorStyleSheet {
     /// `#태그` 의 색 (T2). 노란색은 흰 바탕에서 옅으므로 **다크 모드와 라이트 모드를 따로** 잡는다.
     let tagInk: UIColor
     let codeBackground: UIColor
+    /// 형광펜 `==글==` 의 바탕 (343) — 읽기 화면의 `mark` 와 같은 색 하나.
+    let highlightBackground: UIColor
     /// 코드 덩어리의 바탕 (210). 읽기 화면의 `pre` 바탕(`Palette.paperRaised` — 316)과 거의 같은 색을
     /// **비치는 색**으로 낸다 — 고른 글의 표시가 바탕 밑에 깔려도 가려지지 않게.
     let codeBoxFill: UIColor
@@ -70,6 +72,7 @@ struct EditorStyleSheet {
         linkInk = Palette.accentUIColor
         tagInk = Palette.tagUIColor          // 233 — 뷰어와 같은 색 하나 (예전에는 같은 값을 여기 또 적었다)
         codeBackground = Palette.paperRaisedUIColor
+        highlightBackground = Palette.highlightUIColor
         codeBoxFill = UIColor { traits in
             traits.userInterfaceStyle == .dark
                 ? UIColor(red: 0.925, green: 0.906, blue: 0.875, alpha: 0.07)  // 어두운 종이 위 — 읽기 화면의 #262420 언저리
@@ -181,6 +184,9 @@ struct EditorStyleSheet {
             addTraits(.traitItalic, to: text, range: range)
         case .strikethrough:
             text.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: range)
+        case .highlight:
+            // 343 — 바탕만 칠한다. 글꼴 · 글자색은 그대로 (굵게 · 링크와 겹쳐도 그 모습이 남는다).
+            text.addAttribute(.backgroundColor, value: highlightBackground, range: range)
         case .inlineCode:
             text.addAttribute(.font, value: mono, range: range)
             text.addAttribute(.backgroundColor, value: codeBackground, range: range)

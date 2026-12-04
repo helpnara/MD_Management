@@ -598,6 +598,25 @@ def emphasis_counts(html: str) -> dict:
             "del": html.count("<del>") + html.count("<s>")}
 
 
+# ── 형광펜 `==글==` (343) ──────────────────────────────────────────────────────
+#
+# 표준 마크다운에는 없다 — 여러 마크다운 앱이 읽는 확장이다(markdown-it 의 형광펜 확장 등). 그 확장은 **취소선 `~~` 의
+# 규칙을 글자만 `=` 로 바꿔 옮긴 것**이다(둘 이상 · 홀수면 하나는 글자 · 왼쪽 · 오른쪽 기댐). 그래서 심판은 따로 짜지 않고
+# **`=` 를 `~` 로 바꿔 markdown-it 의 취소선(물결 둘만)에게 묻는다** — 나오는 `<s>` 가 곧 형광펜이다.
+# 바꾸기가 뜻을 흐리지 않게: 원문에 `~` 가 있으면 안 되고, `=` 만 있는 줄(밑줄 제목)은 `~~~` 울타리가 되므로 안 된다.
+
+def mark_html(text: str) -> str:
+    if "~" in text:
+        raise SystemExit(f"::error::형광펜 심판 — 원문에 물결이 있으면 못 견준다: {text!r}")
+    if any(re.fullmatch(r"\s*=+\s*", line) for line in text.split("\n")):
+        raise SystemExit(f"::error::형광펜 심판 — = 만 있는 줄은 못 견준다: {text!r}")
+    return MarkdownIt("commonmark").enable(["strikethrough"]).render(text.replace("=", "~"))
+
+
+def mark_count(text: str) -> int:
+    return mark_html(text).count("<s>") if "=" in text else 0
+
+
 def build_emphasis_cases() -> list[dict]:
     spec = json.loads(EMPHASIS_CASES.read_text(encoding="utf-8"))
     out = []
@@ -608,9 +627,10 @@ def build_emphasis_cases() -> list[dict]:
         if counts != other:
             raise SystemExit(f"::error::[{case['name']}] 심판 둘이 갈린다 — cmark {counts} · markdown-it {other}")
         # `want` 는 사람이 적은 뜻 — *강조가 생겨야 한다 / 안 생겨야 한다*. 숫자는 파서가 낸다.
-        if "want" in case and (counts["strong"] + counts["em"] + counts["del"] > 0) != case["want"]:
+        mark = mark_count(text)
+        if "want" in case and (counts["strong"] + counts["em"] + counts["del"] + mark > 0) != case["want"]:
             raise SystemExit(f"::error::[{case['name']}] 강조가 {'안 생겼다' if case['want'] else '생겼다'}: {text!r}")
-        out.append({"name": case["name"], "text": text, **counts})
+        out.append({"name": case["name"], "text": text, **counts, "mark": mark})
     return out
 
 
@@ -3806,8 +3826,15 @@ def build_preview_cases() -> list[dict]:
     for name, line, expect in lines:
         box, rest = pl.strip_block(line)
         mine = pl.Inline(rest).text(0, len(rest))
-        tokens = md.parseInline(rest) if rest else []
-        judged = _inline_text(tokens[0].children) if tokens else ""
+        if "=" in rest:
+            # 형광펜 `==` (343) 은 markdown-it 기본에 없다 — `mark_html` 과 같은 바꿔 묻기 (`=` → `~`, 물결 둘만 취소선).
+            if "~" in rest or "<" in rest:
+                raise SystemExit(f"::error::[{name}] = 가 든 줄에는 물결 · < 를 두지 않는다 (심판이 못 견준다)")
+            tokens = MarkdownIt("commonmark").enable(["strikethrough"]).parseInline(rest.replace("=", "~"))
+            judged = _inline_text(tokens[0].children).replace("~", "=") if tokens else ""
+        else:
+            tokens = md.parseInline(rest) if rest else []
+            judged = _inline_text(tokens[0].children) if tokens else ""
         if mine != judged:
             raise SystemExit(f"::error::[{name}] 보이는 줄: 쌍둥이 {mine!r} · markdown-it {judged!r} ({line!r})")
         got = pl.preview(line)
@@ -4523,9 +4550,9 @@ def build_retarget_cases() -> list[dict]:
 # 전부다 — 한쪽만 있으면 테스트가 버그를 승인한다 (CLAUDE.md §2).
 # 게다가 결과가 **정말 그 마크다운이 되는지**는 markdown-it 이 한 번 더 본다.
 
-WRAPS = {"bold": "**", "italic": "*", "strikethrough": "~~", "code": "`"}
-WRAP_TAG = {"bold": "strong", "italic": "em", "strikethrough": "s", "code": "code"}
-WRAP_WIDTH = {"bold": 2, "italic": 1, "strikethrough": 2, "code": 1}
+WRAPS = {"bold": "**", "italic": "*", "strikethrough": "~~", "code": "`", "highlight": "=="}
+WRAP_TAG = {"bold": "strong", "italic": "em", "strikethrough": "s", "code": "code", "highlight": "s"}
+WRAP_WIDTH = {"bold": 2, "italic": 1, "strikethrough": 2, "code": 1, "highlight": 2}
 
 
 def to_units(text: str) -> list[int]:
@@ -4722,7 +4749,8 @@ def apply_edit(text: str, edit: dict) -> str:
 def check_with_markdown(op: str, applied: str, edit: dict) -> None:
     """**결과가 정말 그 마크다운인가.** 우리 규칙이 맞다고 우기지 않고 파서에게 묻는다."""
     md = make_parser()
-    html = md.render(applied)
+    # 형광펜(343)은 표준 마크다운에 없어 심판을 따로 부른다 — `mark_html` (`<s>` 가 곧 형광펜).
+    html = mark_html(applied) if op == "highlight" else md.render(applied)
     # **건 것만 본다.** 푸는 쪽은 표시가 사라지는 것이 맞으므로 파서에게 물을 것이 없다.
     added = u16len(edit["text"]) > edit["length"]
     if op in WRAP_TAG and added:

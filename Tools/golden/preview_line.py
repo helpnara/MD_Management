@@ -357,6 +357,20 @@ class Inline:
                 tokens.append([content if content is not None else src[pos:after], True])
                 pos = after
                 continue
+            if c == "=":
+                # 형광펜 `==` (343) — 취소선과 같은 규칙: 둘 이상, 홀수면 앞 하나는 글자, 나머지는 둘씩 짝.
+                can_open, can_close, n = self.scan_delims(pos, end, True)
+                if n < 2:
+                    tokens.append(["=", True])
+                    pos += 1
+                    continue
+                if n % 2:
+                    tokens.append(["=", True])
+                for _ in range(n // 2):
+                    tokens.append(["==", True])
+                    delims.append(Delim("=", 0, len(tokens) - 1, can_open, can_close))
+                pos += n
+                continue
             if c == "~":
                 can_open, can_close, n = self.scan_delims(pos, end, True)
                 tokens.append(["~" * n, True])

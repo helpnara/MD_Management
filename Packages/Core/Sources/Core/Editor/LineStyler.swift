@@ -15,6 +15,8 @@ public enum StyleToken: String, Equatable, Sendable, CaseIterable {
     case strong
     case emphasis
     case strikethrough
+    /// 형광펜 `==글==` (343). 바탕을 칠한다.
+    case highlight
     case inlineCode
     case link
     case image
@@ -441,11 +443,11 @@ public enum LineStyler {
         return (span(text, start, cursor, .tag), cursor)
     }
 
-    /// `**굵게**` · `*기울임*` · `~취소~` · `~~취소~~` · `***굵고 기울임***`.
+    /// `**굵게**` · `*기울임*` · `~취소~` · `~~취소~~` · `***굵고 기울임***` · `==형광펜==` (343).
     private static func scanEmphasis(_ text: String, at start: String.Index, to end: String.Index,
                                      markers: inout [StyleSpan]) -> (spans: [StyleSpan], next: String.Index)? {
         let character = text[start]
-        guard character == "*" || character == "_" || character == "~" else { return nil }
+        guard character == "*" || character == "_" || character == "~" || character == "=" else { return nil }
 
         // `_` 는 낱말 안에서 강조가 아니다 — `snake_case_name` 은 그냥 글자다 (CommonMark).
         if character == "_", start > text.startIndex, isWord(text[text.index(before: start)]) {
@@ -461,6 +463,9 @@ public enum LineStyler {
         // **물결표 셋 이상은 글자 그대로다** (cmark-gfm · GitHub). 한 글자씩 물러나면
         // 안쪽 `~~` 가 잘못 짝지어지므로 그 뭉치를 통째로 건너뛴다.
         if character == "~", run >= 3 { return ([], open) }
+        // **형광펜은 꼭 둘이다** (343). 하나는 글자(`a=b`), 셋 이상도 통째로 글자로 둔다 — 읽기 화면은 홀수면 앞 하나를
+        // 글자로 떼고 나머지를 짝짓지만(`===글===`), 글 안에서 거의 안 쓰는 꼴이라 편집기는 칠하지 않는다.
+        if character == "=", run != 2 { return ([], open) }
         // **여는 자리인가 — 읽기 화면과 같은 판정** (197). 예전에는 *뒤가 빈칸만 아니면* 열었다 — `2 * 3 * 4` 는 막았지만
         // `**개인 기록(영어)**로` 까지 굵게 칠해 읽기 화면(`**` 가 글자로)과 갈렸다. 이제 CommonMark 의 기댐 그대로(`Emphasis`).
         // 못 여는 뭉치는 **통째로** 건너뛴다 — CommonMark 는 `**` 를 한 덩이로 판정한다. 한 글자씩 물러나면 둘째 `*` 가
@@ -479,6 +484,8 @@ public enum LineStyler {
         case ("~", 1): width = 1; token = .strikethrough
         case ("~", 2): width = 2; token = .strikethrough
         case ("~", _): return nil
+        case ("=", 2): width = 2; token = .highlight
+        case ("=", _): return nil
         case (_, 1): width = 1; token = .emphasis
         case (_, 2): width = 2; token = .strong
         default: width = 1; token = .emphasis

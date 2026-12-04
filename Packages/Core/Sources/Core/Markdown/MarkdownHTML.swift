@@ -134,8 +134,11 @@ public enum MarkdownHTML {
         // 따옴표가 둥근 것으로 바뀌면 사용자가 쓴 글과 다르게 보인다.
         let document = Document(parsing: body, options: [.disableSmartOpts])
 
+        // 형광펜 `==글==` (343) — 라이브러리는 모른다. **링크 · 이스케이프를 고치기 전에** 짝을 지어 자리표만 꽂고, 맨 끝에 `<mark>` 로 바꾼다.
+        var highlights = HighlightRewriter()
+        let marked = highlights.visit(document) ?? document
         var rewriter = NoteRewriter(notePath: Paths.normalized(notePath), existing: existing, commentLabels: commentLabels)
-        var rewritten = rewriter.visit(document) ?? document
+        var rewritten = rewriter.visit(marked) ?? marked
         // 제목 안의 굵게 · 기울임 · 코드 · 링크를 살린다 (201) — 위에서 링크 · 이스케이프를 다 고친 **뒤에** 한다.
         var headings = HeadingRewriter()
         rewritten = headings.visit(rewritten) ?? rewritten
@@ -147,7 +150,7 @@ public enum MarkdownHTML {
         // 코드 상자에 머리(언어 · 복사 · 크게 보기)를 단다 (237) — 단추의 번호와 복사할 글을 **같은 한 번의 훑기**에서 얻는다.
         let boxed = decorateCodeBlocks(tasked, labels: codeLabels)
         return RenderedNote(
-            bodyHTML: boxed.html,
+            bodyHTML: HighlightRewriter.finish(boxed.html),
             missingAttachments: rewriter.missing,
             codeBlocks: boxed.blocks
         )
@@ -488,6 +491,8 @@ public enum MarkdownHTML {
     details.yb-comment > summary::after { content: attr(data-label); }
     .yb-comment-text { margin-top: 0.6em; padding: 0.1em 0 0.1em 0.9em; border-left: 0.15em solid var(--yb-rule);
       white-space: pre-wrap; overflow-wrap: anywhere; }
+    /* 343 — 형광펜 `==글==`. 글자는 먹 그대로, 바탕만 (편집기와 같은 색 하나). */
+    mark { background: var(--yb-highlight, #F5E3A0); color: inherit; padding: 0 0.08em; border-radius: 0.15em; }
     a { color: var(--yb-accent); text-decoration: underline; text-decoration-thickness: 0.06em; text-underline-offset: 0.2em; }
     ul, ol { margin: 0.9em 0; padding-left: 1.4em; }
     li { margin: 0.25em 0; }
@@ -611,6 +616,139 @@ private struct HeadingRewriter: MarkupRewriter {
         if inner.hasSuffix("</p>") { inner.removeLast(4) }
         let level = min(max(heading.level, 1), 6)
         return HTMLBlock("<h\(level)>" + inner + "</h\(level)>\n")
+    }
+}
+
+/// **형광펜 `==글==`** (343, 2026-12-04 사용자). swift-markdown(cmark-gfm)은 이 꼴을 모른다 — 그냥 두면 `==` 가 글자로 남는다.
+///
+/// 규칙은 편집기(`LineStyler`) · 정답표(`emphasisCases` 의 `mark`)와 같다: 취소선 `~~` 의 규칙을 `=` 로 옮긴 것 —
+/// 둘 이상 이어진 `=` 뭉치, 홀수면 앞 하나는 글자, 나머지는 둘씩 짝, 여닫기는 왼쪽 · 오른쪽 기댐(`Emphasis`),
+/// 짝짓기는 markdown-it 의 `balance_pairs` 처럼 **가장 가까운 여는 짝**부터(같은 뭉치끼리는 안 짝짓고, 맺어진 짝 안은 건너뛴다).
+///
+/// **같은 겹 안에서만 짝짓는다** — 문단 · 굵게 · 링크 글자처럼 글을 품는 마디마다 그 바로 아래 글자 마디들끼리. 짝이 맞으면 글자 마디를
+/// 쪼개 그 자리에 **자리표**(사용자 글에서는 나올 수 없는 사용 영역 글자로 감싼 날 HTML)를 꽂는다. 날 HTML 은 다음 차례의 `NoteRewriter` 가
+/// 이스케이프하지만 자리표에는 이스케이프할 글자가 없어 그대로 남고, 다 그린 뒤 `finish` 가 `<mark>` 로 바꾼다 — 사용자 글이 HTML 이 되는 길은 없다.
+/// 이미지의 대체 글은 손대지 않는다 (속성 안에 들어간다).
+struct HighlightRewriter: MarkupRewriter {
+    static let open = "\u{E000}yb-mark\u{E000}"
+    static let close = "\u{E000}/yb-mark\u{E000}"
+
+    static func finish(_ html: String) -> String {
+        guard html.contains("\u{E000}") else { return html }
+        return html.replacingOccurrences(of: open, with: "<mark>")
+            .replacingOccurrences(of: close, with: "</mark>")
+    }
+
+    mutating func visitImage(_ image: Image) -> Markup? { image }
+
+    mutating func defaultVisit(_ markup: Markup) -> Markup? {
+        let children: [Markup] = markup.children.compactMap { visit($0) }
+        guard markup is InlineContainer,
+              children.contains(where: { ($0 as? Text)?.string.contains("==") ?? false }) else {
+            return markup.withUncheckedChildren(children)
+        }
+        return markup.withUncheckedChildren(Self.pair(children))
+    }
+
+    private struct Delimiter {
+        let child: Int
+        /// 글자 마디 안의 자리 (유니코드 스칼라).
+        let offset: Int
+        let run: Int
+        var canOpen: Bool
+        let canClose: Bool
+    }
+
+    static func pair(_ children: [Markup]) -> [Markup] {
+        var delimiters: [Delimiter] = []
+        var run = 0
+        for (index, child) in children.enumerated() {
+            guard let text = child as? Text else { continue }
+            let scalars = Array(text.string.unicodeScalars)
+            var i = 0
+            while i < scalars.count {
+                guard scalars[i] == "=" else { i += 1; continue }
+                var j = i
+                while j < scalars.count, scalars[j] == "=" { j += 1 }
+                let count = j - i
+                if count >= 2 {
+                    let before = i > 0 ? scalars[i - 1] : edge(index > 0 ? children[index - 1] : nil, last: true)
+                    let after = j < scalars.count ? scalars[j] : edge(index + 1 < children.count ? children[index + 1] : nil, last: false)
+                    let canOpen = Emphasis.canOpen("=", before: before, after: after)
+                    let canClose = Emphasis.canClose("=", before: before, after: after)
+                    run += 1
+                    var k = i + count % 2
+                    while k + 1 < j {
+                        delimiters.append(Delimiter(child: index, offset: k, run: run, canOpen: canOpen, canClose: canClose))
+                        k += 2
+                    }
+                }
+                i = j
+            }
+        }
+        guard delimiters.count >= 2 else { return children }
+
+        var partner = [Int?](repeating: nil, count: delimiters.count)
+        for closer in delimiters.indices where delimiters[closer].canClose {
+            var j = closer - 1
+            while j >= 0, delimiters[j].run == delimiters[closer].run { j -= 1 }
+            while j >= 0 {
+                if let p = partner[j], p < j { j = p - 1; continue }      // 맺어진 짝 — 통째로 건너뛴다
+                if delimiters[j].canOpen, partner[j] == nil {
+                    partner[j] = closer
+                    partner[closer] = j
+                    delimiters[closer].canOpen = false
+                    break
+                }
+                j -= 1
+            }
+        }
+
+        var places: [Int: [Int: String]] = [:]
+        for (index, delimiter) in delimiters.enumerated() {
+            guard let p = partner[index] else { continue }
+            places[delimiter.child, default: [:]][delimiter.offset] = p > index ? open : close
+        }
+        guard !places.isEmpty else { return children }
+
+        var out: [Markup] = []
+        for (index, child) in children.enumerated() {
+            guard let text = child as? Text, let marks = places[index] else {
+                out.append(child)
+                continue
+            }
+            let scalars = Array(text.string.unicodeScalars)
+            var piece = String.UnicodeScalarView()
+            var i = 0
+            while i < scalars.count {
+                if let mark = marks[i] {
+                    if !piece.isEmpty { out.append(Text(String(piece))) }
+                    piece = String.UnicodeScalarView()
+                    out.append(InlineHTML(mark))
+                    i += 2
+                    continue
+                }
+                piece.append(scalars[i])
+                i += 1
+            }
+            if !piece.isEmpty { out.append(Text(String(piece))) }
+        }
+        return out
+    }
+
+    /// 이웃 마디의 맞닿은 글자 — 원문에서 그 자리에 있던 글자의 **갈래**(빈칸 · 문장부호 · 글자)만 맞으면 된다.
+    private static func edge(_ node: Markup?, last: Bool) -> Unicode.Scalar? {
+        guard let node else { return nil }
+        switch node {
+        case let text as Text: return last ? text.string.unicodeScalars.last : text.string.unicodeScalars.first
+        case is SoftBreak, is LineBreak: return "\n"
+        case is InlineCode: return "`"
+        case is Strikethrough: return "~"
+        case is Link: return last ? ")" : "["
+        case is Image: return last ? ")" : "!"
+        case is InlineHTML: return last ? ">" : "<"
+        default: return "*"      // 굵게 · 기울임 — `*` · `_` 둘 다 문장부호
+        }
     }
 }
 

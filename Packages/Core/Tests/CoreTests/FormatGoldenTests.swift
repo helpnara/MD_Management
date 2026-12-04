@@ -22,6 +22,7 @@ final class FormatGoldenTests: XCTestCase {
             let strikethrough: Bool
             let quote: Bool
             let code: Bool
+            let highlight: Bool
         }
         struct Case: Decodable {
             let name: String
@@ -74,10 +75,10 @@ final class FormatGoldenTests: XCTestCase {
         }
     }
 
-    /// **누르면 상태가 뒤집힌다.** 감싸기 세 가지에만 해당한다.
+    /// **누르면 상태가 뒤집힌다.** 감싸기(굵게 · 기울임 · 취소선 · 형광펜)에만 해당한다.
     func testPressingFlipsTheState() throws {
         for item in try Self.load().formatCases {
-            guard ["bold", "italic", "strikethrough"].contains(item.op),
+            guard ["bold", "italic", "strikethrough", "highlight"].contains(item.op),
                   item.edit.selectionLength > 0 else { continue }
             let before = value(item.activeBefore, item.op)
             let after = value(item.activeAfter, item.op)
@@ -113,7 +114,7 @@ final class FormatGoldenTests: XCTestCase {
 
     private func edit(for item: Golden.Case) throws -> Formatting.Edit {
         switch item.op {
-        case "bold", "italic", "strikethrough":
+        case "bold", "italic", "strikethrough", "highlight":
             let wrap = try XCTUnwrap(Formatting.Wrap(rawValue: marker(item.op)))
             return Formatting.toggle(wrap, in: item.text, start: item.start, length: item.length)
         case "code":
@@ -138,6 +139,7 @@ final class FormatGoldenTests: XCTestCase {
         case "italic": return "*"
         case "strikethrough": return "~~"
         case "code": return "`"
+        case "highlight": return "=="
         default: return ""
         }
     }
@@ -148,6 +150,7 @@ final class FormatGoldenTests: XCTestCase {
         XCTAssertEqual(made.code, golden.code, "코드 — \(where_)")
         XCTAssertEqual(made.strikethrough, golden.strikethrough, "취소선 — \(where_)")
         XCTAssertEqual(made.quote, golden.quote, "인용 — \(where_)")
+        XCTAssertEqual(made.highlight, golden.highlight, "형광펜 — \(where_)")
     }
 
     private func value(_ active: Golden.Active, _ op: String) -> Bool {
@@ -155,6 +158,7 @@ final class FormatGoldenTests: XCTestCase {
         case "bold": return active.bold
         case "italic": return active.italic
         case "strikethrough": return active.strikethrough
+        case "highlight": return active.highlight
         default: return active.quote
         }
     }
