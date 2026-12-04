@@ -59,6 +59,7 @@ HANGING_CASES = ROOT / "Tools" / "golden" / "hanging-cases.json"
 COUNT_CASES = ROOT / "Tools" / "golden" / "count-cases.json"
 PASTE_CONVERT_CASES = ROOT / "Tools" / "golden" / "paste-convert-cases.json"
 LINE_MAP_CASES = ROOT / "Tools" / "golden" / "line-map-cases.json"
+HEADING_CASES = ROOT / "Tools" / "golden" / "heading-cases.json"
 ATTACHMENT_CASES = ROOT / "Tools" / "golden" / "attachment-cases.json"
 MOVE_ATTACHMENT_CASES = ROOT / "Tools" / "golden" / "move-attachment-cases.json"
 TRASH_GROUP_CASES = ROOT / "Tools" / "golden" / "trash-group-cases.json"
@@ -3028,6 +3029,7 @@ def build() -> dict:
         "pinCases": build_pin_cases(),
         "formatCases": build_format_cases(),
         "lineMapCases": build_line_map_cases(),
+        "headingCases": build_heading_cases(),
         "attachmentCases": build_attachment_cases(),
         "retargetCases": build_retarget_cases(),
         "nestingCases": build_nesting_cases(),
@@ -4041,6 +4043,37 @@ def build_line_map_cases() -> list[dict]:
         out.append({"name": case["name"], "text": text, "blocks": blocks, "anchors": anchors})
     if not any(c["blocks"] for c in out) or all(c["blocks"] for c in out):
         raise SystemExit("::error::블록이 있는 사례와 없는 사례가 둘 다 있어야 한다")
+    return out
+
+
+# ── 머리글로 건너뛰기 (345) ──────────────────────────────────────────────────────
+#
+# 노트의 머리글 목록 = **줄 지도의 `h1`~`h6` 블록** 그대로 (같은 것을 재는 곳을 둘 두지 않는다 — 줄 번호는 편집기 자리,
+# 블록 순번은 읽기 화면 자리다). 보이는 이름은 그 줄의 **보이는 한 줄**(`preview_line.preview` — 목록 · 검색 결과와 같은 셈).
+
+def headings(text: str) -> list[dict]:
+    sys.path.insert(0, str(ROOT / "Tools" / "golden"))
+    import preview_line as pl
+    lines = text.replace("\r", "").split("\n")
+    out = []
+    for index, block in enumerate(line_map(text)):
+        tag = block["tag"]
+        if len(tag) == 2 and tag[0] == "h" and tag[1].isdigit():
+            out.append({"level": int(tag[1]), "title": pl.preview(lines[block["line"]]),
+                        "line": block["line"], "block": index})
+    return out
+
+
+def build_heading_cases() -> list[dict]:
+    spec = json.loads(HEADING_CASES.read_text(encoding="utf-8"))
+    out = []
+    for case in spec["cases"]:
+        text = "\n".join(case["lines"])
+        got = headings(text)
+        want = [[h["level"], h["title"], h["line"]] for h in got]
+        if want != case["expect"]:
+            raise SystemExit(f"::error::[{case['name']}] 머리글: 뜻 {case['expect']!r} · 셈 {want!r}")
+        out.append({"name": case["name"], "text": text, "headings": got})
     return out
 
 
@@ -5099,6 +5132,9 @@ def tally(loaded: dict) -> str:
     fit = loaded.get("imageFitCases")
     if fit:
         counted.append(f"사진 줄이기 {len(fit)}건")
+    heads = loaded.get("headingCases")
+    if heads:
+        counted.append(f"머리글 {len(heads)}건")
     initials = loaded.get("initialsCases")
     if initials:
         counted.append(f"제목 초성 {len(initials['initials'])}·{len(initials['queries'])}·{len(initials['matches'])}건"

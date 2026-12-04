@@ -5882,6 +5882,162 @@
       "text": "  * 글이 길어서 다음 줄까지 넘어가는 항목"
     }
   ],
+  "headingCases": [
+    {
+      "headings": [
+        {
+          "block": 0,
+          "level": 1,
+          "line": 0,
+          "title": "주간 회의"
+        },
+        {
+          "block": 1,
+          "level": 2,
+          "line": 2,
+          "title": "지난주"
+        },
+        {
+          "block": 3,
+          "level": 3,
+          "line": 4,
+          "title": "남은 일"
+        },
+        {
+          "block": 6,
+          "level": 2,
+          "line": 6,
+          "title": "이번 주"
+        }
+      ],
+      "name": "제목과 머리글",
+      "text": "# 주간 회의\n\n## 지난주\n내용\n### 남은 일\n- 하나\n## 이번 주"
+    },
+    {
+      "headings": [
+        {
+          "block": 0,
+          "level": 1,
+          "line": 3,
+          "title": "제목"
+        },
+        {
+          "block": 2,
+          "level": 2,
+          "line": 5,
+          "title": "둘째"
+        }
+      ],
+      "name": "머리말 줄도 센다",
+      "text": "---\ntags: [회의]\n---\n# 제목\n본문\n## 둘째"
+    },
+    {
+      "headings": [
+        {
+          "block": 0,
+          "level": 1,
+          "line": 0,
+          "title": "설정"
+        },
+        {
+          "block": 1,
+          "level": 2,
+          "line": 3,
+          "title": "세부"
+        }
+      ],
+      "name": "밑줄 머리글",
+      "text": "설정\n===\n\n세부\n---\n끝"
+    },
+    {
+      "headings": [
+        {
+          "block": 0,
+          "level": 1,
+          "line": 0,
+          "title": "위"
+        },
+        {
+          "block": 2,
+          "level": 2,
+          "line": 4,
+          "title": "아래"
+        }
+      ],
+      "name": "코드 상자 안의 # 은 머리글이 아니다",
+      "text": "# 위\n```\n# 주석\n```\n## 아래"
+    },
+    {
+      "headings": [
+        {
+          "block": 0,
+          "level": 2,
+          "line": 0,
+          "title": "굵은 머리글과 링크"
+        },
+        {
+          "block": 1,
+          "level": 3,
+          "line": 1,
+          "title": "코드 칠함"
+        }
+      ],
+      "name": "머리글 안의 표시는 떼고 보인다",
+      "text": "## **굵은** 머리글과 [링크](노트.md)\n### `코드` ==칠함=="
+    },
+    {
+      "headings": [
+        {
+          "block": 1,
+          "level": 2,
+          "line": 0,
+          "title": "인용 속 머리글"
+        }
+      ],
+      "name": "인용 안의 머리글",
+      "text": "> ## 인용 속 머리글\n> 글"
+    },
+    {
+      "headings": [],
+      "name": "#태그 는 머리글이 아니다",
+      "text": "#태그 하나\n본문\n####### 일곱은 아님"
+    },
+    {
+      "headings": [
+        {
+          "block": 0,
+          "level": 2,
+          "line": 0,
+          "title": "정리"
+        }
+      ],
+      "name": "끝 # 는 뗀다",
+      "text": "## 정리 ##"
+    },
+    {
+      "headings": [],
+      "name": "머리글이 없는 노트",
+      "text": "그냥 글\n- 목록"
+    },
+    {
+      "headings": [
+        {
+          "block": 0,
+          "level": 1,
+          "line": 0,
+          "title": ""
+        },
+        {
+          "block": 1,
+          "level": 2,
+          "line": 1,
+          "title": "다음"
+        }
+      ],
+      "name": "빈 머리글",
+      "text": "#\n## 다음"
+    }
+  ],
   "htmlMarkdownCases": {
     "codeBlocks": [
       {

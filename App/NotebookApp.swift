@@ -69,6 +69,10 @@ struct NotebookApp: App {
                     .disabled(library.selectedNoteID == nil)
                 Divider()
                 // **노트 정보** (315) — 글자 · 낱말 · 문단 · 할 일 · 읽는 시간. ··· 메뉴와 같은 시트.
+                // **머리글로 건너뛰기** (345) — ··· → 살펴보기와 같은 시트.
+                Button("머리글로 건너뛰기") { library.showHeadings() }
+                    .keyboardShortcut("o", modifiers: [.command, .shift])
+                    .disabled(library.selectedNoteID == nil)
                 Button("노트 정보") { library.showNoteInfo() }
                     .keyboardShortcut("i", modifiers: [.command, .shift])
                     .disabled(library.selectedNoteID == nil)

@@ -294,6 +294,10 @@ struct HelpView: View {
             topic(String(localized: "노트 안에서 찾기"),
                   String(localized: "오른쪽 위 **···** 의 **노트 안에서 찾기**(외장 자판 ⌘⇧F)는 지금 노트에서 낱말을 찾아 모두 칠하고 하나씩 오갑니다. 쓰기 화면에서는 찾기 막대에서 **바꾸기**도 됩니다. 모든 노트에서 찾기로 고른 노트는 그 낱말이 채워진 채 열립니다."))
 
+            // 345.
+            topic(String(localized: "머리글로 건너뛰기"),
+                  String(localized: "**···** 의 **머리글로 건너뛰기**(⌘⇧O)에 이 노트의 머리글(`#` 으로 시작하는 줄)이 단계별로 보입니다. 누르면 읽기 · 쓰기 화면 모두 그 자리로 갑니다."))
+
             // 315.
             topic(String(localized: "노트 정보"),
                   String(localized: "**···** 의 **노트 정보**(⌘⇧I)에 글자 · 낱말 · 문단 · 할 일 · 읽는 시간이 있습니다. 마크다운 표시는 세지 않고 보이는 글만 셉니다."))
@@ -781,6 +785,7 @@ struct ShortcutsView: View {
                 row("⌘F", String(localized: "찾기"))
                 row("⌘⇧F", String(localized: "노트 안에서 찾기"))
                 row("⌘G  ⌘⇧G", String(localized: "다음 · 이전 찾은 곳"))
+                row("⌘⇧O", String(localized: "머리글로 건너뛰기"))
                 row("⌘⇧I", String(localized: "노트 정보"))
                 row("⌘E", String(localized: "읽기와 쓰기 오가기"))
                 row("⌥⌘↑", String(localized: "이전 노트"))

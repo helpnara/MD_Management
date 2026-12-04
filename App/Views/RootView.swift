@@ -141,6 +141,12 @@ struct RootView: View {
             try? await Task.sleep(for: .milliseconds(1200))
             library.sheet = .search
         }
+        // CI — **머리글로 건너뛰기 시트** (`-headingsSheet` · 345). 노트를 연 채 · 글이 들어온 뒤에.
+        .task {
+            guard library.launch.headingsSheet else { return }
+            try? await Task.sleep(for: .milliseconds(1500))
+            library.showHeadings()
+        }
         // CI — **노트 지도** (`-noteMap` · 329). 색인이 견본 노트를 다 읽을 때까지 조금 더 기다린다.
         .task {
             guard library.launch.noteMap else { return }
@@ -230,6 +236,8 @@ struct RootView: View {
                 NoteInfoSheet().environmentObject(library)
             case .noteMap:
                 NoteMapView().environmentObject(library)
+            case .headings:
+                HeadingsSheet().environmentObject(library)
             case .code(_, let block):
                 CodeViewer(block: block)
             }
@@ -1955,6 +1963,12 @@ private struct NoteDetail: View {
                     } label: {
                         Label("노트 안에서 찾기", systemImage: "text.magnifyingglass")
                     }
+                    // **머리글로 건너뛰기** (345) — 긴 노트에서 머리글 목록을 보고 그 자리로 (⌘⇧O 와 같다).
+                    Button {
+                        library.showHeadings()
+                    } label: {
+                        Label("머리글로 건너뛰기", systemImage: "list.bullet.indent")
+                    }
                     // **노트 정보** (315) — 글자 · 낱말 · 문단 · 할 일 · 읽는 시간 (⌘⇧I 와 같다).
                     Button {
                         library.showNoteInfo()
@@ -2270,6 +2284,50 @@ private struct LinkFilePicker: View {
 /// **자리는 ··· 메뉴 · ⌘⇧I** — 읽기 · 쓰기 두 화면 모두에 같은 메뉴가 있다. 늘 보이는 숫자는 두지 않는다: 아이폰 쓰기 화면의 막대 · 띠는 이미
 /// 꽉 찼고(125), 글을 쓰는 동안 바뀌는 숫자는 눈을 끈다. 셈은 Core `NoteStats` (파이썬 쌍둥이 · 정답표) — **보이는 글**로 센다.
 /// 지금 글(`draft` — 저장 전 것까지)로 시트를 여는 순간 한 번 센다.
+/// **머리글로 건너뛰기** (345, 2026-12-04 사용자). 지금 노트의 머리글을 단계만큼 들여 늘어놓고, 누르면 시트를 닫고 그 자리로 간다.
+/// 목록은 Core `NoteHeadings`(읽기 ↔ 쓰기 자리 잇기와 같은 줄 지도), 가는 길은 `LibraryModel.jump(to:)`.
+private struct HeadingsSheet: View {
+    @EnvironmentObject private var library: LibraryModel
+
+    var body: some View {
+        let headings = library.currentHeadings
+        let shallowest = headings.map(\.level).min() ?? 1
+        NavigationStack {
+            PaperList {
+                Section {
+                    ForEach(headings) { heading in
+                        Button {
+                            library.jump(to: heading)
+                        } label: {
+                            Text(heading.title.isEmpty ? String(localized: "이름 없는 머리글") : heading.title)
+                                .font(heading.level <= 2 ? .scaledSerif(.body) : .scaled(.body))
+                                .foregroundStyle(heading.title.isEmpty || heading.level > 2 ? Palette.inkFaint : Palette.ink)
+                                .lineLimit(2)
+                                .padding(.leading, Metrics.scaledLength(14) * CGFloat(heading.level - shallowest))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } footer: {
+                    if headings.isEmpty {
+                        Text("이 노트에는 머리글이 없습니다. 줄 앞에 `#` 과 빈칸을 두면 머리글이 됩니다.")
+                    }
+                }
+            }
+            .navigationTitle("머리글로 건너뛰기")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("닫기") { library.sheet = nil }
+                        .keyboardShortcut(.cancelAction)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
 private struct NoteInfoSheet: View {
     @EnvironmentObject private var library: LibraryModel
 

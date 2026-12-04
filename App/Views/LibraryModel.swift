@@ -994,6 +994,36 @@ final class LibraryModel: ObservableObject {
         sheet = .noteInfo
     }
 
+    // MARK: - 머리글로 건너뛰기 (345)
+
+    /// ··· → 살펴보기 · ⌘⇧O.
+    func showHeadings() {
+        guard selectedNoteID != nil, sheet == nil else { return }
+        sheet = .headings
+    }
+
+    /// 지금 노트의 머리글 — 쓰는 중인 글까지. 읽기 화면은 이 글로 그려졌다 (자리 잇기 `translate` 와 같은 글).
+    var currentHeadings: [NoteHeading] {
+        NoteHeadings.headings(markdown: draft.isEmpty ? noteText : draft)
+    }
+
+    /// 머리글을 골랐다 — 시트를 닫고 **읽기 ↔ 쓰기 자리 잇기(176)와 같은 길**로 그 자리에 간다. 쓰기 화면은 줄 번호로,
+    /// 읽기 화면은 블록 순번으로 (`NoteHeading`). 블록 표가 안 붙은 페이지(`LineMap` 이 물러선 글)는 줄 비율로 어림한다.
+    func jump(to heading: NoteHeading) {
+        sheet = nil
+        let text = draft.isEmpty ? noteText : draft
+        let total = max(1, text.components(separatedBy: "\n").count - 1)
+        var spot = Spot(ratio: min(1, Double(heading.line) / Double(total)))
+        if isReading { spot.block = heading.block } else { spot.line = heading.line }
+        let restore = SpotRestore(spot: spot)
+        log("머리글로: 줄 \(heading.line) · 블록 \(heading.block) · \(isReading ? "읽기" : "쓰기")")
+        // 시트가 내려가는 동안 화면이 다시 그려진다 — 내려간 뒤에 자리를 준다.
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(350))
+            self?.spotToRestore = restore
+        }
+    }
+
     /// 노트 정보 시트가 보는 글 — 쓰는 중인 것까지.
     var currentNoteText: String { draft }
 
@@ -1146,6 +1176,8 @@ final class LibraryModel: ObservableObject {
         case noteInfo
         /// **노트 지도** (329 · 330) — 기간별 키워드 · 키워드 하나 중심의 작은 관계도.
         case noteMap
+        /// **머리글로 건너뛰기** (345) — 지금 노트의 머리글 목록. 고르면 그 자리로.
+        case headings
 
         var id: String {
             switch self {
@@ -1159,6 +1191,7 @@ final class LibraryModel: ObservableObject {
             case .search: return "search"
             case .noteInfo: return "noteInfo"
             case .noteMap: return "noteMap"
+            case .headings: return "headings"
             case .code(let index, _): return "code-\(index)"
             }
         }

@@ -340,6 +340,8 @@ struct LaunchOptions: Sendable {
     var noteMapKeyword = false
     /// **아이패드 폴더 칸을 펼친 채로** (341) — 세로 화면은 시스템이 폴더 칸을 접어 두므로(323) CI 가 폴더 칸 위 도구 줄을 찍으려고 연다.
     var showFolders = false
+    /// **머리글로 건너뛰기 시트를 띄우고 시작한다** (345) — CI 가 찍는다. `-openFirstNote` 와 같이 준다.
+    var headingsSheet = false
 
     static func fromProcess(_ arguments: [String] = ProcessInfo.processInfo.arguments) -> LaunchOptions {
         LaunchOptions(
@@ -365,7 +367,8 @@ struct LaunchOptions: Sendable {
             searchSheet: arguments.contains("-searchSheet"),
             noteMap: arguments.contains("-noteMap") || arguments.contains("-noteMapKeyword"),
             noteMapKeyword: arguments.contains("-noteMapKeyword"),
-            showFolders: arguments.contains("-showFolders")
+            showFolders: arguments.contains("-showFolders"),
+            headingsSheet: arguments.contains("-headingsSheet")
         )
     }
 }
