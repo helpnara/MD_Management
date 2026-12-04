@@ -235,7 +235,7 @@ A8(아이패드 3단) · A9(API 키) · **A13(한글 이름)**. **1주차 가정
 무관하게 고정**이다. 번들 ID 는 App Store 등록 후 바꿀 수 없으므로 일부러 이름을
 안 넣었다.
 
-**아이콘**은 `Tools/icon/icon-source.png` 를 `Tools/icon/bake-icon.py` 가 굽는다.
+**아이콘**은 `Tools/icon/icon3d.py` 가 그린 `Tools/icon/icon-source.png` 를 `Tools/icon/bake-icon.py` 가 굽는다 (2026-12-04 입체판 · 342 — 세 앱이 같은 스크립트).
 원본을 저장소에 두는 이유는 결과물만 있으면 나중에 손볼 수 없기 때문이다.
 
 ## 5. 일정 (목표이지 마감이 아니다 — 판정은 §2 표가 한다)
