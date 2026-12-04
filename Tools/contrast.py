@@ -18,8 +18,11 @@ CHECKS = (
     ("accentUIColor", ("paperUIColor", "paperRaisedUIColor", "paperGroupedUIColor")),
     ("quoteUIColor", ("paperUIColor", "paperRaisedUIColor")),
     ("tagUIColor", ("paperUIColor",)),
+    # 형광펜 (343) — 칠한 바탕 위의 먹 글자.
+    ("inkUIColor", ("highlightUIColor",)),
 )
-NAMES = {"paperUIColor": "종이", "paperRaisedUIColor": "뜬 종이", "paperGroupedUIColor": "묶음 바탕"}
+NAMES = {"paperUIColor": "종이", "paperRaisedUIColor": "뜬 종이", "paperGroupedUIColor": "묶음 바탕",
+         "highlightUIColor": "형광펜"}
 
 
 def luminance(rgb):

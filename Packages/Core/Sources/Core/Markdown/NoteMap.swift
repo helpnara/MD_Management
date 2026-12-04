@@ -43,6 +43,12 @@ public enum NoteMap {
         // 333 — 형식 · 기능 명사 (사용자가 숨긴 말 · 문맥 다양성이 못 잡는 드문 것까지)
         "관련", "가능", "기존", "기반", "여부", "대상", "부분", "내용", "방법", "사용", "필요", "해당", "각각",
         "일부", "전체", "현재", "최근", "그대로",
+        // 338 — 뒷말 구실 동사 꼴 (*위해 · 통해 · 대한* 의 짝) · 동사 끝 그 자체 (사용자가 숨긴 말 2026-12-03)
+        "위한", "통한", "따른", "따라", "따라서", "관한", "관해", "의한", "의해", "인한", "인해", "향한", "향해", "비해",
+        "하고", "하지", "하는", "않고", "않은", "않게", "아니라", "아닌",
+        // 339 — 부사 · 꾸밈 명사 · ~사항 (같은 숨긴 말)
+        "어떻게", "특히", "또한", "역시", "주로", "향후", "주요", "가지", "중심", "포함", "발생",
+        "사항", "필요사항", "확인사항", "요청사항", "참고사항", "고려사항", "주의사항", "전달사항",
     ]
     /// 333 — 굳은 표현 (구절로 세우지 않는다).
     static let fixedPhrases: Set<String> = ["예를 들어", "다시 말해", "그럼에도 불구", "이와 같이"]
@@ -81,6 +87,8 @@ public enum NoteMap {
         "http", "https", "www", "com", "org", "net", "html", "div", "span",
     ]
     /// 동사 · 형용사 줄기 — 마지막 음절, 또는 `…다` 앞 음절.
+    /// 338 — 첫 글자가 이것이면 동사 · 형용사 꼴 (*있는지 · 있도록 · 않다* — 이 글자로 시작하는 명사가 거의 없다).
+    static let badFirst = Set("있없않".unicodeScalars)
     static let badLast = Set("하되있없했됐겠였었았".unicodeScalars)
     static let badBeforeDa = Set("하되있없했됐였었았겠한된간온본준갔왔봤줬좋많같싶는".unicodeScalars)
     static let da: Unicode.Scalar = "다"
@@ -153,8 +161,8 @@ public enum NoteMap {
 
     static func isBadStem(_ word: String) -> Bool {
         let s = Array(word.unicodeScalars)
-        guard let last = s.last else { return false }
-        if badLast.contains(last) { return true }
+        guard let first = s.first, let last = s.last else { return false }
+        if badFirst.contains(first) || badLast.contains(last) { return true }
         return s.count >= 2 && last == da && badBeforeDa.contains(s[s.count - 2])
     }
 
@@ -573,6 +581,8 @@ public enum NoteMap {
                         }
                         continue
                     }
+                    // 340 — 상태어 둘 (*확인 완료 · 검토 요청*) 은 주제가 아니다. 앞말만 상태어인 것 (*공유 확장 · 확인 목록*) 은 남는다.
+                    if NoteMap.status.contains(first) && NoteMap.status.contains(second) { continue }
                     let phrase = first + " " + second
                     if accepted[second] == true, !NoteMap.fixedPhrases.contains(phrase) { found.insert(phrase) }
                 }

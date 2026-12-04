@@ -29,7 +29,14 @@
     {"name": "HTML 태그는 그대로", "line": "a <b>bold</b> b", "expect": "a <b>bold</b> b"},
     {"name": "링크 안 굵게", "line": "[**Bold** link](x.md \"title\")", "expect": "Bold link"},
     {"name": "빈 줄", "line": "", "expect": ""},
-    {"name": "제목 표시뿐", "line": "#", "expect": ""}
+    {"name": "제목 표시뿐", "line": "#", "expect": ""},
+    {"name": "343 형광펜 — 칠한 표시를 뗀다", "line": "오늘 ==꼭 볼 것== 정리", "expect": "오늘 꼭 볼 것 정리"},
+    {"name": "343 형광펜 — 조사가 붙어도", "line": "==중요==합니다", "expect": "중요합니다"},
+    {"name": "343 형광펜 — 같다 기호는 둔다", "line": "a == b", "expect": "a == b"},
+    {"name": "343 형광펜 — 안 닫혔으면 둔다", "line": "==닫지 않은 글", "expect": "==닫지 않은 글"},
+    {"name": "343 형광펜 — 셋이면 하나는 글자", "line": "===셋===끝"},
+    {"name": "343 형광펜 — 굵게와 겹쳐", "line": "- **==굵고 칠함==** 과 ==칠한 **굵은** 말==", "expect": "굵고 칠함 과 칠한 굵은 말"},
+    {"name": "343 형광펜 — 하나는 글자", "line": "a=b ==c== d=", "expect": "a=b c d="}
   ],
   "fuzz": {
     "seed": 242,

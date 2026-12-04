@@ -52,8 +52,10 @@
 | **%@** 폴더를 안의 노트 · 폴더와 함께 옮깁니다. 같은 이름이 있으면 뒤에 번호를 붙입니다. 노트 안의 링크는 새 자리에 맞게 고칩니다. | Moves the folder **%@** with all its notes and folders. If the name is taken, a number is added. Links inside the notes are updated for the new location. |
 | **Slow Margin 폴더 안의 파일이면 그 노트가 바로 열립니다.** 폴더 밖의 파일이면 가져올지 묻습니다. | **Files inside the Slow Margin folder open right away.** For files outside it, you'll be asked whether to import them. |
 | **···** 의 **노트 정보**(⌘⇧I)에 글자 · 낱말 · 문단 · 할 일 · 읽는 시간이 있습니다. 마크다운 표시는 세지 않고 보이는 글만 셉니다. | **Note Info** in the **···** menu (⌘⇧I) shows characters, words, paragraphs, tasks, and reading time. Markdown markup isn’t counted — only the text you see. |
+| **···** 의 **머리글로 건너뛰기**(⌘⇧O)에 이 노트의 머리글(`#` 으로 시작하는 줄)이 단계별로 보입니다. 누르면 읽기 · 쓰기 화면 모두 그 자리로 갑니다. | **Jump to Heading** in **···** (⌘⇧O) lists this note's headings (lines starting with `#`) by level. Tap one to go there, in both reading and writing. |
 | **공유** → 목록에서 **느린 여백** 을 고릅니다. | Tap **Share**, then choose **Slow Margin**. |
 | **넣기 → 문서 첨부** 창이 열 때마다 같은 폴더에서 열려 위 폴더로 못 나가고, 제목 옆 **⌄** 에 **최근 삭제된 항목** 하나만 보이면 아이폰이 지운 폴더를 마지막 자리로 기억한 것입니다. **파일** 앱 → **둘러보기** → **최근 삭제된 항목** 에서 그 폴더를 **복구**하거나 **삭제**하면 풀립니다. | If **Insert → Attach Document** keeps opening in the same folder, you can't go up to other folders, and the **⌄** next to the title shows only **Recently Deleted**, your iPhone remembered a deleted folder as its last location. In the **Files** app, go to **Browse → Recently Deleted** and **Recover** or **Delete** that folder to fix it. |
+| **단축어** 앱에 **새 노트** 와 **마지막 노트 열기** 가 저절로 들어 있습니다. 단축어를 만들어 홈 화면 · 동작 버튼 · Siri 로 부를 수 있습니다. 새 노트는 지금 보는 폴더에(앱이 꺼져 있었으면 그 앱이 처음 여는 폴더에) 만들어지고, 마지막 노트 열기는 설정과 상관없이 마지막으로 보던 노트를 엽니다. | The **Shortcuts** app already includes **New Note** and **Open Last Note**. Make a shortcut to run them from the Home Screen, the Action button, or Siri. New Note is created in the folder you are viewing (or the folder the app opens first, if it was closed); Open Last Note opens the note you viewed last, whatever the setting. |
 | **되돌리기**는 원래 있던 폴더로 돌려놓습니다. 줄을 왼쪽으로 밀면 **영구 삭제**할 수 있습니다. 영구 삭제는 되돌릴 수 없어 확인 문구를 입력해야 합니다. 노트를 영구 삭제하면 **그 노트만 쓰던 첨부**도 함께 지워집니다. | **Restore** puts a note back in its original folder. Swipe left on a row to **delete it permanently**. Because this can't be undone, you'll be asked to type a confirmation word. Permanently deleting a note also deletes **any attachments used only by that note**. |
 | **비우기**를 하면 첨부도 모두 지워집니다. | **Empty** also deletes all attachments. |
 | **이미 마크다운을 모아 둔 폴더**를 그대로 열 수 있습니다. 내보낸 폴더 가져오기는 같은 이름의 새 폴더로 들여옵니다. 자세한 것은 아래 **사용법**에 있습니다. | You can open **a folder where you already keep Markdown** as it is. Importing an exported folder brings it in as a new folder with the same name. See **Guide** below for details. |
@@ -141,6 +143,7 @@
 | 글 칸이면 어느 앱에서나 같은 글쇠입니다. 아이패드는 화면 맨 위를 아래로 쓸어내려 메뉴 막대를 열면 **노트** · **글쓰기** 메뉴에 단축키가 함께 적혀 있습니다. | These work in any text field, in any app. On iPad, swipe down from the top of the screen to open the menu bar — the **Notes** and **Writing** menus list each shortcut. |
 | 글머리표 | Bulleted List |
 | 글쓰기 | Writing |
+| 글을 고르고 편집 도구 띠의 **형광펜** 단추를 누르면 바탕이 칠해집니다. 파일에는 `==글==` 로 적힙니다. 이 꼴을 읽는 다른 앱에서도 칠해져 보이지만, 못 읽는 앱에서는 `==` 가 글자 그대로 보입니다. 다시 누르면 지워집니다. | Select text and tap **Highlight** on the formatting bar to shade it. The file stores it as `==text==`. Other apps that read this form show it shaded too; apps that don't show the `==` as plain characters. Tap again to remove it. |
 | 글자 (공백 빼고) | Characters (No Spaces) |
 | 글자 (공백 포함) | Characters (With Spaces) |
 | 금고 파일 | Files in folder |
@@ -185,6 +188,8 @@
 | 누르면 이 알림을 닫습니다 | Dismisses this notice |
 | 눌러서 미리 보고, 줄을 왼쪽으로 밀어 **휴지통으로** 옮깁니다. 파일 이름이 어느 노트에든 적혀 있으면 쓰는 것으로 보고 여기 넣지 않습니다. | Tap to preview. Swipe left on a row to move it **to the Trash**. Files whose names appear in any note are considered in use and aren't listed. |
 | 느린 여백 %@ (%@) | Slow Margin %1$@ (%2$@) |
+| 느린 여백 을 열고 마지막으로 보던 노트를 엽니다. | Opens Slow Margin and opens the note you viewed last. |
+| 느린 여백 을 열고 지금 폴더에 새 노트를 만듭니다. | Opens Slow Margin and creates a new note in the current folder. |
 | 다른 곳에서 옮겨 온 글에 보이지 않는 줄바꿈 · 빈칸 글자가 있으면 붙여 넣을 때 저절로 고칩니다. 이미 들어온 노트는 오른쪽 위 **···** 메뉴의 **줄바꿈 고치기**로 고칩니다 — 고칠 글자가 있을 때만 보입니다. 제목과 목록이 제 모양으로 섭니다. | Text brought in from elsewhere can contain hidden line-break and space characters; pasting fixes them automatically. For notes already in your folder, choose **Fix Line Breaks** from the **···** menu at the top right — it appears only when there's something to fix. Headings and lists then show up as they should. |
 | 다른 기기에서 고친 노트입니다. 내 글은 %@ 로 나란히 저장했습니다. | This note was changed on another device. Your version was saved alongside it as %@. |
 | 다른 노트 앱이 노트마다 폴더 하나(노트 + 첨부 폴더)로 내보낸 것을 설정 → 폴더에서 **같은 이름의 새 폴더**로 들여옵니다 — 노트는 한 폴더에 나란히, 사진은 그 안 `assets` 로, 링크는 새 자리에 맞춰. 압축 파일이면 `파일` 앱에서 먼저 눌러 풀어 주세요. 고른 폴더는 그대로 남습니다. | When another notes app exports one folder per note (the note plus an attachments folder), Settings → Folder brings it in as **a new folder with the same name** — notes side by side in one folder, photos in its `assets` folder, links updated. If it's a zip file, tap it in the Files app first to unzip it. The chosen folder stays as it is. |
@@ -194,6 +199,7 @@
 | 다음 · 이전 찾은 곳 | Next · Previous Match |
 | 다음 노트 | Next Note |
 | 다음 찾은 곳 | Next Match |
+| 단축어 | Shortcuts |
 | 단축키 | Shortcuts |
 | 닫기 | Close |
 | 더 보기 | More |
@@ -218,6 +224,7 @@
 | 링크를 고칠까요? | Update Links? |
 | 마지막 갱신 | Last Index Update |
 | 마지막 검색 | Last Search Time |
+| 마지막 노트 열기 | Open Last Note |
 | 마지막 붙여넣기 | Last Paste |
 | 마지막 열기 | Last open |
 | 마지막 오류 | Last error |
@@ -227,6 +234,7 @@
 | 많이 쓴 순 | Most Used |
 | 말을 누르면 그 말이 가운데로 옵니다. 길게 누르면 두 말이 함께 든 노트만 봅니다. | Tap a word to move it to the center. Touch and hold to see only notes that contain both words. |
 | 맨 위에 폴더를 만듭니다. 같은 이름이 있으면 뒤에 번호를 붙입니다. | The folder will be created at the top level. If the name is taken, a number is added. |
+| 머리글로 건너뛰기 | Jump to Heading |
 | 모두 고르기 | Select All |
 | 모두 휴지통으로 | Move All to Trash |
 | 모든 노트에서 찾기 | Search All Notes |
@@ -340,6 +348,7 @@
 | 이 기기 | On this device |
 | 이 노트 | This note |
 | 이 노트를 가리키는 노트 | Notes Linking Here |
+| 이 노트에는 머리글이 없습니다. 줄 앞에 `#` 과 빈칸을 두면 머리글이 됩니다. | This note has no headings. Start a line with `#` and a space to make it a heading. |
 | 이 노트에는 이미 깨진 글자가 있습니다. 파일이 그렇게 저장돼 있어 앱이 되살릴 수 없습니다. | This note already contains corrupted characters. They're saved that way in the file, so the app can't recover them. |
 | 이 노트에는 폴더 안을 가리키는 링크가 %lld개 있습니다. **고치고 옮기기** 는 링크를 새 자리에 맞춥니다. 링크가 가리키는 파일은 제자리에 둡니다 — 이 노트만 쓰는 사진이 없습니다. **그냥 옮기기** 를 고르면 본문은 한 글자도 안 건드립니다. | one: This note has %lld link to files in the folder. **Update and Move** updates it for the new location. The linked files stay where they are — no photos are used only by this note. Choose **Just Move** to leave the text exactly as it is. / other: This note has %lld links to files in the folder. **Update and Move** updates them for the new location. The linked files stay where they are — no photos are used only by this note. Choose **Just Move** to leave the text exactly as it is. |
 | 이 노트에는 폴더 안을 가리키는 링크가 %lld개 있습니다. **고치고 옮기기** 는 이 노트만 쓰는 사진 · 첨부 %lld개를 새 폴더로 함께 옮기고 링크를 새 자리에 맞춥니다. 다른 노트도 쓰는 것은 제자리에 두고 링크만 고칩니다. **그냥 옮기기** 를 고르면 본문도 파일도 그대로입니다. | Links in this note to files in the folder: %lld. **Update and Move** moves the photos and attachments only this note uses (%lld) into the new folder along with it, and updates the links. Files other notes also use stay where they are; only the links are updated. Choose **Just Move** to leave both the text and the files as they are. |
@@ -354,6 +363,7 @@
 | 이동 | Move |
 | 이름 | Name |
 | 이름 바꾸기 | Rename |
+| 이름 없는 머리글 | Untitled heading |
 | 이름순 | By Name |
 | 이름을 바꾸지 못했습니다: %@ | Couldn't rename: %@ |
 | 이름의 일부를 적어 보세요. | Type part of the name. |
@@ -370,6 +380,7 @@
 | 임시 폴더 | Temporary folder |
 | 있음 | Yes |
 | 자리 | Location |
+| 자음으로 찾기 | Search by consonants |
 | 저장 실패 | Save Failed |
 | 저장됨 | Saved |
 | 저장하지 못했습니다: %@ | Couldn't save: %@ |
@@ -405,6 +416,7 @@
 | 차례 | Order |
 | 찾기 | Search |
 | 찾기 창 닫기 | Close Search |
+| 찾기 칸에 `ㅎㅇㄹ` 처럼 한글 자음만 두 개 이상 치면 제목과 본문에서 그 첫소리로 된 말을 찾습니다(**회의록**). 본문은 한 낱말 안에서만 이어 봅니다. 제목이 맞은 노트가 먼저 보입니다. | Type two or more Korean consonants only, like `ㅎㅇㄹ`, in the search field to find words in titles and text whose syllables start with those consonants (**회의록**). In the text, consonants are matched within a single word. Notes whose titles match come first. |
 | 찾기(⌘F)는 모든 노트에서, 노트 안에서 찾기(⌘⇧F)는 지금 노트에서 찾습니다. 쓰기 화면에서는 찾기 막대에서 바꾸기도 됩니다. 이전 · 다음 노트는 지금 보는 폴더의 목록 차례를 따릅니다. ⌘↑ ⌘↓ 는 글의 처음 · 끝으로 갑니다. | Search (⌘F) looks through all notes; Find in Note (⌘⇧F) looks in the current note, and while editing it can replace too. Previous and Next Note follow the order of the list in the current folder. ⌘↑ and ⌘↓ jump to the start and end of the text. |
 | 찾는 말 지우기 | Clear Search |
 | 찾는 파일이 없습니다 | No Matching Files |
@@ -477,6 +489,7 @@
 | 함께 %lld | Together %lld |
 | 함께 나온 말 | Words That Appear Together |
 | 함께 쓴 상태 | Status Words Used With It |
+| 형광펜 | Highlight |
 | 화면 아래 **빨간 띠**를 띄웁니다. 편집 도구 띠와 겹치지 않는지, 큰 글씨에서 잘리지 않는지 볼 때 씁니다. 띠를 누르면 사라집니다. | Shows a **red banner** at the bottom of the screen, to check that it doesn't overlap the formatting bar or get cut off with large text. Tap the banner to dismiss it. |
 | 확인 | OK |
 | 확인 문구 | Confirmation Word |

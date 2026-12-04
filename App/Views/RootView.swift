@@ -119,11 +119,39 @@ struct RootView: View {
                 await library.openLastNote()
             }
         }
+        // CI — **아이패드 폴더 칸을 펼친 채로** (`-showFolders` · 341). 세로 화면은 시스템이 폴더 칸을 접으므로 한 번 접었다 다시 편다
+        // (그러면 노트 위에 겹쳐 뜬다 — 323). 폴더 칸 도구 줄(`노트 지도` · `새 폴더` · `설정` · 제목)을 찍으려는 것이다.
+        .task {
+            guard library.launch.showFolders, horizontalSizeClass != .compact else { return }
+            // 켜지는 속도가 실행마다 달라 정해진 시간에 펴면 빗나간다 (실행 390 — 접힌 채 · 391 — 세 번 폈더니 들어오는 도중에 찍혔다).
+            // **폴더 목록이 선 뒤 한 번, 움직임 없이** 편다.
+            for _ in 0..<40 where library.folders.isEmpty {
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+            try? await Task.sleep(for: .milliseconds(1000))
+            var quiet = Transaction()
+            quiet.disablesAnimations = true
+            withTransaction(quiet) { columnVisibility = .doubleColumn }
+            try? await Task.sleep(for: .milliseconds(300))
+            withTransaction(quiet) { columnVisibility = .all }
+        }
         // CI — **어디서나 찾기 시트** (`-searchSheet` · 286). 앱이 자리를 잡은 뒤에 · `-search` 와 같이 주면 결과가 든 시트를 찍는다.
         .task {
             guard library.launch.searchSheet else { return }
             try? await Task.sleep(for: .milliseconds(1200))
             library.sheet = .search
+        }
+        // **단축어** (346) — 앱이 꺼져 있었어도 우체통에 남아 있다(`@Published` 는 지금 값부터 보낸다). 꺼내고 비운다.
+        .onReceive(ShortcutInbox.shared.$pending) { request in
+            guard let request else { return }
+            ShortcutInbox.shared.pending = nil
+            Task { await library.runShortcut(request) }
+        }
+        // CI — **머리글로 건너뛰기 시트** (`-headingsSheet` · 345). 노트를 연 채 · 글이 들어온 뒤에.
+        .task {
+            guard library.launch.headingsSheet else { return }
+            try? await Task.sleep(for: .milliseconds(1500))
+            library.showHeadings()
         }
         // CI — **노트 지도** (`-noteMap` · 329). 색인이 견본 노트를 다 읽을 때까지 조금 더 기다린다.
         .task {
@@ -214,6 +242,8 @@ struct RootView: View {
                 NoteInfoSheet().environmentObject(library)
             case .noteMap:
                 NoteMapView().environmentObject(library)
+            case .headings:
+                HeadingsSheet().environmentObject(library)
             case .code(_, let block):
                 CodeViewer(block: block)
             }
@@ -632,6 +662,10 @@ private struct FolderSidebar: View {
         }
         .navigationTitle("폴더")
         .navigationBarTitleDisplayMode(.inline)
+        // **341 — 아이패드는 제목을 도구 줄에서 뺀다** (2026-12-03 사용자 — *좌측 상단에 점3 (...) 이게 뭘까?*). 좁은 폴더 칸에 단추 넷
+        // (노트 지도 · 새 폴더 · 설정 · 칸 접기)이 서면 `폴더` 두 글자가 들어갈 자리가 없어 말줄임표만 남았다 (화면 사진 `ipad/07-folders` —
+        // 고치기 전 `폴` 만 보였다). 목록 맨 위에 폴더 이름이 이미 있다. 아이폰은 그대로 — 제목 · 노트 목록의 뒤로 단추 이름이 이것이다.
+        .modifier(HidesTitleInSplit(hides: !rootIsCompact))
         // 노트 목록과 같이 당겨서 새로 고침 (사용자 요청). 지켜보기가 놓친 것도 여기서 잡는다.
         .refreshable {
             await library.reloadFolders()
@@ -1935,6 +1969,12 @@ private struct NoteDetail: View {
                     } label: {
                         Label("노트 안에서 찾기", systemImage: "text.magnifyingglass")
                     }
+                    // **머리글로 건너뛰기** (345) — 긴 노트에서 머리글 목록을 보고 그 자리로 (⌘⇧O 와 같다).
+                    Button {
+                        library.showHeadings()
+                    } label: {
+                        Label("머리글로 건너뛰기", systemImage: "list.bullet.indent")
+                    }
                     // **노트 정보** (315) — 글자 · 낱말 · 문단 · 할 일 · 읽는 시간 (⌘⇧I 와 같다).
                     Button {
                         library.showNoteInfo()
@@ -2039,9 +2079,10 @@ private final class PressClock {
 
 /// **편집 도구 띠** (127 · T13 1차, 2026-09-18 사용자 — 워드의 도구 띠처럼).
 ///
-/// **여기 있는 것은 마크다운 표준 안쪽뿐이다** — 굵게 · 기울임 · 취소선 · 인용 · 표 ·
-/// 들여 · 내어쓰기. 글자색 · 밑줄 · 형광펜은 마크다운에 없어서 넣지 않았다 (로드맵 T13 검토):
+/// **여기 있는 것은 마크다운 표준 안쪽이 바탕이다** — 굵게 · 기울임 · 취소선 · 인용 · 표 ·
+/// 들여 · 내어쓰기. 글자색 · 밑줄은 마크다운에 없어서 넣지 않았다 (로드맵 T13 검토):
 /// 넣으면 **파일에 이 앱만 아는 글자를 심게 되고**, 그러면 다른 앱에서 그대로 드러난다.
+/// **형광펜 `==글==` 만 예외**다 (343) — 여러 마크다운 앱이 같은 꼴로 읽는 확장이라 이 앱만 아는 글자가 아니다 (`Formatting`).
 ///
 /// 자리는 **편집기 아래**다. 키보드가 올라오면 `safeAreaInset` 이 그 위로 밀어 올리므로
 /// 엄지가 닿는 자리에 선다 — **키보드 툴바(`placement: .keyboard`)는 쓰지 않는다**
@@ -2249,6 +2290,50 @@ private struct LinkFilePicker: View {
 /// **자리는 ··· 메뉴 · ⌘⇧I** — 읽기 · 쓰기 두 화면 모두에 같은 메뉴가 있다. 늘 보이는 숫자는 두지 않는다: 아이폰 쓰기 화면의 막대 · 띠는 이미
 /// 꽉 찼고(125), 글을 쓰는 동안 바뀌는 숫자는 눈을 끈다. 셈은 Core `NoteStats` (파이썬 쌍둥이 · 정답표) — **보이는 글**로 센다.
 /// 지금 글(`draft` — 저장 전 것까지)로 시트를 여는 순간 한 번 센다.
+/// **머리글로 건너뛰기** (345, 2026-12-04 사용자). 지금 노트의 머리글을 단계만큼 들여 늘어놓고, 누르면 시트를 닫고 그 자리로 간다.
+/// 목록은 Core `NoteHeadings`(읽기 ↔ 쓰기 자리 잇기와 같은 줄 지도), 가는 길은 `LibraryModel.jump(to:)`.
+private struct HeadingsSheet: View {
+    @EnvironmentObject private var library: LibraryModel
+
+    var body: some View {
+        let headings = library.currentHeadings
+        let shallowest = headings.map(\.level).min() ?? 1
+        NavigationStack {
+            PaperList {
+                Section {
+                    ForEach(headings) { heading in
+                        Button {
+                            library.jump(to: heading)
+                        } label: {
+                            Text(heading.title.isEmpty ? String(localized: "이름 없는 머리글") : heading.title)
+                                .font(heading.level <= 2 ? .scaledSerif(.body) : .scaled(.body))
+                                .foregroundStyle(heading.title.isEmpty || heading.level > 2 ? Palette.inkFaint : Palette.ink)
+                                .lineLimit(2)
+                                .padding(.leading, Metrics.scaledLength(14) * CGFloat(heading.level - shallowest))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } footer: {
+                    if headings.isEmpty {
+                        Text("이 노트에는 머리글이 없습니다. 줄 앞에 `#` 과 빈칸을 두면 머리글이 됩니다.")
+                    }
+                }
+            }
+            .navigationTitle("머리글로 건너뛰기")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("닫기") { library.sheet = nil }
+                        .keyboardShortcut(.cancelAction)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
 private struct NoteInfoSheet: View {
     @EnvironmentObject private var library: LibraryModel
 
@@ -2390,6 +2475,9 @@ private struct FormatBar: View {
                 button(String(localized: "기울임"), "italic", .wrap(.italic), on: library.activeFormats.italic)
                 button(String(localized: "취소선"), "strikethrough", .wrap(.strikethrough),
                        on: library.activeFormats.strikethrough)
+                // **형광펜** (343, 2026-12-04 사용자 — 늘 보임). `==글==` 로 감싼다 — 표준 밖이라 못 읽는 앱에서는 `==` 가 글자로 보인다.
+                button(String(localized: "형광펜"), "highlighter", .wrap(.highlight),
+                       on: library.activeFormats.highlight)
                 // **코드** (166, 2026-09-25 사용자 — *입력하는게 너무 불편해*). 역따옴표는
                 // 아이폰 자판에서 세 번 파고 들어가야 나온다. 한 줄이면 감싸고, 여러 줄이면
                 // 울타리로, 빈 줄이면 울타리를 세워 그 안에 커서를 둔다.
@@ -2603,5 +2691,23 @@ final class BackgroundSaveHold {
         guard id != .invalid else { return }
         UIApplication.shared.endBackgroundTask(id)
         id = .invalid
+    }
+}
+
+
+/// **341** — 칸이 여럿 보일 때 도구 줄의 제목을 뺀다. `navigationTitle` 은 남는다 (접근성 · 창 이름). iOS 18 부터의 길이라 17 은 그대로 둔다.
+private struct HidesTitleInSplit: ViewModifier {
+    let hides: Bool
+
+    func body(content: Content) -> some View {
+        if hides {
+            if #available(iOS 18.0, *) {
+                content.toolbar(removing: .title)
+            } else {
+                content
+            }
+        } else {
+            content
+        }
     }
 }

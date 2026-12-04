@@ -225,6 +225,48 @@
       "start": 2,
       "length": 0,
       "header": "Header"
+    },
+    {
+      "name": "343 형광펜 — 고른 글을 칠한다",
+      "op": "highlight",
+      "text": "오늘 회의 정리",
+      "start": 3,
+      "length": 2
+    },
+    {
+      "name": "343 형광펜 — 이미 칠했으면 지운다 (표시까지 골랐다)",
+      "op": "highlight",
+      "text": "오늘 ==회의== 정리",
+      "start": 3,
+      "length": 6
+    },
+    {
+      "name": "343 형광펜 — 이미 칠했으면 지운다 (안쪽만 골랐다)",
+      "op": "highlight",
+      "text": "오늘 ==회의== 정리",
+      "start": 5,
+      "length": 2
+    },
+    {
+      "name": "343 형광펜 — 고른 것이 없으면 표시만 넣는다",
+      "op": "highlight",
+      "text": "오늘 회의",
+      "start": 5,
+      "length": 0
+    },
+    {
+      "name": "343 형광펜 — 뒤 빈칸이 딸려 와도 물러나서 칠한다",
+      "op": "highlight",
+      "text": "오늘 회의 정리",
+      "start": 3,
+      "length": 3
+    },
+    {
+      "name": "343 형광펜 — 굵은 글 위에 칠한다",
+      "op": "highlight",
+      "text": "오늘 **회의** 정리",
+      "start": 5,
+      "length": 2
     }
   ]
 }

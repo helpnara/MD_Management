@@ -9,7 +9,11 @@ import Foundation
 /// 아이폰 한글 자판은 `ㄱ` `ㅅ` 를 이어 치면 `ㄳ` 한 글자로 합칠 수 있다 — 겹자음은 **풀어서** 견준다 (`ㄳ` → `ㄱㅅ`).
 /// 된소리(`ㄲ`)는 그대로다 — `까` 만 맞고 `가` 는 안 맞는다. 제목의 숫자 · 영어 · 빈칸 · 모음은 건너뛴다.
 ///
-/// 파이썬 쌍둥이: `Tools/golden/generate.py` 의 `hangul_initials` (`initialsCases`) — 글자 **이름**으로 셈한다
+/// **본문도 본다** (344, 2026-12-04 사용자 — 1.1.33 에 더할 기능으로 골랐다). 본문은 줄마다 첫소리를 색인에 적어 두고
+/// (`bodyInitials`), 맞은 줄을 결과의 미리보기 줄로 보인다. 본문은 **낱말을 넘어 잇지 않는다** — 긴 글에서 낱말을 넘어 이으면
+/// 자음 둘셋이 아무 데나 맞는다. 제목이 맞은 노트가 앞에 선다.
+///
+/// 파이썬 쌍둥이: `Tools/golden/generate.py` 의 `hangul_initials` · `body_initials` (`initialsCases`) — 글자 **이름**으로 셈한다
 /// (`HANGUL CHOSEONG …` → `HANGUL LETTER …`). 여기는 음절 번호 셈이라 두 셈이 서로의 심판이다.
 public enum HangulInitials {
 
@@ -58,6 +62,35 @@ public enum HangulInitials {
             out += expanded(scalar)
         }
         return out.unicodeScalars.count >= 2 ? out : nil
+    }
+
+    /// **본문의 첫소리** (344) — 줄마다 하나, 줄 수가 본문과 같다(`\n` 으로 잇는다). 한 줄 안에서는 낱말(음절 · 자음 글자가
+    /// 이어진 동안)마다 빈칸으로 가른다 — 숫자 · 영어 · 문장부호 · 마크다운 표시 · 모음 글자는 낱말을 끊는다.
+    public static func bodyInitials(of body: String) -> String {
+        body.components(separatedBy: "\n").map { line in
+            var words: [String] = []
+            var current = ""
+            for scalar in Paths.normalized(line).unicodeScalars {
+                let value = scalar.value
+                if (0xAC00...0xD7A3).contains(value) {
+                    current.unicodeScalars.append(leads[Int((value - 0xAC00) / 588)])
+                } else if isConsonant(scalar) {
+                    current += expanded(scalar)
+                } else if !current.isEmpty {
+                    words.append(current)
+                    current = ""
+                }
+            }
+            if !current.isEmpty { words.append(current) }
+            return words.joined(separator: " ")
+        }.joined(separator: "\n")
+    }
+
+    /// 본문 첫소리(`bodyInitials`)에서 검색 자음 줄(`query`)이 든 **줄 번호들** (0부터).
+    public static func matchingLines(bodyInitials: String, query: String) -> [Int] {
+        guard !query.isEmpty else { return [] }
+        return bodyInitials.components(separatedBy: "\n").enumerated()
+            .filter { $0.element.contains(query) }.map(\.offset)
     }
 
     /// 제목의 첫소리 줄에 검색 자음 줄이 **이어서** 들어 있나.

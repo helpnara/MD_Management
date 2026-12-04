@@ -36,6 +36,9 @@ enum Palette {
     /// **인용 글자** (191). 편집기와 뷰어가 **같은 색 하나**를 쓴다. 316 — 파랑이던 것을 잎 초록과 어울리는 **옅은 먹**으로 (세로선은 잎 초록).
     static let quote = Color(uiColor: quoteUIColor)
 
+    /// **형광펜** `==글==` 의 바탕 (343). 편집기와 읽기 화면이 같은 색 하나를 쓴다. 글자는 먹 그대로 — 대비는 `Tools/contrast.py`.
+    static let highlight = Color(uiColor: highlightUIColor)
+
     static let paperUIColor = UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0.106, green: 0.102, blue: 0.094, alpha: 1)    // 어두운 바탕 — #1B1A18
@@ -105,6 +108,13 @@ enum Palette {
             : UIColor(red: 0.50, green: 0.36, blue: 0.00, alpha: 1)       // 밝은 바탕 — #805C00
     }
 
+    /// 343 — 밝은 종이 위에는 옅은 밀랍 노랑, 어두운 종이 위에는 가라앉은 황토. 형광 노랑은 종이 · 먹과 따로 논다 (ADR-0010 덜어내기).
+    static let highlightUIColor = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.341, green: 0.290, blue: 0.122, alpha: 1)    // 어두운 바탕 — #574A1F
+            : UIColor(red: 0.961, green: 0.890, blue: 0.627, alpha: 1)    // 밝은 바탕 — #F5E3A0
+    }
+
     // MARK: - 뷰어 CSS 로 넘기는 같은 토큰
 
     /// `WKWebView` 의 `<style>` 맨 위에 넣는다.
@@ -153,6 +163,7 @@ enum Palette {
           --yb-rule: \(rgba(ruleUIColor));
           --yb-tag: \(hex(tagUIColor));
           --yb-quote: \(hex(quoteUIColor));
+          --yb-highlight: \(hex(highlightUIColor));
         """
     }
 }

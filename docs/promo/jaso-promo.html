@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>자소서 글자 수 쇼츠</title>
+<link rel="stylesheet" href="fonts/local.css">
+<style>
+/* 앱 색은 App/DesignSystem/Palette.swift 의 밝은 판 (1.1.26 · 316) — 종이 · 먹 · 잎 초록 · 태그 */
+:root{ --paper:#FAF7F1; --raised:#F1ECE3; --grouped:#F3EFE8; --ink:#24211E; --faint:#6B655C; --marker:#B0A99D; --rule:rgba(36,33,30,.12);
+  --leaf:#4A7429; --leaf2:#6FA53A; --tag:#805C00; --wood:#D6A266; --gold:#C49A45; --stage:#F6F1E7; --stage2:#EDE4D4; }
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--stage)}
+body{font-family:'Noto Sans KR',sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;
+  background:radial-gradient(1200px 900px at 50% -10%, #FFFFFF 0%, var(--stage) 55%, var(--stage2) 100%)}
+#glow{position:absolute;right:-260px;top:-260px;width:820px;height:820px;border-radius:50%;
+  background:radial-gradient(circle, rgba(255,226,170,.5) 0%, rgba(255,226,170,0) 70%)}
+#leafline{position:absolute;left:0;right:0;bottom:0;height:10px;background:linear-gradient(90deg,var(--leaf2),var(--gold),var(--wood))}
+.scene{position:absolute;inset:0;opacity:0}
+
+.hook{position:absolute;left:0;right:0;top:110px;text-align:center}
+.hook .kk{font-size:32px;font-weight:700;letter-spacing:6px;color:var(--leaf);margin-bottom:26px}
+.hook h1{font-family:'Noto Serif KR',serif;font-weight:900;font-size:98px;line-height:1.22;letter-spacing:-2px}
+.hook p{margin-top:26px;font-size:48px;font-weight:700;color:#3F3B36}
+.hook p b{color:var(--leaf)}
+
+.cap{position:absolute;left:70px;right:70px;top:170px;text-align:center}
+.cap .kicker{display:inline-block;padding:10px 30px;border-radius:40px;background:rgba(74,116,41,.12);color:var(--leaf);font-size:30px;font-weight:700;margin-bottom:26px}
+.cap h2{font-family:'Noto Serif KR',serif;font-weight:900;font-size:82px;line-height:1.22;letter-spacing:-1px}
+.cap p{margin-top:22px;font-size:36px;color:#55514B;font-weight:500;line-height:1.45}
+.cap code{font-family:'Noto Sans Mono',monospace;font-weight:600;color:var(--leaf)}
+
+.phone{position:absolute;left:170px;top:700px;width:740px;height:1150px;border-radius:100px;background:#1C1B1A;padding:16px;
+  box-shadow:0 40px 90px rgba(80,60,30,.24), 0 6px 18px rgba(0,0,0,.12)}
+.phone.low{top:760px}
+.screen{position:relative;width:100%;height:100%;border-radius:86px;background:var(--paper);overflow:hidden;color:var(--ink)}
+.island{position:absolute;top:24px;left:50%;margin-left:-95px;width:190px;height:54px;border-radius:30px;background:#1C1B1A;z-index:20}
+.homebar{position:absolute;bottom:20px;left:50%;margin-left:-110px;width:220px;height:10px;border-radius:5px;background:#1C1B1A;opacity:.8;z-index:19}
+.tap{position:absolute;width:120px;height:120px;border-radius:60px;background:rgba(74,116,41,.20);border:4px solid rgba(74,116,41,.55);pointer-events:none;z-index:18;opacity:0}
+.caret{display:inline-block;width:4px;height:1.05em;background:var(--leaf);vertical-align:-0.15em;margin-left:2px;border-radius:2px}
+.layer{position:absolute;inset:0;background:var(--paper)}
+
+.abar{position:absolute;top:96px;left:0;right:0;height:110px;display:flex;align-items:center;padding:0 30px;z-index:3}
+.abar .circ{width:76px;height:76px;border-radius:38px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.06)}
+.abar .circ svg{width:34px;height:34px;stroke:var(--ink);stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.abar .mid{position:absolute;left:0;right:0;text-align:center;pointer-events:none}
+.abar .mid b{display:block;font-family:'Noto Serif KR',serif;font-weight:700;font-size:34px}
+.abar .pill{margin-left:auto;height:76px;padding:0 24px;border-radius:38px;background:#fff;display:flex;align-items:center;gap:26px;box-shadow:0 4px 12px rgba(0,0,0,.06)}
+.abar .pill svg{width:40px;height:40px;stroke:var(--leaf);stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+/* 읽기 화면 (MarkdownHTML.baseCSS) */
+.rbody{position:absolute;top:240px;left:52px;right:52px;font-size:34px;line-height:1.72}
+.rbody h1{font-family:'Noto Serif KR',serif;font-weight:700;font-size:58px;line-height:1.35;letter-spacing:-.5px;margin-bottom:18px}
+.rbody p{margin:14px 0}
+.rbody ul{margin:14px 0 14px 38px}
+.rbody li{margin:6px 0}
+.rbody .tg{color:var(--tag);font-weight:600}
+.rbody a{color:var(--leaf);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.bl{margin-top:44px;padding-top:20px;border-top:1px solid var(--rule)}
+.bl .bt{font-size:29px;font-weight:600;color:var(--faint);margin-bottom:10px}
+.bl .bi{margin:12px 0;padding:6px 12px;margin-left:-12px;border-radius:14px}
+.bl .bi small{font-size:27px;color:var(--faint);margin-left:10px}
+.bl .bi.hot{background:rgba(74,116,41,.12)}
+
+/* 쓰기 화면 */
+.ebody{position:absolute;top:240px;left:52px;right:52px;font-size:36px;line-height:1.62}
+.eln{min-height:58px;white-space:pre-wrap;word-break:break-all}
+.topcover{position:absolute;top:0;left:0;right:0;height:210px;background:var(--paper);z-index:2}
+.eln.t{font-family:'Noto Serif KR',serif;font-weight:700;font-size:58px;line-height:1.35;min-height:92px;letter-spacing:-.5px}
+.eln .mk{color:var(--marker)}
+.eln .lk{color:var(--leaf)}
+.ebar{position:absolute;left:0;right:0;bottom:0;height:120px;background:var(--raised);display:flex;align-items:center;justify-content:space-around;padding:0 30px 20px;font-size:32px;color:var(--leaf);font-weight:700}
+/* 노트 잇기 고를 목록 (LinkPickerBar) — 편집 도구 띠 바로 위 */
+.picker{position:absolute;left:0;right:0;bottom:120px;height:104px;background:var(--raised);border-top:1px solid var(--rule);display:flex;align-items:center;gap:16px;padding:0 24px;opacity:0;white-space:nowrap;overflow:hidden}
+.picker .cp{padding:14px 26px;border-radius:40px;background:var(--paper);font-size:30px}
+.picker .cp.on{background:rgba(74,116,41,.18)}
+.picker .nw{font-size:30px;color:var(--leaf);padding:0 6px}
+
+/* 찾기 시트 (SearchSheet) */
+.srch{position:absolute;inset:0;background:var(--grouped);transform:translateY(100%);z-index:9;border-radius:44px 44px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.16)}
+.srch .sh{position:absolute;top:110px;left:0;right:0;height:90px;display:flex;align-items:center;justify-content:center;font-family:'Noto Serif KR',serif;font-weight:700;font-size:34px}
+.srch .sh span{position:absolute;left:40px;font-family:'Noto Sans KR';font-weight:500;font-size:30px;color:var(--leaf)}
+.srch .sf{position:absolute;top:220px;left:30px;right:30px;height:76px;border-radius:38px;background:rgba(36,33,30,.07);display:flex;align-items:center;gap:14px;padding:0 26px;font-size:32px}
+.srch .sf svg{width:32px;height:32px;stroke:var(--faint);stroke-width:4;fill:none}
+.srch .res{position:absolute;top:330px;left:30px;right:30px;background:var(--paper);border-radius:30px;padding:0 30px}
+.srch .rw{padding:22px 0;border-bottom:1px solid var(--rule);opacity:0}
+.srch .rw:last-child{border-bottom:none}
+.srch .rw b{display:block;font-family:'Noto Serif KR',serif;font-weight:700;font-size:34px}
+.srch .rw span{display:block;font-size:26px;color:var(--faint);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srch .rw span i{font-style:normal;color:var(--tag);font-weight:600}
+.srch .rw small{display:inline-flex;align-items:center;gap:8px;font-size:22px;color:var(--faint);margin-top:6px}
+
+/* 정리 카드 */
+.bigcard{position:absolute;left:80px;right:80px;top:560px;border-radius:44px;background:#fff;box-shadow:0 40px 80px rgba(80,60,30,.18);padding:20px 46px}
+.bigcard .row{display:flex;align-items:flex-start;gap:26px;padding:32px 0;border-bottom:1px solid #EEE9E0;opacity:0}
+.bigcard .row:last-child{border-bottom:none}
+.bigcard .row .ck{flex:none;width:62px;height:62px;border-radius:31px;background:var(--leaf);color:#fff;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;margin-top:4px}
+.bigcard .row b{display:block;font-family:'Noto Serif KR',serif;font-weight:900;font-size:46px}
+.bigcard .row span{display:block;font-size:32px;color:#55514B;margin-top:6px}
+.bigcard .row code{font-family:'Noto Sans Mono',monospace;font-weight:600;color:var(--leaf)}
+.sumfoot{position:absolute;left:0;right:0;top:1440px;text-align:center;font-size:36px;color:#55514B;font-weight:500;line-height:1.5}
+
+/* 끝 */
+.hero{position:absolute;left:0;right:0;top:300px;text-align:center}
+.hero img{width:300px;height:300px;border-radius:70px;box-shadow:0 40px 80px rgba(120,80,30,.28)}
+.hero h1{font-family:'Noto Serif KR',serif;font-weight:900;font-size:120px;margin-top:50px;letter-spacing:2px}
+.hero .tagline{margin-top:24px;font-family:'Noto Serif KR',serif;font-weight:700;font-size:50px;color:#4A4640}
+.hero .say{font-size:40px;margin-top:80px;font-weight:700;color:var(--leaf)}
+.hero .say2{font-size:36px;margin-top:40px;font-weight:500;color:#55514B}
+.bigsearch{display:flex;align-items:center;gap:22px;margin:24px auto 0;width:760px;height:120px;border-radius:36px;background:#fff;box-shadow:0 20px 50px rgba(80,60,30,.16);padding:0 40px;font-size:52px;font-weight:700;text-align:left}
+.bigsearch svg{width:56px;height:56px;stroke:var(--faint);stroke-width:4;fill:none;flex:none}
+.hero .foot{margin-top:46px;font-size:36px;color:var(--faint);font-weight:500;letter-spacing:2px}
+
+/* 메모 습관 편 — 셈 · 메시지 */
+.big2{position:absolute;left:0;right:0;text-align:center}
+.big2 .num{font-family:'Noto Serif KR',serif;font-weight:900;font-size:200px;letter-spacing:-4px;color:var(--leaf);font-variant-numeric:tabular-nums}
+.big2 .unit{font-size:40px;color:#55514B;font-weight:600;margin-top:6px}
+.eq{position:absolute;left:60px;right:60px;text-align:center;font-size:44px;font-weight:700;color:#3F3B36;line-height:1.5}
+.eq b{color:var(--leaf)}
+.msg{position:absolute;left:0;right:0;top:640px;text-align:center}
+.msg div{font-family:'Noto Serif KR',serif;font-weight:900;font-size:88px;line-height:1.35;letter-spacing:-1px;opacity:0}
+.msg .m2{color:var(--leaf)}
+.msg .m3{font-family:'Noto Sans KR',sans-serif;font-weight:600;font-size:44px;color:#55514B;margin-top:56px}
+.fine{position:absolute;left:60px;right:60px;bottom:150px;text-align:center;font-size:26px;color:var(--faint);line-height:1.5}
+
+/* 자소서 글자 수 편 — 노트 정보 시트 (RootView.NoteInfoSheet) */
+.ihd{position:absolute;left:46px;font-size:26px;color:var(--faint)}
+.igrp{position:absolute;left:30px;right:30px;background:#fff;border-radius:30px;padding:0 30px}
+.irow{display:flex;justify-content:space-between;align-items:center;height:84px;border-bottom:1px solid rgba(36,33,30,.10);font-size:32px}
+.irow:last-child{border-bottom:none}
+.irow span:last-child{font-variant-numeric:tabular-nums;color:#55514B}
+.irow.hl span:last-child{color:var(--leaf);font-weight:700;font-size:40px}
+.ifoot{position:absolute;left:46px;right:46px;font-size:24px;line-height:1.45;color:var(--faint)}
+.mbar{position:absolute;top:96px;left:0;right:0;height:96px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:34px}
+.mbar span{position:absolute;right:40px;font-weight:500;font-size:30px;color:var(--leaf)}
+.ring{position:absolute;border-radius:36px;border:8px solid var(--leaf);opacity:0}
+.ebody.small{font-size:30px;line-height:1.6}
+.cut{background:rgba(196,84,60,.16);border-radius:6px;transition:none}
+.badge{position:absolute;left:30px;right:30px;bottom:150px;height:110px;border-radius:30px;background:#fff;box-shadow:0 12px 30px rgba(80,60,30,.16);display:flex;align-items:center;justify-content:space-between;padding:0 34px;font-size:32px;opacity:0}
+.badge b{color:var(--leaf);font-size:44px;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="glow"></div>
+
+  <!-- 0 · 썸네일 — 물음 + 노트 정보 -->
+  <section class="scene" id="s0">
+    <div class="hook"><div class="kk">자소서 · 지원서 · 원고</div><h1>'500자 이내',<br>띄어쓰기도 세나요?</h1><p>공백 포함 518자 — <b>18자 넘었습니다</b></p></div>
+    <div class="phone low" style="top:860px;height:1000px"><div class="screen"><div class="island"></div>
+      <div class="layer" style="background:var(--grouped)">
+        <div class="mbar">노트 정보<span>완료</span></div>
+        <div class="ihd" style="top:210px">글</div>
+        <div class="igrp" style="top:248px">
+          <div class="irow hl"><span>글자 (공백 포함)</span><span id="z0a">518</span></div>
+          <div class="irow"><span>글자 (공백 빼고)</span><span>379</span></div>
+          <div class="irow"><span>낱말</span><span>143</span></div>
+          <div class="irow"><span>문단</span><span>4</span></div>
+          <div class="irow"><span>줄</span><span>4</span></div>
+          <div class="irow"><span>읽는 시간</span><span>약 1분</span></div>
+        </div>
+        <div class="ifoot" style="top:768px">굵게 · 제목 같은 마크다운 표시와 링크 주소는 세지 않고, 읽는 사람이 보는 글만 셉니다. 읽는 시간은 공백을 뺀 500자에 1분으로 셉니다.</div>
+      </div>
+      <div class="homebar"></div>
+    </div></div>
+  </section>
+
+  <!-- 1 · 셈 -->
+  <section class="scene" id="s1">
+    <div class="cap" id="c1"><div class="kicker">같은 글, 두 숫자</div><h2>518자 − 379자</h2></div>
+    <div class="big2" id="b1" style="top:620px"><div class="num" id="n1">0자</div><div class="unit">띄어쓰기만</div></div>
+    <div class="eq" id="e1" style="top:1080px">공백 포함이냐, 빼고냐에 따라<br><b>같은 글이 제한 안쪽이 되기도, 넘기도 합니다</b></div>
+  </section>
+
+  <!-- 2 · 노트 정보 (··· → 노트 정보 · 읽기 · 쓰기 두 화면 모두) -->
+  <section class="scene" id="s2">
+    <div class="cap" id="c2"><div class="kicker">··· → 노트 정보</div><h2>공백 포함 · 빼고<br>한 번에</h2><p>마크다운 표시는 빼고, 보이는 글만 셉니다</p></div>
+    <div class="phone" id="p2"><div class="screen"><div class="island"></div>
+      <div class="layer" style="background:var(--grouped)">
+        <div class="mbar">노트 정보<span>완료</span></div>
+        <div class="ihd" style="top:210px">글</div>
+        <div class="igrp" style="top:248px">
+          <div class="irow hl"><span>글자 (공백 포함)</span><span id="z2a">518</span></div>
+          <div class="irow"><span>글자 (공백 빼고)</span><span>379</span></div>
+          <div class="irow"><span>낱말</span><span>143</span></div>
+          <div class="irow"><span>문단</span><span>4</span></div>
+          <div class="irow"><span>줄</span><span>4</span></div>
+          <div class="irow"><span>읽는 시간</span><span>약 1분</span></div>
+        </div>
+        <div class="ifoot" style="top:768px">굵게 · 제목 같은 마크다운 표시와 링크 주소는 세지 않고, 읽는 사람이 보는 글만 셉니다. 읽는 시간은 공백을 뺀 500자에 1분으로 셉니다.</div>
+      </div>
+      <div class="ring" id="ring2" style="left:18px;right:18px;top:236px;height:108px"></div>
+      <div class="homebar"></div>
+    </div></div>
+  </section>
+
+  <!-- 3 · 쓰기 화면에서 한 문장 덜고 → 다시 열면 487 -->
+  <section class="scene" id="s3">
+    <div class="cap" id="c3"><div class="kicker">쓰던 자리에서 한 문장 덜고</div><h2>다시 열면<br>487자</h2></div>
+    <div class="phone" id="p3"><div class="screen"><div class="island"></div>
+      <div class="layer">
+        <div class="abar"><span class="circ"><svg viewBox="0 0 34 34"><path d="M21 7 L11 17 L21 27"/></svg></span><div class="mid"><b>지원 동기</b></div><span class="pill"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><circle cx="13" cy="20" r="1.6"/><circle cx="20" cy="20" r="1.6"/><circle cx="27" cy="20" r="1.6"/></svg></span></div>
+        <div class="ebody small" style="top:230px"><div class="eln" style="margin-bottom:22px">작은 불편을 그냥 넘기지 않는 사람이 되고 싶어 이 일에 지원했습니다.</div><div class="eln" style="margin-bottom:22px">대학 시절 학과 도서관에서 근로 학생으로 일하며, 반납이 늦은 책을 찾느라 매주 두 시간씩 서가를 뒤지는 일을 맡았습니다. 저는 반납 기록을 표로 정리하고 자주 늦는 분야를 따로 모아 두는 방법을 제안했습니다. <span id="j1">한 학기 뒤에는 찾는 시간이 절반으로 줄었고,</span><span class="cut" id="j2"> 그 방식은 다음 학기 근로 학생에게도 그대로 전해졌습니다.</span></div><div class="eln" style="margin-bottom:22px">이 경험으로 배운 것은 거창한 해결보다 매일 반복되는 일을 조금씩 덜어 주는 것이 더 오래 남는다는 점입니다. 귀사의 고객 지원 업무 역시 같은 질문이 하루에도 수십 번 되풀이되는 일이라고 들었습니다. 저는 그 질문들을 모으고 나누어, 고객이 묻기 전에 답을 찾을 수 있는 안내를 만드는 데 힘을 보태고 싶습니다.</div><div class="eln" style="margin-bottom:22px">입사 후에는 첫 석 달 동안 가장 많이 들어오는 문의 열 가지를 정리하고, 그 답을 누구나 고칠 수 있는 한 장의 문서로 만들겠습니다. 작은 정리가 쌓여 팀 전체의 시간을 아끼는 일, 그것이 제가 이 자리에서 하고 싶은 일입니다.</div></div>
+      </div>
+      <div style="position:absolute;left:0;right:0;bottom:0;height:330px;background:linear-gradient(180deg,rgba(250,247,241,0) 0%,var(--paper) 40%)"></div>
+      <div class="badge" id="bd3"><span>글자 (공백 포함)</span><b id="bn3">518</b></div>
+      <div class="homebar"></div>
+    </div></div>
+  </section>
+
+  <!-- 4 · 메시지 -->
+  <section class="scene" id="s4">
+    <div class="msg">
+      <div class="m1" id="m1" style="font-size:62px">붙여 넣고 세고, 고치고 또 붙여 넣고</div>
+      <div class="m2" id="m2">이제 쓰던 자리에서 바로</div>
+      <div class="m3" id="m3">한 글자를 덜 때마다, 문장은 단단해집니다</div>
+    </div>
+  </section>
+
+  <!-- 5 · 끝 -->
+  <section class="scene" id="s5">
+    <div class="hero" id="h5">
+      <img src="icon.png" alt="">
+      <h1>느린 여백</h1>
+      <div class="tagline">쓰던 자리에서 글자 수까지</div>
+      <div class="say">받는 링크는 설명 · 고정 댓글에 👇</div>
+      <div class="say2">또는 앱스토어 검색창에</div>
+      <div class="bigsearch"><svg viewBox="0 0 56 56"><circle cx="24" cy="24" r="14"/><path d="M35 35 L46 46"/></svg><span id="bq5"></span></div>
+      <div class="foot">아이폰 · 아이패드 · 무료</div>
+    </div>
+  </section>
+  <div id="leafline"></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (x,a=0,b=1) => Math.min(b, Math.max(a, x));
+const seg = (t,a,b) => clamp((t-a)/(b-a));
+const ease = x => x<.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2;
+const out = x => 1-Math.pow(1-x,3);
+const typed = (str,t,a,cps) => { const arr=[...str]; return arr.slice(0, Math.floor(clamp((t-a)*cps,0,arr.length))).join(''); };
+const blink = t => (Math.floor(t*2.2)%2===0) ? 1 : 0.15;
+const SC = { s0:[0,3.6], s1:[3.6,9.0], s2:[9.0,14.6], s3:[14.6,21.4], s4:[21.4,25.8], s5:[25.8,31.0] };
+const DURATION = 31.0;
+function rise(el,t,a,d=0.7,dy=60){ const p=out(seg(t,a,a+d)); el.style.opacity=p; el.style.transform=`translateY(${(1-p)*dy}px)`; }
+const car = t => `<span class="caret" style="opacity:${blink(t)}"></span>`;
+function renderS0(t){}
+function renderS1(t){
+  const s=SC.s1[0];
+  rise($('c1'),t,s+0.1); rise($('b1'),t,s+0.3,0.6,40);
+  const k=seg(t,s+0.6,s+2.2); const v=Math.round(139*ease(k));
+  $('n1').textContent=(k>=1?139:v)+'자';
+  rise($('e1'),t,s+2.6,0.5,30);
+}
+function renderS2(t){
+  const s=SC.s2[0];
+  rise($('c2'),t,s+0.1); rise($('p2'),t,s+0.25,0.8,90);
+  $('ring2').style.opacity=seg(t,s+1.5,s+1.9);
+}
+// 3 · 지울 문장에 옅은 빨강 → 사라지고 앞 문장 끝이 '줄었습니다.' 로 → 아래 띠의 숫자 518 → 487
+function renderS3(t){
+  const s=SC.s3[0];
+  rise($('c3'),t,s+0.1); rise($('p3'),t,s+0.25,0.8,90);
+  const gone=s+2.6;
+  $('j2').style.display = t<gone ? 'inline' : 'none';
+  $('j2').style.opacity = t<gone ? 1-0.6*seg(t,s+1.8,gone) : 0;
+  $('j1').textContent = t<gone ? '한 학기 뒤에는 찾는 시간이 절반으로 줄었고,' : '한 학기 뒤에는 찾는 시간이 절반으로 줄었습니다.';
+  rise($('bd3'),t,s+1.0,0.5,30);
+  const k=seg(t,gone+0.3,gone+1.3);
+  $('bn3').textContent = Math.round(518-31*ease(k));
+}
+function renderS4(t){
+  const s=SC.s4[0];
+  rise($('m1'),t,s+0.2,0.6,30); rise($('m2'),t,s+0.9,0.6,30); rise($('m3'),t,s+1.8,0.6,20);
+}
+function renderS5(t){
+  const s=SC.s5[0];
+  rise($('h5'),t,s+0.2,0.8,40);
+  $('bq5').innerHTML = typed('느린 여백',t,s+2.2,5)+car(t);
+}
+function sceneAlpha(t,[a,b],first,last){
+  const i = first ? 1 : out(seg(t,a+0.02,a+0.4));
+  const o = last ? 1 : 1-ease(seg(t,b-0.35,b-0.02));
+  return Math.min(i,o);
+}
+const R = {s0:renderS0,s1:renderS1,s2:renderS2,s3:renderS3,s4:renderS4,s5:renderS5};
+window.render = function(t){
+  const keys=Object.keys(SC);
+  keys.forEach((k,i)=>{
+    const el=$(k); const [a,b]=SC[k];
+    const vis = t>=a && t<b;
+    const alpha = vis ? sceneAlpha(t,SC[k],i===0,i===keys.length-1) : 0;
+    el.style.opacity=alpha; el.style.visibility = alpha>0.001?'visible':'hidden';
+    if(alpha>0.001) R[k](t);
+  });
+};
+window.DURATION = DURATION;
+render(new URLSearchParams(location.search).has('t') ? parseFloat(new URLSearchParams(location.search).get('t')) : 0);
+</script>
+</body>
+</html>

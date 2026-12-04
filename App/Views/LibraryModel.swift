@@ -94,6 +94,8 @@ final class LibraryModel: ObservableObject {
         didSet {
             // 마지막으로 본 노트 (302) — 다음에 앱을 열 때 돌아갈 자리. 고른 것이 없어질 때(nil)는 안 지운다.
             if let id = selectedNoteID { UserDefaults.standard.set(id, forKey: "last.note") }
+            // 346 — 사람이 본 노트만 (아이패드가 저절로 고른 첫 노트는 빼고). 단축어의 *마지막 노트 열기* 가 쓴다.
+            if let id = selectedNoteID, !autoPicking { lastPickedPath = id }
             // 공유로 새로 온 노트를 열었다 — *새로 옴* 표시를 뗀다 (311).
             if let id = selectedNoteID, freshShared.contains(id) { freshShared.remove(id) }
             // 목록에서 다른 노트를 고르면 링크 자취를 접는다 (T7). 링크로 가는 길은
@@ -864,8 +866,9 @@ final class LibraryModel: ObservableObject {
     /// 돌았다 (2026-11-07 사용자 화면 녹화 — *좌측 상단의 뒤로 가기를 눌러야 한다는 것이 문제야*). 어느 칸이 보이든 사는 곳은
     /// 모델뿐이다 — `파일` 앱에서 열기(`open(fileURL:)`)와 같은 자리에서 폴더를 바꾸고, 노트는 찾기 결과와 같은 길(`prepareOpen`)로 연다.
     /// 그 폴더의 목록을 **먼저 읽는다** — 목록에 없는 채로 고르면 *링크를 따라온 노트* 줄이 선다.
-    func openLastNote() async {
-        guard opensLastNote, let store, let path = lastNotePath else { return }
+    func openLastNote(path chosen: String? = nil) async {
+        // 346 — 단축어는 설정(*마지막 노트로 열기*)과 상관없이 연다 — 그래서 경로를 건넨다.
+        guard chosen != nil || opensLastNote, let store, let path = chosen ?? lastNotePath else { return }
         // 지웠거나 옮긴 노트면 **조용히** 폴더 화면으로 — `prepareOpen` 의 *링크가 가리키는 노트가 없습니다* 띠를 앱이 켜지자마자 띄우지 않는다.
         guard await store.existingPaths(among: [path]).contains(path) else {
             log("마지막 노트가 없어 폴더 화면으로: \(path)")
@@ -924,7 +927,8 @@ final class LibraryModel: ObservableObject {
 
     /// 찾기 결과로 노트를 연 **뒤에** 부른다 (314) — 결과를 고른 그 말로 노트 안 찾기를 연다.
     func findAfterSearch(_ query: String) {
-        guard let term = Self.inNoteTerm(query) else { return }
+        // 344 — 자음만 친 말(`ㅎㅇㄹ`)은 노트 안 글자와 안 맞는다. 찾기 막대를 *0개* 로 여는 대신 그냥 연다.
+        guard HangulInitials.query(query) == nil, let term = Self.inNoteTerm(query) else { return }
         findInNote(term)
     }
 
@@ -991,6 +995,36 @@ final class LibraryModel: ObservableObject {
     func showNoteInfo() {
         guard selectedNoteID != nil, sheet == nil else { return }
         sheet = .noteInfo
+    }
+
+    // MARK: - 머리글로 건너뛰기 (345)
+
+    /// ··· → 살펴보기 · ⌘⇧O.
+    func showHeadings() {
+        guard selectedNoteID != nil, sheet == nil else { return }
+        sheet = .headings
+    }
+
+    /// 지금 노트의 머리글 — 쓰는 중인 글까지. 읽기 화면은 이 글로 그려졌다 (자리 잇기 `translate` 와 같은 글).
+    var currentHeadings: [NoteHeading] {
+        NoteHeadings.headings(markdown: draft.isEmpty ? noteText : draft)
+    }
+
+    /// 머리글을 골랐다 — 시트를 닫고 **읽기 ↔ 쓰기 자리 잇기(176)와 같은 길**로 그 자리에 간다. 쓰기 화면은 줄 번호로,
+    /// 읽기 화면은 블록 순번으로 (`NoteHeading`). 블록 표가 안 붙은 페이지(`LineMap` 이 물러선 글)는 줄 비율로 어림한다.
+    func jump(to heading: NoteHeading) {
+        sheet = nil
+        let text = draft.isEmpty ? noteText : draft
+        let total = max(1, text.components(separatedBy: "\n").count - 1)
+        var spot = Spot(ratio: min(1, Double(heading.line) / Double(total)))
+        if isReading { spot.block = heading.block } else { spot.line = heading.line }
+        let restore = SpotRestore(spot: spot)
+        log("머리글로: 줄 \(heading.line) · 블록 \(heading.block) · \(isReading ? "읽기" : "쓰기")")
+        // 시트가 내려가는 동안 화면이 다시 그려진다 — 내려간 뒤에 자리를 준다.
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(350))
+            self?.spotToRestore = restore
+        }
     }
 
     /// 노트 정보 시트가 보는 글 — 쓰는 중인 것까지.
@@ -1145,6 +1179,8 @@ final class LibraryModel: ObservableObject {
         case noteInfo
         /// **노트 지도** (329 · 330) — 기간별 키워드 · 키워드 하나 중심의 작은 관계도.
         case noteMap
+        /// **머리글로 건너뛰기** (345) — 지금 노트의 머리글 목록. 고르면 그 자리로.
+        case headings
 
         var id: String {
             switch self {
@@ -1158,6 +1194,7 @@ final class LibraryModel: ObservableObject {
             case .search: return "search"
             case .noteInfo: return "noteInfo"
             case .noteMap: return "noteMap"
+            case .headings: return "headings"
             case .code(let index, _): return "code-\(index)"
             }
         }
@@ -1338,6 +1375,41 @@ final class LibraryModel: ObservableObject {
         if let pending = pendingOpen {
             pendingOpen = nil
             await open(fileURL: pending)
+        }
+        // 346 — 폴더가 서기 전에 온 단축어.
+        if let shortcut = pendingShortcut {
+            pendingShortcut = nil
+            await runShortcut(shortcut)
+        }
+    }
+
+    // MARK: - 단축어 (346)
+
+    enum ShortcutRequest: Sendable, Equatable {
+        case newNote
+        case lastNote
+    }
+    private var pendingShortcut: ShortcutRequest?
+    /// 사람이 마지막으로 본 노트 — 켤 때는 지난번 것(`lastNotePath`), 그 뒤로는 고를 때마다. 아이패드가 저절로 고른 첫 노트는 안 친다.
+    private lazy var lastPickedPath: String? = lastNotePath
+    private var autoPicking = false
+
+    /// 단축어가 부른 일 — **앱 안의 같은 길**로 (⌘N · 마지막 노트로 열기). 폴더가 아직 안 섰으면 설 때까지 붙든다.
+    func runShortcut(_ request: ShortcutRequest) async {
+        guard store != nil else {
+            pendingShortcut = request
+            return
+        }
+        sheet = nil
+        switch request {
+        case .newNote:
+            log("단축어: 새 노트")
+            await createNote()
+        case .lastNote:
+            guard let path = lastPickedPath else { return }
+            log("단축어: 마지막 노트 \(path)")
+            if selectedNoteID == path { return }
+            await openLastNote(path: path)
         }
     }
 
@@ -3599,7 +3671,9 @@ final class LibraryModel: ObservableObject {
             selectedNoteID = nil
         }
         if selectedNoteID == nil, autoSelectsFirstNote {
+            autoPicking = true
             selectedNoteID = loaded.first?.id
+            autoPicking = false
         }
         isLoading = false
         await loadSelectedText()

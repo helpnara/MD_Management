@@ -3150,6 +3150,7 @@
     {
       "del": 0,
       "em": 0,
+      "mark": 0,
       "name": "캡처 그대로 — 괄호 뒤 조사는 표준에서 강조가 아니다",
       "strong": 0,
       "text": "하나의 **개인 기록 생태계(Personal Life Record Ecosystem)**로 연결될"
@@ -3157,6 +3158,7 @@
     {
       "del": 0,
       "em": 0,
+      "mark": 0,
       "name": "이렇게 쓰면 된다 — 괄호를 밖으로",
       "strong": 1,
       "text": "하나의 **개인 기록 생태계**(Personal Life Record Ecosystem)로 연결될"
@@ -3164,6 +3166,7 @@
     {
       "del": 0,
       "em": 0,
+      "mark": 0,
       "name": "이렇게 쓰면 된다 — 조사 앞 빈칸",
       "strong": 1,
       "text": "**(괄호)** 는 된다"
@@ -3171,6 +3174,7 @@
     {
       "del": 0,
       "em": 0,
+      "mark": 0,
       "name": "괄호로 끝난 굵게 + 조사",
       "strong": 0,
       "text": "**(괄호)**는"
@@ -3178,6 +3182,7 @@
     {
       "del": 0,
       "em": 0,
+      "mark": 0,
       "name": "글 바로 뒤 따옴표 굵게",
       "strong": 0,
       "text": "말**\"따옴\"**"
@@ -3185,6 +3190,7 @@
     {
       "del": 0,
       "em": 0,
+      "mark": 0,
       "name": "굵은 링크 + 조사",
       "strong": 0,
       "text": "**[회의록](notes/a.md)**을 본다"
@@ -3192,6 +3198,7 @@
     {
       "del": 0,
       "em": 0,
+      "mark": 0,
       "name": "굵은 코드 + 조사",
       "strong": 0,
       "text": "**`git pull`**을 먼저"
@@ -3199,6 +3206,7 @@
     {
       "del": 0,
       "em": 0,
+      "mark": 0,
       "name": "굵은 링크 + 빈칸",
       "strong": 1,
       "text": "**[회의록](notes/a.md)** 을 본다"
@@ -3206,6 +3214,7 @@
     {
       "del": 0,
       "em": 0,
+      "mark": 0,
       "name": "그냥 굵게 + 조사",
       "strong": 1,
       "text": "**굵게**는"
@@ -3213,6 +3222,7 @@
     {
       "del": 0,
       "em": 1,
+      "mark": 0,
       "name": "기울임 + 조사",
       "strong": 0,
       "text": "*기울임*은"
@@ -3220,6 +3230,7 @@
     {
       "del": 1,
       "em": 0,
+      "mark": 0,
       "name": "취소선 + 조사",
       "strong": 0,
       "text": "~~취소~~는"
@@ -3227,6 +3238,7 @@
     {
       "del": 0,
       "em": 0,
+      "mark": 0,
       "name": "영어 문장부호 곁",
       "strong": 0,
       "text": "foo**(bar)**baz"
@@ -3234,6 +3246,7 @@
     {
       "del": 0,
       "em": 0,
+      "mark": 0,
       "name": "빈칸 뒤 닫는 마커",
       "strong": 0,
       "text": "**굵게 **는"
@@ -3241,6 +3254,7 @@
     {
       "del": 0,
       "em": 0,
+      "mark": 0,
       "name": "곱셈 별표",
       "strong": 0,
       "text": "2 * 3 * 4 는 24"
@@ -3248,6 +3262,7 @@
     {
       "del": 0,
       "em": 0,
+      "mark": 0,
       "name": "밑줄 — 낱말 안",
       "strong": 0,
       "text": "snake_case_name"
@@ -3255,6 +3270,7 @@
     {
       "del": 0,
       "em": 0,
+      "mark": 0,
       "name": "밑줄 — 조사 앞은 낱말 안",
       "strong": 0,
       "text": "_강조_는"
@@ -3262,6 +3278,7 @@
     {
       "del": 0,
       "em": 0,
+      "mark": 0,
       "name": "한 줄에 둘",
       "strong": 2,
       "text": "**가**와 **나**를 본다"
@@ -3269,6 +3286,7 @@
     {
       "del": 0,
       "em": 0,
+      "mark": 0,
       "name": "목록 안",
       "strong": 1,
       "text": "- **기한**(Due)을 적는다"
@@ -3276,6 +3294,7 @@
     {
       "del": 0,
       "em": 0,
+      "mark": 0,
       "name": "201 — 제목 안의 굵게",
       "strong": 1,
       "text": "## **설계** 원칙"
@@ -3283,6 +3302,7 @@
     {
       "del": 0,
       "em": 1,
+      "mark": 0,
       "name": "201 — 제목 안의 기울임",
       "strong": 0,
       "text": "### *기울임* 제목"
@@ -3290,6 +3310,7 @@
     {
       "del": 1,
       "em": 0,
+      "mark": 0,
       "name": "201 — 제목 안의 취소선",
       "strong": 0,
       "text": "# ~~지운~~ 제목"
@@ -3297,9 +3318,98 @@
     {
       "del": 0,
       "em": 1,
+      "mark": 0,
       "name": "201 — 제목 안의 굵게 · 기울임 함께",
       "strong": 1,
       "text": "## **굵게**와 *기울임*"
+    },
+    {
+      "del": 0,
+      "em": 0,
+      "mark": 1,
+      "name": "343 형광펜 — 기본",
+      "strong": 0,
+      "text": "오늘 ==꼭 볼 것== 정리"
+    },
+    {
+      "del": 0,
+      "em": 0,
+      "mark": 1,
+      "name": "343 형광펜 — 한글 조사가 바로 붙어도",
+      "strong": 0,
+      "text": "==중요==합니다"
+    },
+    {
+      "del": 0,
+      "em": 0,
+      "mark": 1,
+      "name": "343 형광펜 — 낱말 가운데",
+      "strong": 0,
+      "text": "x==y==z"
+    },
+    {
+      "del": 0,
+      "em": 0,
+      "mark": 0,
+      "name": "343 형광펜 — 빈칸 곁에서는 안 열린다 (같다 기호)",
+      "strong": 0,
+      "text": "a == b == c"
+    },
+    {
+      "del": 0,
+      "em": 0,
+      "mark": 0,
+      "name": "343 형광펜 — 안 닫혔다",
+      "strong": 0,
+      "text": "==닫지 않은 글"
+    },
+    {
+      "del": 0,
+      "em": 0,
+      "mark": 2,
+      "name": "343 형광펜 — 둘 잇달아",
+      "strong": 0,
+      "text": "==a==b==c=="
+    },
+    {
+      "del": 0,
+      "em": 0,
+      "mark": 1,
+      "name": "343 형광펜 — 굵게 안에",
+      "strong": 1,
+      "text": "**==굵고 칠함==**"
+    },
+    {
+      "del": 0,
+      "em": 0,
+      "mark": 1,
+      "name": "343 형광펜 — 안에 굵게",
+      "strong": 1,
+      "text": "==칠한 **굵은** 말=="
+    },
+    {
+      "del": 0,
+      "em": 0,
+      "mark": 1,
+      "name": "343 형광펜 — 코드 안은 글자 그대로",
+      "strong": 0,
+      "text": "`==코드==` 와 ==칠함=="
+    },
+    {
+      "del": 0,
+      "em": 0,
+      "mark": 1,
+      "name": "343 형광펜 — 제목 안",
+      "strong": 0,
+      "text": "## ==제목== 칠함"
+    },
+    {
+      "del": 0,
+      "em": 0,
+      "mark": 1,
+      "name": "343 형광펜 — 링크 글자 안",
+      "strong": 0,
+      "text": "[==칠한 링크==](노트.md) 끝"
     }
   ],
   "enterCases": [
@@ -4522,6 +4632,7 @@
       "activeAfter": {
         "bold": true,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4529,6 +4640,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4551,6 +4663,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4558,6 +4671,7 @@
       "activeBefore": {
         "bold": true,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4580,6 +4694,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4587,6 +4702,7 @@
       "activeBefore": {
         "bold": true,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4609,6 +4725,7 @@
       "activeAfter": {
         "bold": true,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4616,6 +4733,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4638,6 +4756,7 @@
       "activeAfter": {
         "bold": true,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4645,6 +4764,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4667,6 +4787,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": true,
         "quote": false,
         "strikethrough": false
@@ -4674,6 +4795,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4696,6 +4818,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4703,6 +4826,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": true,
         "quote": false,
         "strikethrough": false
@@ -4725,6 +4849,7 @@
       "activeAfter": {
         "bold": true,
         "code": false,
+        "highlight": false,
         "italic": true,
         "quote": false,
         "strikethrough": false
@@ -4732,6 +4857,7 @@
       "activeBefore": {
         "bold": true,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4754,6 +4880,7 @@
       "activeAfter": {
         "bold": true,
         "code": false,
+        "highlight": false,
         "italic": true,
         "quote": false,
         "strikethrough": false
@@ -4761,6 +4888,7 @@
       "activeBefore": {
         "bold": true,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4783,6 +4911,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": true
@@ -4790,6 +4919,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4812,6 +4942,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4819,6 +4950,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": true
@@ -4841,6 +4973,7 @@
       "activeAfter": {
         "bold": true,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4848,6 +4981,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4870,6 +5004,7 @@
       "activeAfter": {
         "bold": true,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4877,6 +5012,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4899,6 +5035,7 @@
       "activeAfter": {
         "bold": true,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4906,6 +5043,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4928,6 +5066,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": true,
         "strikethrough": false
@@ -4935,6 +5074,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4957,6 +5097,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": true,
         "strikethrough": false
@@ -4964,6 +5105,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4986,6 +5128,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -4993,6 +5136,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": true,
         "strikethrough": false
@@ -5015,6 +5159,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": true,
         "strikethrough": false
@@ -5022,6 +5167,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": true,
         "strikethrough": false
@@ -5044,6 +5190,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": true,
         "strikethrough": false
@@ -5051,6 +5198,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5073,6 +5221,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5080,6 +5229,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5102,6 +5252,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5109,6 +5260,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5131,6 +5283,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5138,6 +5291,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5160,6 +5314,7 @@
       "activeAfter": {
         "bold": false,
         "code": true,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5167,6 +5322,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5189,6 +5345,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5196,6 +5353,7 @@
       "activeBefore": {
         "bold": false,
         "code": true,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5218,6 +5376,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5225,6 +5384,7 @@
       "activeBefore": {
         "bold": false,
         "code": true,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5247,6 +5407,7 @@
       "activeAfter": {
         "bold": false,
         "code": true,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5254,6 +5415,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5276,6 +5438,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5283,6 +5446,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5305,6 +5469,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5312,6 +5477,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5334,6 +5500,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5341,6 +5508,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5363,6 +5531,7 @@
       "activeAfter": {
         "bold": false,
         "code": true,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5370,6 +5539,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5392,6 +5562,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5399,6 +5570,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5421,6 +5593,7 @@
       "activeAfter": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5428,6 +5601,7 @@
       "activeBefore": {
         "bold": false,
         "code": false,
+        "highlight": false,
         "italic": false,
         "quote": false,
         "strikethrough": false
@@ -5446,6 +5620,192 @@
       "op": "table",
       "start": 2,
       "text": "Intro"
+    },
+    {
+      "activeAfter": {
+        "bold": false,
+        "code": false,
+        "highlight": true,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "오늘 ==회의== 정리",
+      "edit": {
+        "length": 2,
+        "selectionLength": 2,
+        "selectionStart": 5,
+        "start": 3,
+        "text": "==회의=="
+      },
+      "length": 2,
+      "name": "343 형광펜 — 고른 글을 칠한다",
+      "op": "highlight",
+      "start": 3,
+      "text": "오늘 회의 정리"
+    },
+    {
+      "activeAfter": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": false,
+        "code": false,
+        "highlight": true,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "오늘 회의 정리",
+      "edit": {
+        "length": 6,
+        "selectionLength": 2,
+        "selectionStart": 3,
+        "start": 3,
+        "text": "회의"
+      },
+      "length": 6,
+      "name": "343 형광펜 — 이미 칠했으면 지운다 (표시까지 골랐다)",
+      "op": "highlight",
+      "start": 3,
+      "text": "오늘 ==회의== 정리"
+    },
+    {
+      "activeAfter": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": false,
+        "code": false,
+        "highlight": true,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "오늘 회의 정리",
+      "edit": {
+        "length": 6,
+        "selectionLength": 2,
+        "selectionStart": 3,
+        "start": 3,
+        "text": "회의"
+      },
+      "length": 2,
+      "name": "343 형광펜 — 이미 칠했으면 지운다 (안쪽만 골랐다)",
+      "op": "highlight",
+      "start": 5,
+      "text": "오늘 ==회의== 정리"
+    },
+    {
+      "activeAfter": {
+        "bold": false,
+        "code": false,
+        "highlight": true,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "오늘 회의====",
+      "edit": {
+        "length": 0,
+        "selectionLength": 0,
+        "selectionStart": 7,
+        "start": 5,
+        "text": "===="
+      },
+      "length": 0,
+      "name": "343 형광펜 — 고른 것이 없으면 표시만 넣는다",
+      "op": "highlight",
+      "start": 5,
+      "text": "오늘 회의"
+    },
+    {
+      "activeAfter": {
+        "bold": false,
+        "code": false,
+        "highlight": true,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "오늘 ==회의== 정리",
+      "edit": {
+        "length": 2,
+        "selectionLength": 2,
+        "selectionStart": 5,
+        "start": 3,
+        "text": "==회의=="
+      },
+      "length": 3,
+      "name": "343 형광펜 — 뒤 빈칸이 딸려 와도 물러나서 칠한다",
+      "op": "highlight",
+      "start": 3,
+      "text": "오늘 회의 정리"
+    },
+    {
+      "activeAfter": {
+        "bold": false,
+        "code": false,
+        "highlight": true,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": true,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "오늘 **==회의==** 정리",
+      "edit": {
+        "length": 2,
+        "selectionLength": 2,
+        "selectionStart": 7,
+        "start": 5,
+        "text": "==회의=="
+      },
+      "length": 2,
+      "name": "343 형광펜 — 굵은 글 위에 칠한다",
+      "op": "highlight",
+      "start": 5,
+      "text": "오늘 **회의** 정리"
     }
   ],
   "hangingCases": [
@@ -5520,6 +5880,162 @@
       "measured": "  * ",
       "name": "별표 마커",
       "text": "  * 글이 길어서 다음 줄까지 넘어가는 항목"
+    }
+  ],
+  "headingCases": [
+    {
+      "headings": [
+        {
+          "block": 0,
+          "level": 1,
+          "line": 0,
+          "title": "주간 회의"
+        },
+        {
+          "block": 1,
+          "level": 2,
+          "line": 2,
+          "title": "지난주"
+        },
+        {
+          "block": 3,
+          "level": 3,
+          "line": 4,
+          "title": "남은 일"
+        },
+        {
+          "block": 6,
+          "level": 2,
+          "line": 6,
+          "title": "이번 주"
+        }
+      ],
+      "name": "제목과 머리글",
+      "text": "# 주간 회의\n\n## 지난주\n내용\n### 남은 일\n- 하나\n## 이번 주"
+    },
+    {
+      "headings": [
+        {
+          "block": 0,
+          "level": 1,
+          "line": 3,
+          "title": "제목"
+        },
+        {
+          "block": 2,
+          "level": 2,
+          "line": 5,
+          "title": "둘째"
+        }
+      ],
+      "name": "머리말 줄도 센다",
+      "text": "---\ntags: [회의]\n---\n# 제목\n본문\n## 둘째"
+    },
+    {
+      "headings": [
+        {
+          "block": 0,
+          "level": 1,
+          "line": 0,
+          "title": "설정"
+        },
+        {
+          "block": 1,
+          "level": 2,
+          "line": 3,
+          "title": "세부"
+        }
+      ],
+      "name": "밑줄 머리글",
+      "text": "설정\n===\n\n세부\n---\n끝"
+    },
+    {
+      "headings": [
+        {
+          "block": 0,
+          "level": 1,
+          "line": 0,
+          "title": "위"
+        },
+        {
+          "block": 2,
+          "level": 2,
+          "line": 4,
+          "title": "아래"
+        }
+      ],
+      "name": "코드 상자 안의 # 은 머리글이 아니다",
+      "text": "# 위\n```\n# 주석\n```\n## 아래"
+    },
+    {
+      "headings": [
+        {
+          "block": 0,
+          "level": 2,
+          "line": 0,
+          "title": "굵은 머리글과 링크"
+        },
+        {
+          "block": 1,
+          "level": 3,
+          "line": 1,
+          "title": "코드 칠함"
+        }
+      ],
+      "name": "머리글 안의 표시는 떼고 보인다",
+      "text": "## **굵은** 머리글과 [링크](노트.md)\n### `코드` ==칠함=="
+    },
+    {
+      "headings": [
+        {
+          "block": 1,
+          "level": 2,
+          "line": 0,
+          "title": "인용 속 머리글"
+        }
+      ],
+      "name": "인용 안의 머리글",
+      "text": "> ## 인용 속 머리글\n> 글"
+    },
+    {
+      "headings": [],
+      "name": "#태그 는 머리글이 아니다",
+      "text": "#태그 하나\n본문\n####### 일곱은 아님"
+    },
+    {
+      "headings": [
+        {
+          "block": 0,
+          "level": 2,
+          "line": 0,
+          "title": "정리"
+        }
+      ],
+      "name": "끝 # 는 뗀다",
+      "text": "## 정리 ##"
+    },
+    {
+      "headings": [],
+      "name": "머리글이 없는 노트",
+      "text": "그냥 글\n- 목록"
+    },
+    {
+      "headings": [
+        {
+          "block": 0,
+          "level": 1,
+          "line": 0,
+          "title": ""
+        },
+        {
+          "block": 1,
+          "level": 2,
+          "line": 1,
+          "title": "다음"
+        }
+      ],
+      "name": "빈 머리글",
+      "text": "#\n## 다음"
     }
   ],
   "htmlMarkdownCases": {
@@ -6729,6 +7245,112 @@
     }
   ],
   "initialsCases": {
+    "bodies": [
+      {
+        "body": "오늘 회의록 정리",
+        "initials": "ㅇㄴ ㅎㅇㄹ ㅈㄹ",
+        "lines": [
+          0
+        ],
+        "name": "한 줄 · 한 낱말",
+        "raw": "ㅎㅇㄹ"
+      },
+      {
+        "body": "# 주간 메모\n\n지난 회의록을 다시 본다\n끝",
+        "initials": "ㅈㄱ ㅁㅁ\n\nㅈㄴ ㅎㅇㄹㅇ ㄷㅅ ㅂㄷ\nㄲ",
+        "lines": [
+          2
+        ],
+        "name": "둘째 줄에서",
+        "raw": "ㅎㅇㄹ"
+      },
+      {
+        "body": "회의 록음",
+        "initials": "ㅎㅇ ㄹㅇ",
+        "lines": [],
+        "name": "낱말을 넘어서는 안 맞는다",
+        "raw": "ㅎㅇㄹ"
+      },
+      {
+        "body": "주간회의록입니다",
+        "initials": "ㅈㄱㅎㅇㄹㅇㄴㄷ",
+        "lines": [
+          0
+        ],
+        "name": "낱말 가운데도 맞는다",
+        "raw": "ㅇㄹ"
+      },
+      {
+        "body": "검색 기능\n다른 줄\n검색 결과",
+        "initials": "ㄱㅅ ㄱㄴ\nㄷㄹ ㅈ\nㄱㅅ ㄱㄱ",
+        "lines": [
+          0,
+          2
+        ],
+        "name": "여러 줄",
+        "raw": "ㄱㅅ"
+      },
+      {
+        "body": "2026년 iOS앱(새판) 출시!",
+        "initials": "ㄴ ㅇ ㅅㅍ ㅊㅅ",
+        "lines": [
+          0
+        ],
+        "name": "숫자 · 영어 · 문장부호는 가른다",
+        "raw": "ㅅㅍ"
+      },
+      {
+        "body": "ㅋㅋ 웃김 ㄳ합니다",
+        "initials": "ㅋㅋ ㅇㄱ ㄱㅅㅎㄴㄷ",
+        "lines": [
+          0
+        ],
+        "name": "자음 글자 · 겹자음",
+        "raw": "ㄱㅅ"
+      },
+      {
+        "body": "가치 있는 까치",
+        "initials": "ㄱㅊ ㅇㄴ ㄲㅊ",
+        "lines": [
+          0
+        ],
+        "name": "된소리는 그대로",
+        "raw": "ㄲㅊ"
+      },
+      {
+        "body": "회의록",
+        "initials": "ㅎㅇㄹ",
+        "lines": [
+          0
+        ],
+        "name": "풀어 쓴 한글(NFD)",
+        "raw": "ㅎㅇㄹ"
+      },
+      {
+        "body": "회의록",
+        "initials": "ㅎㅇㄹ",
+        "lines": [],
+        "name": "자음 하나는 찾기가 아니다",
+        "raw": "ㅎ"
+      },
+      {
+        "body": "",
+        "initials": "",
+        "lines": [],
+        "name": "빈 본문",
+        "raw": "ㅎㅇ"
+      },
+      {
+        "body": "- **회의록** 정리\n> [회의](회의.md)",
+        "initials": "ㅎㅇㄹ ㅈㄹ\nㅎㅇ ㅎㅇ",
+        "lines": [
+          0,
+          1
+        ],
+        "name": "마크다운 표시는 가른다",
+        "raw": "ㅎㅇ"
+      }
+    ],
     "initials": [
       {
         "name": "음절",
@@ -10540,6 +11162,339 @@
         ],
         "people": [],
         "today": 900
+      },
+      {
+        "hidden": [],
+        "keywords": [
+          "공유 확장",
+          "권한",
+          "높이기",
+          "디자인",
+          "방안",
+          "심사 제출",
+          "제한",
+          "품질"
+        ],
+        "name": "338 · 339 · 340 숨긴 말 — 동사 꼴 · 부사 · 꾸밈 명사 · 상태어 둘",
+        "neighbors": [
+          {
+            "center": "권한",
+            "days": 28,
+            "neighbors": [
+              {
+                "count": 2,
+                "keyword": "방안",
+                "level": 2
+              },
+              {
+                "count": 3,
+                "keyword": "공유 확장",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "높이기",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "디자인",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "심사 제출",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "제한",
+                "level": 3
+              }
+            ],
+            "statuses": [
+              {
+                "count": 3,
+                "keyword": "공유"
+              },
+              {
+                "count": 3,
+                "keyword": "완료"
+              },
+              {
+                "count": 3,
+                "keyword": "준비"
+              },
+              {
+                "count": 3,
+                "keyword": "확인"
+              }
+            ]
+          },
+          {
+            "center": "높이기",
+            "days": 28,
+            "neighbors": [
+              {
+                "count": 2,
+                "keyword": "방안",
+                "level": 2
+              },
+              {
+                "count": 3,
+                "keyword": "공유 확장",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "권한",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "디자인",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "심사 제출",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "제한",
+                "level": 3
+              }
+            ],
+            "statuses": [
+              {
+                "count": 3,
+                "keyword": "공유"
+              },
+              {
+                "count": 3,
+                "keyword": "완료"
+              },
+              {
+                "count": 3,
+                "keyword": "준비"
+              },
+              {
+                "count": 3,
+                "keyword": "확인"
+              }
+            ]
+          },
+          {
+            "center": "디자인",
+            "days": 28,
+            "neighbors": [
+              {
+                "count": 2,
+                "keyword": "방안",
+                "level": 2
+              },
+              {
+                "count": 3,
+                "keyword": "공유 확장",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "권한",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "높이기",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "심사 제출",
+                "level": 3
+              },
+              {
+                "count": 3,
+                "keyword": "제한",
+                "level": 3
+              }
+            ],
+            "statuses": [
+              {
+                "count": 3,
+                "keyword": "공유"
+              },
+              {
+                "count": 3,
+                "keyword": "완료"
+              },
+              {
+                "count": 3,
+                "keyword": "준비"
+              },
+              {
+                "count": 3,
+                "keyword": "확인"
+              }
+            ]
+          }
+        ],
+        "notes": [
+          {
+            "day": 1000,
+            "path": "a.md",
+            "text": "# 품질을 높이기 위한 방안 · 통한 · 따른 · 따라 · 하고 · 하지 · 않고 · 아니라 · 있는지 · 있도록\n# 어떻게 · 특히 · 향후 · 주요 · 가지 · 중심 · 포함 · 발생 · 위한 · 권한 · 제한 · 디자인\n확인 필요사항을 적었다. 필요사항 메모. 품질을 높이기 위한 일. 어떻게 할지 모르겠다. 쉽지 않다. 심사 제출 준비. 제출을 했다. 권한을 바꿨다. 제한을 두었다. 디자인을 봤다. 확인 완료. 공유 확장을 고쳤다. 공유 확장 메모."
+          },
+          {
+            "day": 999,
+            "path": "b.md",
+            "text": "# 품질을 높이기 위한 방안 · 통한 · 따른 · 따라 · 하고 · 하지 · 않고 · 아니라 · 있는지 · 있도록\n# 어떻게 · 특히 · 향후 · 주요 · 가지 · 중심 · 포함 · 발생 · 위한 · 권한 · 제한 · 디자인\n확인 필요사항을 적었다. 필요사항 메모. 품질을 높이기 위한 일. 어떻게 할지 모르겠다. 쉽지 않다. 심사 제출 준비. 제출을 했다. 권한을 바꿨다. 제한을 두었다. 디자인을 봤다. 확인 완료. 공유 확장을 고쳤다. 공유 확장 메모."
+          },
+          {
+            "day": 998,
+            "path": "c.md",
+            "text": "# 메모\n확인 필요사항을 적었다. 필요사항 메모. 품질을 높이기 위한 일. 어떻게 할지 모르겠다. 쉽지 않다. 심사 제출 준비. 제출을 했다. 권한을 바꿨다. 제한을 두었다. 디자인을 봤다. 확인 완료. 공유 확장을 고쳤다. 공유 확장 메모."
+          }
+        ],
+        "overviews": [
+          {
+            "by": "count",
+            "days": 28,
+            "entries": [
+              {
+                "count": 3,
+                "keyword": "권한",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "높이기",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "디자인",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "제한",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "품질",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "공유 확장",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "심사 제출",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 2,
+                "keyword": "방안",
+                "mark": "",
+                "previous": 0
+              }
+            ],
+            "notes": 3,
+            "previousNotes": 0
+          },
+          {
+            "by": "score",
+            "days": 28,
+            "entries": [
+              {
+                "count": 2,
+                "keyword": "방안",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "권한",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "높이기",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "디자인",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "제한",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "품질",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "공유 확장",
+                "mark": "",
+                "previous": 0
+              },
+              {
+                "count": 3,
+                "keyword": "심사 제출",
+                "mark": "",
+                "previous": 0
+              }
+            ],
+            "notes": 3,
+            "previousNotes": 0
+          }
+        ],
+        "paths": [
+          {
+            "also": null,
+            "days": 28,
+            "keyword": "권한",
+            "paths": [
+              "a.md",
+              "b.md",
+              "c.md"
+            ]
+          },
+          {
+            "also": null,
+            "days": 28,
+            "keyword": "높이기",
+            "paths": [
+              "a.md",
+              "b.md",
+              "c.md"
+            ]
+          }
+        ],
+        "people": [],
+        "today": 1000
       }
     ],
     "layout": [
@@ -16349,6 +17304,41 @@
       "line": "#",
       "name": "제목 표시뿐",
       "result": ""
+    },
+    {
+      "line": "오늘 ==꼭 볼 것== 정리",
+      "name": "343 형광펜 — 칠한 표시를 뗀다",
+      "result": "오늘 꼭 볼 것 정리"
+    },
+    {
+      "line": "==중요==합니다",
+      "name": "343 형광펜 — 조사가 붙어도",
+      "result": "중요합니다"
+    },
+    {
+      "line": "a == b",
+      "name": "343 형광펜 — 같다 기호는 둔다",
+      "result": "a == b"
+    },
+    {
+      "line": "==닫지 않은 글",
+      "name": "343 형광펜 — 안 닫혔으면 둔다",
+      "result": "==닫지 않은 글"
+    },
+    {
+      "line": "===셋===끝",
+      "name": "343 형광펜 — 셋이면 하나는 글자",
+      "result": "=셋=끝"
+    },
+    {
+      "line": "- **==굵고 칠함==** 과 ==칠한 **굵은** 말==",
+      "name": "343 형광펜 — 굵게와 겹쳐",
+      "result": "굵고 칠함 과 칠한 굵은 말"
+    },
+    {
+      "line": "a=b ==c== d=",
+      "name": "343 형광펜 — 하나는 글자",
+      "result": "a=b c d="
     },
     {
       "line": "@[ ] </b>c.d<m@x.io>a<(<a>",

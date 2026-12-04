@@ -59,6 +59,7 @@ HANGING_CASES = ROOT / "Tools" / "golden" / "hanging-cases.json"
 COUNT_CASES = ROOT / "Tools" / "golden" / "count-cases.json"
 PASTE_CONVERT_CASES = ROOT / "Tools" / "golden" / "paste-convert-cases.json"
 LINE_MAP_CASES = ROOT / "Tools" / "golden" / "line-map-cases.json"
+HEADING_CASES = ROOT / "Tools" / "golden" / "heading-cases.json"
 ATTACHMENT_CASES = ROOT / "Tools" / "golden" / "attachment-cases.json"
 MOVE_ATTACHMENT_CASES = ROOT / "Tools" / "golden" / "move-attachment-cases.json"
 TRASH_GROUP_CASES = ROOT / "Tools" / "golden" / "trash-group-cases.json"
@@ -598,6 +599,25 @@ def emphasis_counts(html: str) -> dict:
             "del": html.count("<del>") + html.count("<s>")}
 
 
+# ── 형광펜 `==글==` (343) ──────────────────────────────────────────────────────
+#
+# 표준 마크다운에는 없다 — 여러 마크다운 앱이 읽는 확장이다(markdown-it 의 형광펜 확장 등). 그 확장은 **취소선 `~~` 의
+# 규칙을 글자만 `=` 로 바꿔 옮긴 것**이다(둘 이상 · 홀수면 하나는 글자 · 왼쪽 · 오른쪽 기댐). 그래서 심판은 따로 짜지 않고
+# **`=` 를 `~` 로 바꿔 markdown-it 의 취소선(물결 둘만)에게 묻는다** — 나오는 `<s>` 가 곧 형광펜이다.
+# 바꾸기가 뜻을 흐리지 않게: 원문에 `~` 가 있으면 안 되고, `=` 만 있는 줄(밑줄 제목)은 `~~~` 울타리가 되므로 안 된다.
+
+def mark_html(text: str) -> str:
+    if "~" in text:
+        raise SystemExit(f"::error::형광펜 심판 — 원문에 물결이 있으면 못 견준다: {text!r}")
+    if any(re.fullmatch(r"\s*=+\s*", line) for line in text.split("\n")):
+        raise SystemExit(f"::error::형광펜 심판 — = 만 있는 줄은 못 견준다: {text!r}")
+    return MarkdownIt("commonmark").enable(["strikethrough"]).render(text.replace("=", "~"))
+
+
+def mark_count(text: str) -> int:
+    return mark_html(text).count("<s>") if "=" in text else 0
+
+
 def build_emphasis_cases() -> list[dict]:
     spec = json.loads(EMPHASIS_CASES.read_text(encoding="utf-8"))
     out = []
@@ -608,9 +628,10 @@ def build_emphasis_cases() -> list[dict]:
         if counts != other:
             raise SystemExit(f"::error::[{case['name']}] 심판 둘이 갈린다 — cmark {counts} · markdown-it {other}")
         # `want` 는 사람이 적은 뜻 — *강조가 생겨야 한다 / 안 생겨야 한다*. 숫자는 파서가 낸다.
-        if "want" in case and (counts["strong"] + counts["em"] + counts["del"] > 0) != case["want"]:
+        mark = mark_count(text)
+        if "want" in case and (counts["strong"] + counts["em"] + counts["del"] + mark > 0) != case["want"]:
             raise SystemExit(f"::error::[{case['name']}] 강조가 {'안 생겼다' if case['want'] else '생겼다'}: {text!r}")
-        out.append({"name": case["name"], "text": text, **counts})
+        out.append({"name": case["name"], "text": text, **counts, "mark": mark})
     return out
 
 
@@ -3008,6 +3029,7 @@ def build() -> dict:
         "pinCases": build_pin_cases(),
         "formatCases": build_format_cases(),
         "lineMapCases": build_line_map_cases(),
+        "headingCases": build_heading_cases(),
         "attachmentCases": build_attachment_cases(),
         "retargetCases": build_retarget_cases(),
         "nestingCases": build_nesting_cases(),
@@ -3446,6 +3468,35 @@ def hangul_initials_query(raw: str):
     return text if len(text) >= 2 else None
 
 
+def body_initials(body: str) -> str:
+    """344 — 본문 **줄마다** 첫소리. 줄 수가 본문과 같고(`\n` 으로 잇는다), 한 줄 안에서는 낱말(음절 · 자음 글자가 이어진 동안)
+    사이에 빈칸 하나. 제목 초성(`hangul_initials`)과 달리 낱말을 넘어 잇지 않는다 — 본문은 길어 낱말을 넘으면 아무 데나 맞는다."""
+    out = []
+    for line in body.split("\n"):
+        words, current = [], []
+        for ch in unicodedata.normalize("NFC", line):
+            if 0xAC00 <= ord(ch) <= 0xD7A3:
+                lead = unicodedata.normalize("NFD", ch)[0]
+                current.append(unicodedata.lookup("HANGUL LETTER " + unicodedata.name(lead)[len("HANGUL CHOSEONG "):]))
+            elif _is_compat_consonant(ch):
+                current.append(_expand_consonant(ch))
+            elif current:
+                words.append("".join(current))
+                current = []
+        if current:
+            words.append("".join(current))
+        out.append(" ".join(words))
+    return "\n".join(out)
+
+
+def body_initial_lines(body: str, raw: str) -> list:
+    """검색 말(`hangul_initials_query`)이 첫소리에 이어서 든 줄의 번호들 (0부터)."""
+    q = hangul_initials_query(raw)
+    if q is None:
+        return []
+    return [i for i, line in enumerate(body_initials(body).split("\n")) if q in line]
+
+
 def build_initials_cases() -> dict:
     spec = json.loads(INITIALS_CASES.read_text(encoding="utf-8"))
     initials, queries, matches = [], [], []
@@ -3465,7 +3516,19 @@ def build_initials_cases() -> dict:
         if got != case["expect"]:
             raise SystemExit(f"::error::[{case['name']}] 초성 맞춤: 뜻 {case['expect']!r} · 셈 {got!r}")
         matches.append({"name": case["name"], "title": case["title"], "raw": case["raw"], "result": got})
-    return {"initials": initials, "queries": queries, "matches": matches}
+    bodies = []
+    for case in spec["bodies"]:
+        got = body_initials(case["body"])
+        if "expect" in case and got != case["expect"]:
+            raise SystemExit(f"::error::[{case['name']}] 본문 첫소리: 뜻 {case['expect']!r} · 셈 {got!r}")
+        if got.count("\n") != case["body"].count("\n"):
+            raise SystemExit(f"::error::[{case['name']}] 본문 첫소리의 줄 수가 본문과 다르다")
+        lines = body_initial_lines(case["body"], case["raw"])
+        if lines != case["lines"]:
+            raise SystemExit(f"::error::[{case['name']}] 맞는 줄: 뜻 {case['lines']!r} · 셈 {lines!r}")
+        bodies.append({"name": case["name"], "body": case["body"], "raw": case["raw"],
+                       "initials": got, "lines": lines})
+    return {"initials": initials, "queries": queries, "matches": matches, "bodies": bodies}
 
 
 # 252 — 지도 앱이 공유한 장소 글을 링크로 (Swift `MapPlaces`). **장소는 머리말에서 다음 머리말까지** (빌드 109 — 줄로 나눴더니
@@ -3806,8 +3869,15 @@ def build_preview_cases() -> list[dict]:
     for name, line, expect in lines:
         box, rest = pl.strip_block(line)
         mine = pl.Inline(rest).text(0, len(rest))
-        tokens = md.parseInline(rest) if rest else []
-        judged = _inline_text(tokens[0].children) if tokens else ""
+        if "=" in rest:
+            # 형광펜 `==` (343) 은 markdown-it 기본에 없다 — `mark_html` 과 같은 바꿔 묻기 (`=` → `~`, 물결 둘만 취소선).
+            if "~" in rest or "<" in rest:
+                raise SystemExit(f"::error::[{name}] = 가 든 줄에는 물결 · < 를 두지 않는다 (심판이 못 견준다)")
+            tokens = MarkdownIt("commonmark").enable(["strikethrough"]).parseInline(rest.replace("=", "~"))
+            judged = _inline_text(tokens[0].children).replace("~", "=") if tokens else ""
+        else:
+            tokens = md.parseInline(rest) if rest else []
+            judged = _inline_text(tokens[0].children) if tokens else ""
         if mine != judged:
             raise SystemExit(f"::error::[{name}] 보이는 줄: 쌍둥이 {mine!r} · markdown-it {judged!r} ({line!r})")
         got = pl.preview(line)
@@ -3973,6 +4043,37 @@ def build_line_map_cases() -> list[dict]:
         out.append({"name": case["name"], "text": text, "blocks": blocks, "anchors": anchors})
     if not any(c["blocks"] for c in out) or all(c["blocks"] for c in out):
         raise SystemExit("::error::블록이 있는 사례와 없는 사례가 둘 다 있어야 한다")
+    return out
+
+
+# ── 머리글로 건너뛰기 (345) ──────────────────────────────────────────────────────
+#
+# 노트의 머리글 목록 = **줄 지도의 `h1`~`h6` 블록** 그대로 (같은 것을 재는 곳을 둘 두지 않는다 — 줄 번호는 편집기 자리,
+# 블록 순번은 읽기 화면 자리다). 보이는 이름은 그 줄의 **보이는 한 줄**(`preview_line.preview` — 목록 · 검색 결과와 같은 셈).
+
+def headings(text: str) -> list[dict]:
+    sys.path.insert(0, str(ROOT / "Tools" / "golden"))
+    import preview_line as pl
+    lines = text.replace("\r", "").split("\n")
+    out = []
+    for index, block in enumerate(line_map(text)):
+        tag = block["tag"]
+        if len(tag) == 2 and tag[0] == "h" and tag[1].isdigit():
+            out.append({"level": int(tag[1]), "title": pl.preview(lines[block["line"]]),
+                        "line": block["line"], "block": index})
+    return out
+
+
+def build_heading_cases() -> list[dict]:
+    spec = json.loads(HEADING_CASES.read_text(encoding="utf-8"))
+    out = []
+    for case in spec["cases"]:
+        text = "\n".join(case["lines"])
+        got = headings(text)
+        want = [[h["level"], h["title"], h["line"]] for h in got]
+        if want != case["expect"]:
+            raise SystemExit(f"::error::[{case['name']}] 머리글: 뜻 {case['expect']!r} · 셈 {want!r}")
+        out.append({"name": case["name"], "text": text, "headings": got})
     return out
 
 
@@ -4523,9 +4624,9 @@ def build_retarget_cases() -> list[dict]:
 # 전부다 — 한쪽만 있으면 테스트가 버그를 승인한다 (CLAUDE.md §2).
 # 게다가 결과가 **정말 그 마크다운이 되는지**는 markdown-it 이 한 번 더 본다.
 
-WRAPS = {"bold": "**", "italic": "*", "strikethrough": "~~", "code": "`"}
-WRAP_TAG = {"bold": "strong", "italic": "em", "strikethrough": "s", "code": "code"}
-WRAP_WIDTH = {"bold": 2, "italic": 1, "strikethrough": 2, "code": 1}
+WRAPS = {"bold": "**", "italic": "*", "strikethrough": "~~", "code": "`", "highlight": "=="}
+WRAP_TAG = {"bold": "strong", "italic": "em", "strikethrough": "s", "code": "code", "highlight": "s"}
+WRAP_WIDTH = {"bold": 2, "italic": 1, "strikethrough": 2, "code": 1, "highlight": 2}
 
 
 def to_units(text: str) -> list[int]:
@@ -4722,7 +4823,8 @@ def apply_edit(text: str, edit: dict) -> str:
 def check_with_markdown(op: str, applied: str, edit: dict) -> None:
     """**결과가 정말 그 마크다운인가.** 우리 규칙이 맞다고 우기지 않고 파서에게 묻는다."""
     md = make_parser()
-    html = md.render(applied)
+    # 형광펜(343)은 표준 마크다운에 없어 심판을 따로 부른다 — `mark_html` (`<s>` 가 곧 형광펜).
+    html = mark_html(applied) if op == "highlight" else md.render(applied)
     # **건 것만 본다.** 푸는 쪽은 표시가 사라지는 것이 맞으므로 파서에게 물을 것이 없다.
     added = u16len(edit["text"]) > edit["length"]
     if op in WRAP_TAG and added:
@@ -5030,9 +5132,13 @@ def tally(loaded: dict) -> str:
     fit = loaded.get("imageFitCases")
     if fit:
         counted.append(f"사진 줄이기 {len(fit)}건")
+    heads = loaded.get("headingCases")
+    if heads:
+        counted.append(f"머리글 {len(heads)}건")
     initials = loaded.get("initialsCases")
     if initials:
-        counted.append(f"제목 초성 {len(initials['initials'])}·{len(initials['queries'])}·{len(initials['matches'])}건")
+        counted.append(f"제목 초성 {len(initials['initials'])}·{len(initials['queries'])}·{len(initials['matches'])}건"
+                       f" · 본문 초성 {len(initials['bodies'])}건")
     # **바꿔 붙이기는 셋이 한 묶음**이다 (157 · 158 · 159) — 안쪽까지 세어 보여 준다.
     convert = loaded.get("pasteConvertCases")
     if convert:

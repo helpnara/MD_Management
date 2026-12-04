@@ -48,6 +48,8 @@ FILL_BLUR = 6
 # 둥근 사각형 원본은 둘레가 **흰빛으로 번진 테**를 갖고 오는데(2026-10-07 새 아이콘), 문턱보다 진해 그림으로 남으면
 # 그 흐린 테가 늘여져 아이콘 둘레에 흰 띠가 선다. 그 테를 넘겨 안쪽 색으로 메운다. iOS 가 깎는 자리라 거의 안 보인다.
 FILL_INSET = 20
+# 네 귀퉁이가 모두 이보다 밝아야 흰 여백이 있는 원본으로 본다 (느린 부자 make-icon.py 와 같은 값).
+WHITE_CORNER = 250
 
 
 def flatten(image: Image.Image) -> Image.Image:
@@ -93,6 +95,14 @@ def crop_rounded_corners(image: Image.Image, known: Image.Image, limit: float = 
 
 def trim_and_fill(image: Image.Image, prefer_fill: bool = False) -> Image.Image:
     """흰 여백을 잘라내고, 테두리와 이어진 흰 모서리를 가장자리 색으로 메운다."""
+    # 네 귀퉁이가 모두 순백이 아니면 바탕까지 그린 아이콘이다 — 그대로 둔다 (2026-12-04 입체 아이콘).
+    # 크림색 바탕(247, 242, 232)은 흰색과의 차이가 문턱(24) 아래라, 이 검사 없이 자르면 바탕을
+    # 여백으로 보고 그림만 남겨 꽉 차게 키운다 (느린 부자 202번 · 느린 인연 빌드 15 와 같은 함정).
+    w, h = image.size
+    corners = [image.getpixel(c) for c in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1))]
+    if min(min(c) for c in corners) < WHITE_CORNER:
+        print("  바탕까지 그린 그림 — 자르지 않고 그대로 씁니다")
+        return image
     white = Image.new("RGB", image.size, (255, 255, 255))
     ink = ImageChops.difference(image, white).convert("L")
     box = ink.point(lambda v: 255 if v > WHITE_THRESHOLD else 0).getbbox()

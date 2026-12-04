@@ -2,10 +2,13 @@ import Foundation
 
 /// **고른 글에 표시를 걸고 푼다** (T13 1차, 2026-09-18 사용자 — 워드의 도구 띠처럼).
 ///
-/// 여기 있는 것은 **마크다운 표준 안쪽**뿐이다 — 굵게 · 기울임 · 취소선 · 인용 · 표.
-/// 글자색 · 밑줄 · 형광펜은 마크다운에 없어서 넣지 않았다 (로드맵 T13 검토). 그것들을
-/// 넣으면 **파일에 이 앱만 아는 글자를 심게 되고**, 그러면 ADR-0001(파일이 원본이다)을
-/// 어긴다 — 옵시디언 · 깃허브로 옮겼을 때 그대로 드러난다.
+/// 여기 있는 것은 **마크다운 표준 안쪽**이 바탕이다 — 굵게 · 기울임 · 취소선 · 인용 · 표.
+/// 글자색 · 밑줄은 마크다운에 없어서 넣지 않았다 (로드맵 T13 검토) — **파일에 이 앱만 아는 글자를
+/// 심게 되면** ADR-0001(파일이 원본이다)을 어긴다.
+///
+/// **형광펜 `==글==` 만은 넣었다** (343, 2026-12-04 사용자). 표준은 아니지만 **이 앱만 아는 글자도 아니다** —
+/// 옵시디언을 비롯한 여러 마크다운 앱이 같은 꼴로 읽는다. 못 읽는 앱(깃허브 등)에서는 `==` 가 글자로 보일 뿐
+/// 글은 그대로 남는다. 규칙은 취소선 `~~` 과 같다 (둘 · 왼쪽 · 오른쪽 기댐) — 정답표는 그 규칙으로 심판한다.
 ///
 /// 순수 함수다. 오프셋은 **UTF-16** (`NSTextStorage` 단위 — `ListEditing` 과 같다).
 public enum Formatting {
@@ -18,6 +21,8 @@ public enum Formatting {
         /// 줄 안의 코드 (166). 역따옴표 하나씩 — 아이폰 자판에서 세 번 파고 들어가야
         /// 나오는 글자라 단추를 두었다 (2026-09-25 사용자 — *입력하는게 너무 불편해*).
         case code = "`"
+        /// 형광펜 (343). 둘씩 — 취소선 `~~` 과 같은 꼴.
+        case highlight = "=="
 
         /// 한쪽에 몇 개를 두나.
         var width: Int { (self == .italic || self == .code) ? 1 : 2 }
@@ -47,7 +52,7 @@ public enum Formatting {
         }
     }
 
-    // MARK: - 굵게 · 기울임 · 취소선
+    // MARK: - 굵게 · 기울임 · 취소선 · 형광펜
 
     /// **걸려 있으면 풀고, 없으면 건다.**
     ///
@@ -96,14 +101,18 @@ public enum Formatting {
         public var quote = false
         /// 줄 안의 코드만 본다 — 울타리 안인지는 문단 하나로는 모른다 (166).
         public var code = false
+        /// 형광펜 (343).
+        public var highlight = false
 
         public init(bold: Bool = false, italic: Bool = false,
-                    strikethrough: Bool = false, quote: Bool = false, code: Bool = false) {
+                    strikethrough: Bool = false, quote: Bool = false, code: Bool = false,
+                    highlight: Bool = false) {
             self.bold = bold
             self.italic = italic
             self.strikethrough = strikethrough
             self.quote = quote
             self.code = code
+            self.highlight = highlight
         }
     }
 
@@ -117,6 +126,7 @@ public enum Formatting {
             case .italic: active.italic = isOn
             case .strikethrough: active.strikethrough = isOn
             case .code: active.code = isOn
+            case .highlight: active.highlight = isOn
             }
         }
         // 인용은 줄 이야기다 — **커서가 선 줄**이 `>` 로 시작하나.
