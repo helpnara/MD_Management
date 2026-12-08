@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>새해 계획 쇼츠</title>
+<link rel="stylesheet" href="fonts/local.css">
+<style>
+/* 앱 색은 App/DesignSystem/Palette.swift 의 밝은 판 (1.1.26 · 316) — 종이 · 먹 · 잎 초록 · 태그 */
+:root{ --paper:#FAF7F1; --raised:#F1ECE3; --grouped:#F3EFE8; --ink:#24211E; --faint:#6B655C; --marker:#B0A99D; --rule:rgba(36,33,30,.12);
+  --leaf:#4A7429; --leaf2:#6FA53A; --tag:#805C00; --wood:#D6A266; --gold:#C49A45; --stage:#F6F1E7; --stage2:#EDE4D4; }
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--stage)}
+body{font-family:'Noto Sans KR',sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;
+  background:radial-gradient(1200px 900px at 50% -10%, #FFFFFF 0%, var(--stage) 55%, var(--stage2) 100%)}
+#glow{position:absolute;right:-260px;top:-260px;width:820px;height:820px;border-radius:50%;
+  background:radial-gradient(circle, rgba(255,226,170,.5) 0%, rgba(255,226,170,0) 70%)}
+#leafline{position:absolute;left:0;right:0;bottom:0;height:10px;background:linear-gradient(90deg,var(--leaf2),var(--gold),var(--wood))}
+.scene{position:absolute;inset:0;opacity:0}
+
+.hook{position:absolute;left:0;right:0;top:110px;text-align:center}
+.hook .kk{font-size:32px;font-weight:700;letter-spacing:6px;color:var(--leaf);margin-bottom:26px}
+.hook h1{font-family:'Noto Serif KR',serif;font-weight:900;font-size:98px;line-height:1.22;letter-spacing:-2px}
+.hook p{margin-top:26px;font-size:48px;font-weight:700;color:#3F3B36}
+.hook p b{color:var(--leaf)}
+
+.cap{position:absolute;left:70px;right:70px;top:170px;text-align:center}
+.cap .kicker{display:inline-block;padding:10px 30px;border-radius:40px;background:rgba(74,116,41,.12);color:var(--leaf);font-size:30px;font-weight:700;margin-bottom:26px}
+.cap h2{font-family:'Noto Serif KR',serif;font-weight:900;font-size:82px;line-height:1.22;letter-spacing:-1px}
+.cap p{margin-top:22px;font-size:36px;color:#55514B;font-weight:500;line-height:1.45}
+.cap code{font-family:'Noto Sans Mono',monospace;font-weight:600;color:var(--leaf)}
+
+.phone{position:absolute;left:170px;top:700px;width:740px;height:1150px;border-radius:100px;background:#1C1B1A;padding:16px;
+  box-shadow:0 40px 90px rgba(80,60,30,.24), 0 6px 18px rgba(0,0,0,.12)}
+.phone.low{top:760px}
+.screen{position:relative;width:100%;height:100%;border-radius:86px;background:var(--paper);overflow:hidden;color:var(--ink)}
+.island{position:absolute;top:24px;left:50%;margin-left:-95px;width:190px;height:54px;border-radius:30px;background:#1C1B1A;z-index:20}
+.homebar{position:absolute;bottom:20px;left:50%;margin-left:-110px;width:220px;height:10px;border-radius:5px;background:#1C1B1A;opacity:.8;z-index:19}
+.tap{position:absolute;width:120px;height:120px;border-radius:60px;background:rgba(74,116,41,.20);border:4px solid rgba(74,116,41,.55);pointer-events:none;z-index:18;opacity:0}
+.caret{display:inline-block;width:4px;height:1.05em;background:var(--leaf);vertical-align:-0.15em;margin-left:2px;border-radius:2px}
+.layer{position:absolute;inset:0;background:var(--paper)}
+
+.abar{position:absolute;top:96px;left:0;right:0;height:110px;display:flex;align-items:center;padding:0 30px;z-index:3}
+.abar .circ{width:76px;height:76px;border-radius:38px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.06)}
+.abar .circ svg{width:34px;height:34px;stroke:var(--ink);stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.abar .mid{position:absolute;left:0;right:0;text-align:center;pointer-events:none}
+.abar .mid b{display:block;font-family:'Noto Serif KR',serif;font-weight:700;font-size:34px}
+.abar .pill{margin-left:auto;height:76px;padding:0 24px;border-radius:38px;background:#fff;display:flex;align-items:center;gap:26px;box-shadow:0 4px 12px rgba(0,0,0,.06)}
+.abar .pill svg{width:40px;height:40px;stroke:var(--leaf);stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+/* 읽기 화면 (MarkdownHTML.baseCSS) */
+.rbody{position:absolute;top:240px;left:52px;right:52px;font-size:34px;line-height:1.72}
+.rbody h1{font-family:'Noto Serif KR',serif;font-weight:700;font-size:58px;line-height:1.35;letter-spacing:-.5px;margin-bottom:18px}
+.rbody p{margin:14px 0}
+.rbody ul{margin:14px 0 14px 38px}
+.rbody li{margin:6px 0}
+.rbody .tg{color:var(--tag);font-weight:600}
+.rbody a{color:var(--leaf);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.bl{margin-top:44px;padding-top:20px;border-top:1px solid var(--rule)}
+.bl .bt{font-size:29px;font-weight:600;color:var(--faint);margin-bottom:10px}
+.bl .bi{margin:12px 0;padding:6px 12px;margin-left:-12px;border-radius:14px}
+.bl .bi small{font-size:27px;color:var(--faint);margin-left:10px}
+.bl .bi.hot{background:rgba(74,116,41,.12)}
+
+/* 쓰기 화면 */
+.ebody{position:absolute;top:240px;left:52px;right:52px;font-size:36px;line-height:1.62}
+.eln{min-height:58px;white-space:pre-wrap;word-break:break-all}
+.topcover{position:absolute;top:0;left:0;right:0;height:210px;background:var(--paper);z-index:2}
+.eln.t{font-family:'Noto Serif KR',serif;font-weight:700;font-size:58px;line-height:1.35;min-height:92px;letter-spacing:-.5px}
+.eln .mk{color:var(--marker)}
+.eln .lk{color:var(--leaf)}
+.ebar{position:absolute;left:0;right:0;bottom:0;height:120px;background:var(--raised);display:flex;align-items:center;justify-content:space-around;padding:0 30px 20px;font-size:32px;color:var(--leaf);font-weight:700}
+/* 노트 잇기 고를 목록 (LinkPickerBar) — 편집 도구 띠 바로 위 */
+.picker{position:absolute;left:0;right:0;bottom:120px;height:104px;background:var(--raised);border-top:1px solid var(--rule);display:flex;align-items:center;gap:16px;padding:0 24px;opacity:0;white-space:nowrap;overflow:hidden}
+.picker .cp{padding:14px 26px;border-radius:40px;background:var(--paper);font-size:30px}
+.picker .cp.on{background:rgba(74,116,41,.18)}
+.picker .nw{font-size:30px;color:var(--leaf);padding:0 6px}
+
+/* 찾기 시트 (SearchSheet) */
+.srch{position:absolute;inset:0;background:var(--grouped);transform:translateY(100%);z-index:9;border-radius:44px 44px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.16)}
+.srch .sh{position:absolute;top:110px;left:0;right:0;height:90px;display:flex;align-items:center;justify-content:center;font-family:'Noto Serif KR',serif;font-weight:700;font-size:34px}
+.srch .sh span{position:absolute;left:40px;font-family:'Noto Sans KR';font-weight:500;font-size:30px;color:var(--leaf)}
+.srch .sf{position:absolute;top:220px;left:30px;right:30px;height:76px;border-radius:38px;background:rgba(36,33,30,.07);display:flex;align-items:center;gap:14px;padding:0 26px;font-size:32px}
+.srch .sf svg{width:32px;height:32px;stroke:var(--faint);stroke-width:4;fill:none}
+.srch .res{position:absolute;top:330px;left:30px;right:30px;background:var(--paper);border-radius:30px;padding:0 30px}
+.srch .rw{padding:22px 0;border-bottom:1px solid var(--rule);opacity:0}
+.srch .rw:last-child{border-bottom:none}
+.srch .rw b{display:block;font-family:'Noto Serif KR',serif;font-weight:700;font-size:34px}
+.srch .rw span{display:block;font-size:26px;color:var(--faint);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srch .rw span i{font-style:normal;color:var(--tag);font-weight:600}
+.srch .rw small{display:inline-flex;align-items:center;gap:8px;font-size:22px;color:var(--faint);margin-top:6px}
+
+/* 정리 카드 */
+.bigcard{position:absolute;left:80px;right:80px;top:560px;border-radius:44px;background:#fff;box-shadow:0 40px 80px rgba(80,60,30,.18);padding:20px 46px}
+.bigcard .row{display:flex;align-items:flex-start;gap:26px;padding:32px 0;border-bottom:1px solid #EEE9E0;opacity:0}
+.bigcard .row:last-child{border-bottom:none}
+.bigcard .row .ck{flex:none;width:62px;height:62px;border-radius:31px;background:var(--leaf);color:#fff;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;margin-top:4px}
+.bigcard .row b{display:block;font-family:'Noto Serif KR',serif;font-weight:900;font-size:46px}
+.bigcard .row span{display:block;font-size:32px;color:#55514B;margin-top:6px}
+.bigcard .row code{font-family:'Noto Sans Mono',monospace;font-weight:600;color:var(--leaf)}
+.sumfoot{position:absolute;left:0;right:0;top:1440px;text-align:center;font-size:36px;color:#55514B;font-weight:500;line-height:1.5}
+
+/* 끝 */
+.hero{position:absolute;left:0;right:0;top:300px;text-align:center}
+.hero img{width:300px;height:300px;border-radius:70px;box-shadow:0 40px 80px rgba(120,80,30,.28)}
+.hero h1{font-family:'Noto Serif KR',serif;font-weight:900;font-size:120px;margin-top:50px;letter-spacing:2px}
+.hero .tagline{margin-top:24px;font-family:'Noto Serif KR',serif;font-weight:700;font-size:50px;color:#4A4640}
+.hero .say{font-size:40px;margin-top:80px;font-weight:700;color:var(--leaf)}
+.hero .say2{font-size:36px;margin-top:40px;font-weight:500;color:#55514B}
+.bigsearch{display:flex;align-items:center;gap:22px;margin:24px auto 0;width:760px;height:120px;border-radius:36px;background:#fff;box-shadow:0 20px 50px rgba(80,60,30,.16);padding:0 40px;font-size:52px;font-weight:700;text-align:left}
+.bigsearch svg{width:56px;height:56px;stroke:var(--faint);stroke-width:4;fill:none;flex:none}
+.hero .foot{margin-top:46px;font-size:36px;color:var(--faint);font-weight:500;letter-spacing:2px}
+
+/* 메모 습관 편 — 셈 · 메시지 */
+.big2{position:absolute;left:0;right:0;text-align:center}
+.big2 .num{font-family:'Noto Serif KR',serif;font-weight:900;font-size:200px;letter-spacing:-4px;color:var(--leaf);font-variant-numeric:tabular-nums}
+.big2 .unit{font-size:40px;color:#55514B;font-weight:600;margin-top:6px}
+.eq{position:absolute;left:60px;right:60px;text-align:center;font-size:44px;font-weight:700;color:#3F3B36;line-height:1.5}
+.eq b{color:var(--leaf)}
+.msg{position:absolute;left:0;right:0;top:640px;text-align:center}
+.msg div{font-family:'Noto Serif KR',serif;font-weight:900;font-size:88px;line-height:1.35;letter-spacing:-1px;opacity:0}
+.msg .m2{color:var(--leaf)}
+.msg .m3{font-family:'Noto Sans KR',sans-serif;font-weight:600;font-size:44px;color:#55514B;margin-top:56px}
+.fine{position:absolute;left:60px;right:60px;bottom:150px;text-align:center;font-size:26px;color:var(--faint);line-height:1.5}
+
+
+/* 새해 계획 편 — 노트 목록(고정된 노트) · 읽기 화면 체크상자 */
+.lhd{font-size:26px;color:var(--faint);margin:24px 14px 10px}
+.lgrp{background:var(--paper);border-radius:28px;padding:0 28px}
+.lrow{display:flex;justify-content:space-between;align-items:center;height:96px;border-bottom:1px solid var(--rule)}
+.lrow:last-child{border-bottom:none}
+.lrow b{font-family:'Noto Serif KR',serif;font-weight:700;font-size:34px}
+.lrow small{font-size:26px;color:var(--faint)}
+.pin{display:inline-block;width:14px;height:14px;border-radius:7px;background:var(--faint);margin-left:10px;vertical-align:middle}
+.swipe{position:absolute;right:0;top:0;height:96px;display:flex}
+.swipe span{width:120px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:26px;font-weight:700}
+.chk{list-style:none;margin:10px 0 0 0 !important;padding:0}
+.chk li{display:flex;align-items:center;gap:18px;margin:12px 0}
+.bx{flex:none;width:40px;height:40px;border-radius:9px;border:3px solid var(--marker);display:flex;align-items:center;justify-content:center;color:#fff;font-size:26px;font-weight:900}
+.bx.on{background:var(--leaf);border-color:var(--leaf)}
+.big2 .num.frac{font-size:220px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="glow"></div>
+
+  <!-- 0 · 썸네일 — 물음 + 작년 새해 계획 -->
+  <section class="scene" id="s0">
+    <div class="hook"><div class="kk">2026년 1월 1일에 쓴</div><h1>새해 계획,<br>몇 개 지켰는지<br>아세요?</h1></div>
+    <div class="phone low" style="top:880px;height:980px"><div class="screen"><div class="island"></div>
+      <div class="layer">
+        <div class="abar"><span class="circ"><svg viewBox="0 0 34 34"><path d="M21 7 L11 17 L21 27"/></svg></span><div class="mid"><b>2026 새해 계획</b></div><span class="pill"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><circle cx="13" cy="20" r="1.6"/><circle cx="20" cy="20" r="1.6"/><circle cx="27" cy="20" r="1.6"/></svg><svg viewBox="0 0 40 40"><path d="M8 32 L12 22 L26 8 L32 14 L18 28 Z"/></svg></span></div>
+        <div class="rbody" style="font-size:30px;top:220px">
+          <h1 style="font-size:48px">2026 새해 계획</h1>
+          <ul class="chk"><li><span class="bx"></span>운동 주 3회</li><li><span class="bx on">✓</span>책 12권 읽기</li><li><span class="bx"></span>적금 매달 50만원</li><li><span class="bx"></span>영어 회화 수업</li><li><span class="bx"></span>가족 여행 두 번</li><li><span class="bx on">✓</span>금연 유지</li><li><span class="bx"></span>일기 매일 한 줄</li><li><span class="bx on">✓</span>부모님 주 1회 전화</li><li><span class="bx"></span>자격증 하나</li><li><span class="bx"></span>저녁 9시 뒤 휴대폰 안 보기</li></ul>
+        </div>
+      </div>
+      <div class="homebar"></div>
+    </div></div>
+  </section>
+
+  <!-- 1 · 셈 -->
+  <section class="scene" id="s1">
+    <div class="cap" id="c1"><div class="kicker">열 줄 가운데</div><h2>지킨 건</h2></div>
+    <div class="big2" id="b1" style="top:560px"><div class="num frac" id="n1">0 / 10</div><div class="unit">끝낸 일</div></div>
+    <div class="eq" id="e1" style="top:1100px">못 지킨 것보다 아쉬운 건<br><b>3월부터 그 노트를 다시 안 열었다는 것</b></div>
+  </section>
+
+  <!-- 2 · 고정 — 노트 줄을 왼쪽으로 밀어 고정 · 목록 맨 위 고정된 노트 -->
+  <section class="scene" id="s2">
+    <div class="cap" id="c2"><div class="kicker">노트 줄을 왼쪽으로 밀어 → 고정</div><h2>올해 계획은<br>1년 내내 맨 위에</h2></div>
+    <div class="phone" id="p2"><div class="screen"><div class="island"></div>
+      <div class="layer" style="background:var(--grouped)">
+        <div style="position:absolute;top:110px;left:0;right:0;text-align:center;font-family:'Noto Serif KR',serif;font-weight:700;font-size:36px">내 노트</div>
+        <div style="position:absolute;top:180px;left:26px;right:26px">
+          <div id="pinsec" style="display:none"><div class="lhd">고정된 노트</div>
+            <div class="lgrp"><div class="lrow"><b>2027 새해 계획<span class="pin"></span></b><small>1월 1일</small></div></div></div>
+          <div class="lhd">노트</div>
+          <div class="lgrp" style="position:relative">
+            <div class="swipe" id="sw" style="top:0;right:-28px;opacity:0"><span style="background:#8A847A">이동</span><span style="background:var(--leaf);border-radius:0 28px 0 0">고정</span></div>
+            <div class="lrow" id="r27" style="position:relative"><b>2027 새해 계획</b><small>1월 1일</small></div>
+            <div class="lrow"><b>장보기</b><small>12월 28일</small></div>
+            <div class="lrow"><b>회의 메모</b><small>12월 23일</small></div>
+            <div class="lrow"><b>2026 새해 계획</b><small>2026. 1. 1.</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="tap" id="t2"></div>
+      <div class="homebar"></div>
+    </div></div>
+  </section>
+
+  <!-- 3 · 읽기 화면에서 체크 -->
+  <section class="scene" id="s3">
+    <div class="cap" id="c3"><div class="kicker">한 달에 한 번, 읽기 화면에서</div><h2>누르면 체크,<br>파일에도 [x]</h2></div>
+    <div class="phone" id="p3" style="top:640px;height:1210px"><div class="screen"><div class="island"></div>
+      <div class="layer">
+        <div class="abar"><span class="circ"><svg viewBox="0 0 34 34"><path d="M21 7 L11 17 L21 27"/></svg></span><div class="mid"><b>2027 새해 계획</b></div><span class="pill"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><circle cx="13" cy="20" r="1.6"/><circle cx="20" cy="20" r="1.6"/><circle cx="27" cy="20" r="1.6"/></svg><svg viewBox="0 0 40 40"><path d="M8 32 L12 22 L26 8 L32 14 L18 28 Z"/></svg></span></div>
+        <div class="rbody" style="font-size:32px;top:220px">
+          <h1 style="font-size:50px">2027 새해 계획</h1>
+          <ul class="chk"><li id="c0"><span class="bx"></span>운동 주 3회 — 이번엔 아침에</li><li id="c1"><span class="bx"></span>책 12권 — 한 달에 한 권</li><li id="c2"><span class="bx"></span>적금 매달 50만원</li><li id="c3"><span class="bx"></span>부모님 주 1회 전화</li><li id="c4"><span class="bx"></span>일기 매일 한 줄</li></ul>
+        </div>
+      </div>
+      <div class="homebar"></div>
+    </div></div>
+  </section>
+
+  <!-- 4 · 메시지 -->
+  <section class="scene" id="s4">
+    <div class="msg">
+      <div class="m1" id="m1">계획은 세우는 날보다</div>
+      <div class="m2" id="m2">다시 보는 날이 많아야</div>
+      <div class="m3" id="m3">맨 위에 고정해 두고, 한 달에 한 번 체크</div>
+    </div>
+  </section>
+
+  <!-- 5 · 끝 -->
+  <section class="scene" id="s5">
+    <div class="hero" id="h5">
+      <img src="icon.png" alt="">
+      <h1>느린 여백</h1>
+      <div class="tagline">1년 내내 맨 위에 두는 노트</div>
+      <div class="say">받는 링크는 설명 · 고정 댓글에 👇</div>
+      <div class="say2">또는 앱스토어 검색창에</div>
+      <div class="bigsearch"><svg viewBox="0 0 56 56"><circle cx="24" cy="24" r="14"/><path d="M35 35 L46 46"/></svg><span id="bq5"></span></div>
+      <div class="foot">아이폰 · 아이패드 · 무료</div>
+    </div>
+  </section>
+  <div id="leafline"></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (x,a=0,b=1) => Math.min(b, Math.max(a, x));
+const seg = (t,a,b) => clamp((t-a)/(b-a));
+const ease = x => x<.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2;
+const out = x => 1-Math.pow(1-x,3);
+const typed = (str,t,a,cps) => { const arr=[...str]; return arr.slice(0, Math.floor(clamp((t-a)*cps,0,arr.length))).join(''); };
+const blink = t => (Math.floor(t*2.2)%2===0) ? 1 : 0.15;
+const SC = { s0:[0,3.6], s1:[3.6,9.0], s2:[9.0,15.2], s3:[15.2,21.0], s4:[21.0,25.4], s5:[25.4,30.6] };
+const DURATION = 30.6;
+function rise(el,t,a,d=0.7,dy=60){ const p=out(seg(t,a,a+d)); el.style.opacity=p; el.style.transform=`translateY(${(1-p)*dy}px)`; }
+function tapAt(el,t,a,x,y){
+  const p=seg(t,a,a+0.55);
+  el.style.left=(x-60)+'px'; el.style.top=(y-60)+'px';
+  el.style.opacity = p>0 && p<1 ? (p<0.3 ? p/0.3 : 1-(p-0.3)/0.7) : 0;
+  el.style.transform=`scale(${0.7+0.5*p})`;
+}
+const car = t => `<span class="caret" style="opacity:${blink(t)}"></span>`;
+function renderS0(t){}
+function renderS1(t){
+  const s=SC.s1[0];
+  rise($('c1'),t,s+0.1); rise($('b1'),t,s+0.3,0.6,40);
+  const k=seg(t,s+0.6,s+1.8); $('n1').textContent=Math.round(3*ease(k))+' / 10';
+  rise($('e1'),t,s+2.4,0.5,30);
+}
+// 2 · 2027 새해 계획 줄을 왼쪽으로 밀면 이동 · 고정 → 고정을 누르면 맨 위 '고정된 노트' 구역으로
+function renderS2(t){
+  const s=SC.s2[0];
+  rise($('c2'),t,s+0.1); rise($('p2'),t,s+0.25,0.8,90);
+  const sw=ease(seg(t,s+1.3,s+1.8))*(1-seg(t,s+2.9,s+3.1));
+  $('r27').style.transform=`translateX(${-240*sw}px)`; $('sw').style.opacity=sw;
+  tapAt($('t2'),t,s+2.4,650,322);
+  const p=out(seg(t,s+3.0,s+3.5)); $('pinsec').style.display = t>s+3.0 ? 'block' : 'none'; $('pinsec').style.opacity=p;
+  $('r27').style.display = t>s+3.0 ? 'none' : 'flex';
+  $('sw').style.display = t>s+3.0 ? 'none' : 'flex';
+}
+function renderS3(t){
+  const s=SC.s3[0];
+  rise($('c3'),t,s+0.1); rise($('p3'),t,s+0.25,0.8,90);
+  [0,3].forEach((i,k)=>{ const on=t>s+1.6+k*0.7; const b=document.querySelector('#c'+i+' .bx'); b.className='bx'+(on?' on':''); b.textContent=on?'✓':''; });
+}
+function renderS4(t){
+  const s=SC.s4[0];
+  rise($('m1'),t,s+0.2,0.6,30); rise($('m2'),t,s+0.9,0.6,30); rise($('m3'),t,s+1.8,0.6,20);
+}
+function renderS5(t){
+  const s=SC.s5[0];
+  rise($('h5'),t,s+0.2,0.8,40);
+  $('bq5').innerHTML = typed('느린 여백',t,s+2.2,5)+car(t);
+}
+function sceneAlpha(t,[a,b],first,last){
+  const i = first ? 1 : out(seg(t,a+0.02,a+0.4));
+  const o = last ? 1 : 1-ease(seg(t,b-0.35,b-0.02));
+  return Math.min(i,o);
+}
+const R = {s0:renderS0,s1:renderS1,s2:renderS2,s3:renderS3,s4:renderS4,s5:renderS5};
+window.render = function(t){
+  const keys=Object.keys(SC);
+  keys.forEach((k,i)=>{
+    const el=$(k); const [a,b]=SC[k];
+    const vis = t>=a && t<b;
+    const alpha = vis ? sceneAlpha(t,SC[k],i===0,i===keys.length-1) : 0;
+    el.style.opacity=alpha; el.style.visibility = alpha>0.001?'visible':'hidden';
+    if(alpha>0.001) R[k](t);
+  });
+};
+window.DURATION = DURATION;
+render(new URLSearchParams(location.search).has('t') ? parseFloat(new URLSearchParams(location.search).get('t')) : 0);
+</script>
+</body>
+</html>
