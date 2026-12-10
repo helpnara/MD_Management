@@ -235,6 +235,24 @@ def first_line(text: str) -> str | None:
     return found[1] if found else None
 
 
+def title_source_line(text: str) -> int | None:
+    """347 — **제목 줄의 원문 줄 번호** (머리말 포함, 0 부터). 읽기 화면 블록의 `data-line` · 편집기 줄 번호와 같은 셈이다.
+    도구 줄 제목을 이 줄이 화면 위로 밀려난 뒤에만 보인다. 머리말 줄 수 + 본문 안의 제목 줄 번호 (Swift `titleSourceLine`)."""
+    raw, body = split_front_matter(text)
+    head = "" if raw is None else text[:len(text) - len(body)]
+    found = title_line(body.split("\n"))
+    return None if found is None else head.count("\n") + found[0]
+
+
+def repeated_title_line(text: str) -> int | None:
+    """347 — **도구 줄 제목이 본문에 되풀이되는 줄.** 목록 제목(`note_title`)이 본문 제목 줄의 글과 같을 때만 그 줄 번호.
+    머리말의 `title:` 이 다른 글이면 겹치지 않으므로 `None` — 그때 도구 줄 제목은 늘 보인다 (Swift `repeatedTitleLine`)."""
+    line = title_source_line(text)
+    if line is None or note_title(text, "") != first_line(text):
+        return None
+    return line
+
+
 def replacing_first_line(text: str, title: str) -> str | None:
     """이름을 바꾸면 첫 줄이 따라간다 (54 반대) — Swift `FrontMatterParser.replacingFirstLine`.
     **`first_line` 이 읽은 그 줄**을 바꾼다 (327 — 예전에는 빈 줄 아닌 첫 줄을 덮어 `<!--` 를 지울 수 있었다)."""
@@ -880,6 +898,8 @@ def build_first_line_cases() -> list[dict]:
             "text": text,
             "firstLine": first_line(text),
             "retitled": replacing_first_line(text, "새 제목"),
+            "titleSourceLine": title_source_line(text),
+            "repeatedTitleLine": repeated_title_line(text),
             "commentLines": comments,
             "commentBlocks": blocks,
             "commentLabels": [comment_label(c) for c in contents],

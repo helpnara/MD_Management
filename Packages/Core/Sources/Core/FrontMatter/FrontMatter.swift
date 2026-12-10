@@ -134,6 +134,28 @@ public enum FrontMatterParser {
         return text.isEmpty ? nil : text
     }
 
+    /// **제목 줄의 원문 줄 번호** (347 — 머리말 포함, 0 부터). 읽기 화면 블록의 `data-line`(`LineMap`) · 편집기 줄 번호와 같은 셈이다.
+    /// 도구 줄 제목은 이 줄이 화면 위로 밀려난 뒤에만 보인다. 줄은 `firstLine` · `replacingFirstLine` 이 보는 **그 줄**(`titleLine`)이고,
+    /// 머리말을 떼는 길도 `replacingFirstLine` 과 같다. 제목 줄이 없으면 `nil`. 파이썬 `title_source_line` 이 기댓값.
+    public static func titleSourceLine(of text: String) -> Int? {
+        let header = headerLength(of: text)
+        let utf16 = Array(text.utf16)
+        var head = String(decoding: utf16[0..<header], as: UTF16.self)
+        var rest = String(decoding: utf16[header...], as: UTF16.self)
+        if !head.isEmpty, rest.hasPrefix("\n") { head += "\n"; rest.removeFirst() }
+        guard let index = titleLine(in: rest.components(separatedBy: "\n"))?.index else { return nil }
+        return head.utf16.reduce(0) { $1 == 10 ? $0 + 1 : $0 } + index
+    }
+
+    /// **도구 줄 제목이 본문에 되풀이되는 줄** (347). 목록 제목(`title(of:)` — 노트 화면 위 도구 줄의 제목)이 본문 제목 줄의 글과
+    /// 같을 때만 그 줄 번호(`titleSourceLine`). 머리말의 `title:` 이 다른 글이면 겹치지 않으므로 `nil` — 도구 줄 제목은 늘 보인다.
+    /// 파이썬 `repeated_title_line` 이 기댓값.
+    public static func repeatedTitleLine(of text: String) -> Int? {
+        guard let line = titleSourceLine(of: text),
+              title(of: text, fileName: "") == firstLine(of: text) else { return nil }
+        return line
+    }
+
     /// **첫 줄의 글을 바꾼 것** (54 의 반대 방향 — 파일명을 바꾸면 첫 줄이 따라간다).
     /// 첫 줄이 `# ` 로 시작했으면 **그 마커를 그대로 두고** 글자만 바꾼다.
     /// 바꾸는 줄은 **`firstLine` 이 읽은 그 줄**이다 (327) — 주석 · 글자 없는 장식 줄은 건드리지 않는다.

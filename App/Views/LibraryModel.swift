@@ -75,6 +75,16 @@ final class LibraryModel: ObservableObject {
     func isDownloading(_ relativePath: String) -> Bool { downloading.contains(relativePath) }
     /// 읽기 모드에 넘길 완전한 HTML 문서 (ADR-0004).
     @Published private(set) var pageHTML = ""
+    /// **읽기 화면 본문에 도구 줄 제목이 되풀이되는 원문 줄** (347 · `FrontMatterParser.repeatedTitleLine`). 페이지와 함께 바뀐다.
+    @Published private(set) var readingTitleLine: Int?
+    /// **도구 줄에 노트 제목을 보이나** (347, 2026-12-10 사용자 — *#제목과 파일명이 동일하다보니 제목이 2번 반복되는 느낌*).
+    /// 본문의 제목 줄이 화면 위로 밀려났을 때만(또는 본문에 겹치는 제목이 없을 때) 참이다. 쓰기 · 읽기 화면이 스크롤마다 재서
+    /// **바뀔 때만** 알린다. 노트를 바꾸면 숨겨 두고 — 노트의 대부분은 첫 줄이 제목이라 숨김이 맞다 — 새 화면이 잰 값을 기다린다.
+    @Published private(set) var barTitleShown = false
+    func titleScrolledAway(_ away: Bool) {
+        guard barTitleShown != away else { return }
+        barTitleShown = away
+    }
     @Published private(set) var attachmentCount = 0
     /// 본문이 참조하는데 폴더에 없는 것 — 뷰어가 회색 상자로 보여 주고,
     /// 공유 전에도 알린다 (설계서 §7.6-4).
@@ -92,6 +102,8 @@ final class LibraryModel: ObservableObject {
     @Published var selectedFolder = ""
     @Published var selectedNoteID: String? {
         didSet {
+            // 347 — 새 노트의 화면이 제목 자리를 잴 때까지 도구 줄 제목을 숨겨 둔다 (열자마자 두 번 보이지 않게).
+            if selectedNoteID != oldValue, barTitleShown { barTitleShown = false }
             // 마지막으로 본 노트 (302) — 다음에 앱을 열 때 돌아갈 자리. 고른 것이 없어질 때(nil)는 안 지운다.
             if let id = selectedNoteID { UserDefaults.standard.set(id, forKey: "last.note") }
             // 346 — 사람이 본 노트만 (아이패드가 저절로 고른 첫 노트는 빼고). 단축어의 *마지막 노트 열기* 가 쓴다.
@@ -3891,6 +3903,7 @@ final class LibraryModel: ObservableObject {
         codeBlocks = rendered.codeBlocks
 
         let pointing = backlinksOwner == path ? backlinks : []
+        readingTitleLine = FrontMatterParser.repeatedTitleLine(of: text)     // 347 — 페이지와 같은 글에서
         pageHTML = MarkdownHTML.page(bodyHTML: rendered.bodyHTML + MarkdownHTML.backlinksHTML(pointing, title: String(localized: "이 노트를 가리키는 노트")),
                                      css: Palette.cssTokens(), lang: Self.language(of: text))
         attachmentCount = existing.count

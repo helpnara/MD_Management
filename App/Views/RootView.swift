@@ -1615,9 +1615,17 @@ private struct NoteDetail: View {
                                     .foregroundStyle(Palette.ink)
                                     .lineLimit(1)
                                     .truncationMode(.tail)
+                                    // **347** — 본문 맨 위에 같은 제목이 보이는 동안은 숨기고, 제목 줄이 화면 위로 밀려나면 흐려지듯 나타난다.
+                                    // 자리는 그대로 지킨다(오른쪽 단추가 움직이지 않게) — 글자만 투명하게.
+                                    .opacity(library.barTitleShown ? 1 : 0)
+                                    .animation(.easeInOut(duration: 0.2), value: library.barTitleShown)
                                 Spacer(minLength: 0)
                             }
                             .frame(maxWidth: .infinity)
+                            // 글 읽어 주기는 숨겨도 노트 이름을 읽는다 — 보이는 모습만 덜어낸다.
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(note.title)
+                            .accessibilityAddTraits(.isHeader)
                         }
                         toolbarContent(for: note)
                     }
@@ -1736,7 +1744,9 @@ private struct NoteDetail: View {
                 restore: library.spotToRestore,
                 onRestored: library.spotRestored,
                 findRequest: library.findRequest,
-                onFindHandled: library.findHandled)
+                onFindHandled: library.findHandled,
+                titleLine: library.readingTitleLine,
+                onTitleAway: library.titleScrolledAway)
         } else {
             // 쓰기 — 라이브 편집기 L1 (ADR-0005). 원문은 그대로 두고 속성만 바뀐다.
             //
@@ -1768,7 +1778,8 @@ private struct NoteDetail: View {
                     onRestored: library.spotRestored,
                     onLog: library.log,
                     findRequest: library.findRequest,
-                    onFindHandled: library.findHandled)
+                    onFindHandled: library.findHandled,
+                    onTitleAway: library.titleScrolledAway)
                 // **커서가 사진 줄에 있으면 아래에 작게 띄운다** (ADR-0005 L3 후퇴판).
                 cursorImageBar
                 // **`>>` · `[[` 를 치면 노트 목록이 여기 뜬다** (147).

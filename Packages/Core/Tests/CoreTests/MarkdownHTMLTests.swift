@@ -172,6 +172,12 @@ final class MarkdownHTMLTests: XCTestCase {
         XCTAssertTrue(css.contains("overflow-wrap: anywhere"), "긴 낱말이 접히지 않는다")
     }
 
+    /// **글줄 최대 폭은 한 값** (348) — 읽기 화면의 `max-width` 가 쓰기 화면이 여백을 재는 `maxLineEm` 과 같아야 한다.
+    /// 예전에는 읽기만 폭에서 멈춰 아이패드에서 쓰기 ↔ 읽기를 오갈 때 글줄이 넓어졌다 좁아졌다 했다.
+    func testReadingWidthUsesSharedMeasure() {
+        XCTAssertTrue(MarkdownHTML.baseCSS.contains("max-width: \(MarkdownHTML.maxLineEm)em;"), "읽기 화면의 글줄 폭이 공용 값과 다르다")
+    }
+
     /// 여는 태그 수 — 속성이 붙어도 센다. 읽기 HTML 의 블록에는 줄 범위가 붙는다 (176).
     private func countTag(_ name: String, in html: String) -> Int {
         count(of: "<\(name)>", in: html) + count(of: "<\(name) ", in: html)

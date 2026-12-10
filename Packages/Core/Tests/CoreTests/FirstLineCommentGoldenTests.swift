@@ -13,6 +13,8 @@ final class FirstLineCommentGoldenTests: XCTestCase {
             let text: String
             let firstLine: String?
             let retitled: String?
+            let titleSourceLine: Int?
+            let repeatedTitleLine: Int?
             let commentLines: [Bool]
             let commentBlocks: Int
             let commentLabels: [String]
@@ -39,6 +41,14 @@ final class FirstLineCommentGoldenTests: XCTestCase {
     func testRetitleReplacesTheLineFirstLineRead() throws {
         for item in try Self.goldenCases() {
             XCTAssertEqual(FrontMatterParser.replacingFirstLine(in: item.text, with: "새 제목"), item.retitled, "[\(item.name)]")
+        }
+    }
+
+    /// **제목 줄의 원문 줄 번호** (347) — 도구 줄 제목을 숨길지 재는 줄. 첫 줄 셈이 읽은 그 줄이고, 머리말 줄을 더한 번호다.
+    func testTitleSourceLineMatchesGolden() throws {
+        for item in try Self.goldenCases() {
+            XCTAssertEqual(FrontMatterParser.titleSourceLine(of: item.text), item.titleSourceLine, "[\(item.name)]")
+            XCTAssertEqual(FrontMatterParser.repeatedTitleLine(of: item.text), item.repeatedTitleLine, "되풀이 — [\(item.name)]")
         }
     }
 
