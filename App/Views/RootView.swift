@@ -1746,7 +1746,8 @@ private struct NoteDetail: View {
                 findRequest: library.findRequest,
                 onFindHandled: library.findHandled,
                 titleLine: library.readingTitleLine,
-                onTitleAway: library.titleScrolledAway)
+                onTitleAway: { library.titleScrolledAway($0, fromReading: true) },
+                onLog: library.log)
         } else {
             // 쓰기 — 라이브 편집기 L1 (ADR-0005). 원문은 그대로 두고 속성만 바뀐다.
             //
@@ -1779,7 +1780,7 @@ private struct NoteDetail: View {
                     onLog: library.log,
                     findRequest: library.findRequest,
                     onFindHandled: library.findHandled,
-                    onTitleAway: library.titleScrolledAway)
+                    onTitleAway: { library.titleScrolledAway($0, fromReading: false) })
                 // **커서가 사진 줄에 있으면 아래에 작게 띄운다** (ADR-0005 L3 후퇴판).
                 cursorImageBar
                 // **`>>` · `[[` 를 치면 노트 목록이 여기 뜬다** (147).

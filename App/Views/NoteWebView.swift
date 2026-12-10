@@ -30,6 +30,8 @@ struct NoteWebView: UIViewRepresentable {
     /// 화면 위로 밀려나면 `onTitleAway(true)`. `nil` 이면 늘 참 — 본문에 겹치는 제목이 없다.
     var titleLine: Int? = nil
     var onTitleAway: @MainActor (Bool) -> Void = { _ in }
+    /// 최근 일에 한 줄 (347 — 도구 줄 제목이 바뀐 자리를 숫자로 남긴다).
+    var onLog: @MainActor (String) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onOpen: onOpen)
@@ -61,6 +63,10 @@ struct NoteWebView: UIViewRepresentable {
         coordinator.offsetObservation = webView.scrollView.observe(\.contentOffset, options: []) { [weak coordinator] scrollView, _ in
             MainActor.assumeIsolated { coordinator?.reportTitleAway(scrollView) }
         }
+        // 크기가 바뀌어도(칸 열고 닫기 · 돌리기) 다시 잰다.
+        coordinator.boundsObservation = webView.scrollView.observe(\.bounds, options: []) { [weak coordinator] scrollView, _ in
+            MainActor.assumeIsolated { coordinator?.reportTitleAway(scrollView) }
+        }
         return webView
     }
 
@@ -70,6 +76,7 @@ struct NoteWebView: UIViewRepresentable {
         coordinator.onSpot = onSpot
         coordinator.onRestored = onRestored
         coordinator.onTitleAway = onTitleAway
+        coordinator.onLog = onLog
         coordinator.titleLine = titleLine
         coordinator.schemeHandler.assets = assets
         if let restore, coordinator.restoredID != restore.id {
@@ -152,6 +159,10 @@ struct NoteWebView: UIViewRepresentable {
         var titleLine: Int?
         var onTitleAway: @MainActor (Bool) -> Void = { _ in }
         var offsetObservation: NSKeyValueObservation?
+        var boundsObservation: NSKeyValueObservation?
+        var onLog: @MainActor (String) -> Void = { _ in }
+        /// 마지막으로 잰 숫자 — 바뀔 때 최근 일에 함께 적는다.
+        private var measured = ""
         /// 제목 블록의 아래 끝 — 페이지 맨 위에서 잰 CSS 픽셀. 아직 못 쟀으면 `nil`.
         var titleBottom: Double?
         var lastTitleAway: Bool?
@@ -190,14 +201,21 @@ struct NoteWebView: UIViewRepresentable {
                 return
             }
             guard let bottom = titleBottom else { return }      // 아직 재는 중 — 모델이 숨겨 둔 그대로
+            guard scrollView.window != nil, scrollView.bounds.height > 0 else { return }
+            // **화면에 보이는 자리로 견준다** (빌드 167 아이패드 — 편집기와 같은 까닭). 페이지의 세로 자리 × 확대 = 스크롤 뷰 안의 자리.
+            // 제목 블록의 아래 끝과 안전 영역 위 끝(도구 줄 바로 아래)을 둘 다 창 좌표로 바꿔 본다 — 스크롤 여백에 기대지 않는다.
             let zoom = max(scrollView.zoomScale, 0.01)
-            let top = Double((scrollView.contentOffset.y + scrollView.adjustedContentInset.top) / zoom)
-            report(away: top >= bottom)
+            let onScreen = scrollView.convert(CGPoint(x: 0, y: CGFloat(bottom) * zoom), to: nil).y
+            let top = scrollView.convert(CGPoint(x: 0, y: scrollView.bounds.minY), to: nil).y + scrollView.safeAreaInsets.top
+            measured = " · 제목 아래 \(Int(onScreen)) · 보이는 위 \(Int(top))"
+            report(away: onScreen <= top)
         }
 
         private func report(away: Bool) {
             guard away != lastTitleAway else { return }
             lastTitleAway = away
+            onLog("읽기 화면 — 도구 줄 제목 \(away ? "보임" : "숨김")\(measured)")
+            measured = ""
             onTitleAway(away)
         }
 

@@ -81,8 +81,10 @@ final class LibraryModel: ObservableObject {
     /// 본문의 제목 줄이 화면 위로 밀려났을 때만(또는 본문에 겹치는 제목이 없을 때) 참이다. 쓰기 · 읽기 화면이 스크롤마다 재서
     /// **바뀔 때만** 알린다. 노트를 바꾸면 숨겨 두고 — 노트의 대부분은 첫 줄이 제목이라 숨김이 맞다 — 새 화면이 잰 값을 기다린다.
     @Published private(set) var barTitleShown = false
-    func titleScrolledAway(_ away: Bool) {
-        guard barTitleShown != away else { return }
+    /// `fromReading` — 알린 화면이 읽기인가. **지금 보이는 화면의 값만** 받는다 (빌드 167 아이패드 — 쓰기 ↔ 읽기를 바꿀 때 사라지는
+    /// 화면이 마지막으로 잰 값을 늦게 보내 새 화면의 값을 덮을 수 있었다. 새 화면은 값이 같으면 다시 알리지 않으므로 그대로 굳는다).
+    func titleScrolledAway(_ away: Bool, fromReading: Bool) {
+        guard fromReading == isReading, barTitleShown != away else { return }
         barTitleShown = away
     }
     @Published private(set) var attachmentCount = 0

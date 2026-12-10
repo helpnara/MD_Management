@@ -36,7 +36,15 @@ final class MarkdownTextView: UITextView {
     override func layoutSubviews() {
         fitLineWidth()
         super.layoutSubviews()
+        // 347 — 크기가 잡히거나 바뀌면 도구 줄 제목을 다시 잰다. 처음 그리기 전(크기 0)에 잰 값은 버렸으므로 여기서 첫 값이 나온다.
+        if bounds.size != laidOutSize {
+            laidOutSize = bounds.size
+            onLayoutChanged?()
+        }
     }
+    private var laidOutSize = CGSize.zero
+    /// 크기가 바뀐 뒤 (347).
+    var onLayoutChanged: (@MainActor () -> Void)?
 
     /// 글자 크기가 바뀌면 다시 재라고 부른다 (폭이 그대로면 `layoutSubviews` 만으로는 모른다).
     func refitLineWidth() {
@@ -488,6 +496,10 @@ struct MarkdownEditor: UIViewRepresentable {
         context.coordinator.sheet = EditorStyleSheet()
         // 늘 보이는 스크롤 막대 (202) — 읽기 화면과 같은 것.
         ScrollGaugeView.attach(to: view)
+        view.onLayoutChanged = { [weak coordinator = context.coordinator, weak view] in
+            guard let view else { return }
+            coordinator?.reportTitleAway(view)
+        }
         view.onTab = { [weak coordinator = context.coordinator] deeper in
             coordinator?.shiftIndent(deeper)
         }
@@ -626,11 +638,14 @@ struct MarkdownEditor: UIViewRepresentable {
         }
 
         func reportTitleAway(_ view: UITextView) {
+            // **그려지기 전에는 재지 않는다** (빌드 167 아이패드 — 크기 0 에서 잰 값이 *밀려났다* 로 남았다). 크기가 잡히면 `onLayoutChanged` 로 다시 온다.
+            guard view.window != nil, view.bounds.height > 0 else { return }
             if !repeatedTitleKnown {
                 repeatedTitleKnown = true
                 repeatedTitleLine = FrontMatterParser.repeatedTitleLine(of: view.textStorage.string)
             }
             var away = true
+            var measured = ""
             if let line = repeatedTitleLine {
                 let whole = view.textStorage.string as NSString
                 let start = min(Self.utf16Offset(ofLine: line, in: whole), whole.length)
@@ -639,14 +654,24 @@ struct MarkdownEditor: UIViewRepresentable {
                 // 줄 끝의 커서 자리 — 긴 제목이 두 줄로 접혀도 마지막 줄의 아래 끝이다. 잴 수 없으면 숨긴 채 둔다(본문에 제목이 있다).
                 if let position = view.position(from: view.beginningOfDocument, offset: end) {
                     let rect = view.caretRect(for: position)
-                    away = rect.maxY.isFinite && !rect.isNull
-                        && rect.maxY <= view.contentOffset.y + view.adjustedContentInset.top
+                    if rect.maxY.isFinite, !rect.isNull {
+                        // **화면에 보이는 자리로 견준다** (빌드 167 아이패드). 예전에는 스크롤 여백(`adjustedContentInset`)으로 위 끝을 셌는데,
+                        // 도구 줄 밑으로 글이 들어가는지가 기기 · 칸 배치마다 달라 아이패드에서 늘 *밀려났다* 가 나왔다.
+                        // 지금은 제목 줄의 아래 끝과 **안전 영역 위 끝**(도구 줄 바로 아래)을 둘 다 창 좌표로 바꿔 본다.
+                        let bottom = view.convert(CGPoint(x: 0, y: rect.maxY), to: nil).y
+                        let top = view.convert(CGPoint(x: 0, y: view.bounds.minY), to: nil).y + view.safeAreaInsets.top
+                        away = bottom <= top
+                        measured = " · 제목 아래 \(Int(bottom)) · 보이는 위 \(Int(top))"
+                    } else {
+                        away = false
+                    }
                 } else {
                     away = false
                 }
             }
             guard away != lastTitleAway else { return }
             lastTitleAway = away
+            note("도구 줄 제목 \(away ? "보임" : "숨김")\(measured)")       // 다시 어긋나면 최근 일의 숫자로 가른다
             onTitleAway(away)
         }
 
