@@ -12,7 +12,7 @@ updated: 2026-10-22
 
 ---
 
-## 0. 지금 상태 (2026-12-04 — **1.1.33 (빌드 166 · 형광펜 · 본문 초성 · 머리글 · 단축어) 승인 · 배포 2026-12-05 · `main` = 1.1.33** · **1.1.32 (빌드 163 · 마지막 노트 한 번에) 승인 · 배포 2026-12-03 · `main` = 1.1.32** · **1.1.29 (빌드 160 · 노트 지도) 승인 · 배포 · `main` = 1.1.29** · **1.1.30 (빌드 161) 승인 · 배포 · `main` = 1.1.30** · **1.1.31 (빌드 162) 승인 · 배포 · `main` = 1.1.31** · **1.1.28 (빌드 156 · 제목 앞 주석) 승인 · 배포 · `main` = 1.1.28** · **1.1.27 (빌드 155 · iOS 27 SDK) 승인 · 배포** · **1.1.26 (빌드 152 · 디자인 묶음) 승인 · 배포 · 스토어 그림 모두 새로 · `main` = 1.1.26** · **1.1.25 (빌드 151) 승인 · 배포 · 설명 두 문장** · 1.1.24 (빌드 150) 배포 · 1.1.23 (빌드 147) 배포 · 1.1.22 (빌드 145) 배포 (1.1.21 거둠) · 1.1.19 (빌드 134) 배포 · 1.1.18 (빌드 133) 배포 · 1.1.21 · 1.1.17 · 1.1.13 건너뜀 · 한국어 + 영어(Slow Margin) · `main` = 1.1.23)
+## 0. 지금 상태 (2026-12-10 — **1.1.34 (빌드 168 · 347 제목 한 번만 · 348 아이패드 글줄 폭) 제출 준비** (사용자 — *심사 제출 준비하자*) · **1.1.33 (빌드 166 · 형광펜 · 본문 초성 · 머리글 · 단축어) 승인 · 배포 2026-12-05 · `main` = 1.1.33** · **1.1.32 (빌드 163 · 마지막 노트 한 번에) 승인 · 배포 2026-12-03 · `main` = 1.1.32** · **1.1.29 (빌드 160 · 노트 지도) 승인 · 배포 · `main` = 1.1.29** · **1.1.30 (빌드 161) 승인 · 배포 · `main` = 1.1.30** · **1.1.31 (빌드 162) 승인 · 배포 · `main` = 1.1.31** · **1.1.28 (빌드 156 · 제목 앞 주석) 승인 · 배포 · `main` = 1.1.28** · **1.1.27 (빌드 155 · iOS 27 SDK) 승인 · 배포** · **1.1.26 (빌드 152 · 디자인 묶음) 승인 · 배포 · 스토어 그림 모두 새로 · `main` = 1.1.26** · **1.1.25 (빌드 151) 승인 · 배포 · 설명 두 문장** · 1.1.24 (빌드 150) 배포 · 1.1.23 (빌드 147) 배포 · 1.1.22 (빌드 145) 배포 (1.1.21 거둠) · 1.1.19 (빌드 134) 배포 · 1.1.18 (빌드 133) 배포 · 1.1.21 · 1.1.17 · 1.1.13 건너뜀 · 한국어 + 영어(Slow Margin) · `main` = 1.1.23)
 
 | | |
 |---|---|
@@ -208,6 +208,27 @@ https://helpnara.github.io/MD_Management/privacy/
 4. **영어 스크린샷.** 영어 칸에 안 올리면 **한국어 스크린샷이 그대로 보인다.** 영어 견본 노트 `docs/samples/en/` 으로 한국어 때와 같은 차례로 찍는다
    (`docs/samples/README.md` — 이 앱만 English 로 바꾸고 견본 폴더를 골라 찍기 · 아이폰 3장 · 아이패드 4장 · `Tools/store/fit.py` 로 칸 크기)
 5. 출시 방식 **자동** · 단계적 출시 끔 (§6) → **심사에 제출**
+
+### 1.1.34 제출 순서 — 빌드 168 (2026-12-10 준비 · 빌드 168 확인 끝 — 사용자 *빌드 168 체크리스트 확인 완료.* · *심사 제출 준비하자.* · 1.1.33 배포 뒤)
+
+> 347 도구 줄 제목은 본문 제목이 밀려난 뒤에만 · 348 아이패드 쓰기 화면 글줄 폭 — `docs/102-build-167.md` · `docs/103-build-168.md`.
+> 설명 · 스토어 그림 · 키워드 · 부제 · 메모(Notes)는 그대로. §1 *이 버전의 새로운 기능* · §1-영어 *What’s New* 울타리는 아래 글로 갈아 끼웠다 (2026-12-10).
+
+1. App Store Connect → 앱 → **iOS 앱 +** → 버전 `1.1.34` → **빌드** 칸에서 **168** (`1.1.34 (168)`)
+2. 한국어 칸 *이 버전의 새로운 기능* — 아래 두 줄 (`docs/store/1.1.34-새로운-기능.txt` · 글자 수는 `python3 Tools/store/count.py`)
+3. 오른쪽 위 언어 **English (U.S.)** → *What’s New* — 아래 영어 두 줄 → **저장**
+4. 출시 방식 **자동** · 단계적 출시 끔 · 평점 요약 초기화 고르지 않음 → **심사에 제출**
+5. 제출 → `main` 병합 (= 1.1.34) → 승인 · 배포 기다림
+
+```
+• 노트를 열면 본문 맨 위의 제목만 보이고, 글을 밀어 올려 제목이 화면 위로 사라지면 위 도구 줄에 노트 이름이 나타납니다. 같은 제목이 두 번 보이지 않습니다.
+• 아이패드에서 쓰기 화면의 글줄도 읽기 화면처럼 알맞은 폭에서 멈추고 가운데에 섭니다. 쓰기와 읽기를 오가도 글 폭이 그대로입니다.
+```
+
+```
+• When you open a note, only the title at the top of the note is shown. The note name appears in the top bar once the title scrolls out of view, so the same title no longer shows twice.
+• On iPad, lines in the editor now stop at a comfortable width and stay centered, just like in reading view, so the width stays the same when you switch between writing and reading.
+```
 
 ### 1.1.33 제출 순서 — 빌드 166 (2026-12-04 준비 · 빌드 166 확인 끝 — 사용자 *빌드166 체크리스트 확인 완료* · 1.1.32 배포 뒤 · **제출함 2026-12-04** (사용자 — *1.1.33 심사 제출 완료*) · `main` 병합 = 1.1.33 · **승인 · 배포 2026-12-05** (사용자 — *1.1.33 승인 완료*))
 
@@ -897,15 +918,11 @@ https://helpnara.github.io/MD_Management/en/privacy/
 
 ### What’s New in This Version
 
-> **1.1.33** — 아래 한국어 *이 버전의 새로운 기능* 과 같은 것을 말한다. 지난 판의 글은 `docs/store/<판>-새로운-기능.txt` 끝.
+> **1.1.34** — 아래 한국어 *이 버전의 새로운 기능* 과 같은 것을 말한다. 지난 판의 글은 `docs/store/<판>-새로운-기능.txt` 끝.
 
 ```
-• Highlight: select text and tap Highlight on the formatting bar to shade it. The file stores it as ==text==.
-• Search text by Korean consonants: type only consonants such as ㅎㅇㄹ to search note text as well as titles, with the matching line shown.
-• Jump to Heading: More → Review → Jump to Heading lists a long note's headings and takes you straight there.
-• Shortcuts: run New Note and Open Last Note from the Shortcuts app or Siri.
-• Note Map shows fewer filler words.
-• Removed the stray dots above the iPad folder column, and refreshed the app icon.
+• When you open a note, only the title at the top of the note is shown. The note name appears in the top bar once the title scrolls out of view, so the same title no longer shows twice.
+• On iPad, lines in the editor now stop at a comfortable width and stay centered, just like in reading view, so the width stays the same when you switch between writing and reading.
 ```
 
 ---
@@ -1161,16 +1178,12 @@ python3 Tools/store/count.py
 
 ### 이 버전의 새로운 기능
 
-> **1.1.33** (2026-12-04 — 343 형광펜 · 344 본문 초성 찾기 · 345 머리글로 건너뛰기 · 346 단축어 · 338~342). 글은 `docs/store/1.1.33-새로운-기능.txt` · 영어 `docs/store/1.1.33-whats-new-en.txt` (지난 판은 `docs/store/<판>-새로운-기능.txt`).
+> **1.1.34** (2026-12-10 — 347 제목 한 번만 · 348 아이패드 글줄 폭). 글은 `docs/store/1.1.34-새로운-기능.txt` · 영어 `docs/store/1.1.34-whats-new-en.txt` (지난 판은 `docs/store/<판>-새로운-기능.txt`).
 > 판이 바뀌면 이 울타리 안만 갈아 끼운다 — `Tools/store/count.py` 가 센다. 영어 칸은 §1-영어 의 *What’s New*.
 > 앱이 **실제로 하는 일**만 적었다 (CLAUDE.md §6).
 
 ```
-• 형광펜: 글을 고르고 도구 띠의 형광펜 단추를 누르면 바탕이 칠해집니다. 파일에는 ==글== 로 적힙니다.
-• 자음으로 본문 찾기: 찾기 칸에 ㅎㅇㄹ 처럼 자음만 치면 제목뿐 아니라 본문에서도 찾고, 맞은 줄을 보여 줍니다.
-• 머리글로 건너뛰기: 더 보기 → 살펴보기 → 머리글로 건너뛰기에서 긴 노트의 머리글을 골라 그 자리로 바로 갑니다.
-• 단축어: 단축어 앱 · Siri 에서 새 노트, 마지막 노트 열기를 부를 수 있습니다.
-• 노트 지도가 도움이 안 되는 말(위한 · 어떻게 · 필요사항 같은)을 덜 세웁니다.
-• 아이패드 폴더 칸 위에 보이던 점 셋을 없앴고, 앱 아이콘을 새로 다듬었습니다.
+• 노트를 열면 본문 맨 위의 제목만 보이고, 글을 밀어 올려 제목이 화면 위로 사라지면 위 도구 줄에 노트 이름이 나타납니다. 같은 제목이 두 번 보이지 않습니다.
+• 아이패드에서 쓰기 화면의 글줄도 읽기 화면처럼 알맞은 폭에서 멈추고 가운데에 섭니다. 쓰기와 읽기를 오가도 글 폭이 그대로입니다.
 ```
 

@@ -3853,10 +3853,13 @@
         false,
         false
       ],
+      "fileName": "2편 — 게시용.md",
       "firstLine": "2편 — 게시용",
       "name": "사용자 노트의 꼴 — 머리말 · 여러 줄 주석 · 제목",
+      "repeatedTitleLine": 13,
       "retitled": "---\ntitle: 둘째 편\nstatus: 초안\n---\n\n<!-- 방향\n\n1편 = 첫 이야기\n2편 = 둘째 이야기\n\n- 고칠 것 하나\n-->\n\n# 새 제목\n\n본문 첫 줄",
-      "text": "---\ntitle: 둘째 편\nstatus: 초안\n---\n\n<!-- 방향\n\n1편 = 첫 이야기\n2편 = 둘째 이야기\n\n- 고칠 것 하나\n-->\n\n# 2편 — 게시용\n\n본문 첫 줄"
+      "text": "---\ntitle: 둘째 편\nstatus: 초안\n---\n\n<!-- 방향\n\n1편 = 첫 이야기\n2편 = 둘째 이야기\n\n- 고칠 것 하나\n-->\n\n# 2편 — 게시용\n\n본문 첫 줄",
+      "titleSourceLine": 13
     },
     {
       "commentBlocks": 1,
@@ -3872,10 +3875,13 @@
         false,
         false
       ],
+      "fileName": "제목 줄.md",
       "firstLine": "제목 줄",
       "name": "머리말 없이 맨 앞 주석 — 빈 줄도 안에",
+      "repeatedTitleLine": 5,
       "retitled": "<!--\n메모 하나\n\n메모 둘\n-->\n새 제목\n본문",
-      "text": "<!--\n메모 하나\n\n메모 둘\n-->\n제목 줄\n본문"
+      "text": "<!--\n메모 하나\n\n메모 둘\n-->\n제목 줄\n본문",
+      "titleSourceLine": 5
     },
     {
       "commentBlocks": 1,
@@ -3888,10 +3894,13 @@
         false,
         false
       ],
+      "fileName": "제목.md",
       "firstLine": "제목",
       "name": "한 줄 주석",
+      "repeatedTitleLine": 2,
       "retitled": "<!-- 메모 -->\n\n# 새 제목\n본문",
-      "text": "<!-- 메모 -->\n\n# 제목\n본문"
+      "text": "<!-- 메모 -->\n\n# 제목\n본문",
+      "titleSourceLine": 2
     },
     {
       "commentBlocks": 2,
@@ -3907,10 +3916,13 @@
         false,
         false
       ],
+      "fileName": "제목.md",
       "firstLine": "제목",
       "name": "주석 둘 연달아",
+      "repeatedTitleLine": 5,
       "retitled": "<!-- 하나 -->\n<!--\n둘\n-->\n\n새 제목",
-      "text": "<!-- 하나 -->\n<!--\n둘\n-->\n\n제목"
+      "text": "<!-- 하나 -->\n<!--\n둘\n-->\n\n제목",
+      "titleSourceLine": 5
     },
     {
       "commentBlocks": 1,
@@ -3924,10 +3936,13 @@
         false,
         false
       ],
+      "fileName": "제목.md",
       "firstLine": "제목",
       "name": "제목 뒤 본문 가운데 주석",
+      "repeatedTitleLine": 0,
       "retitled": "# 새 제목\n\n<!-- 가운데 메모 -->\n\n본문",
-      "text": "# 제목\n\n<!-- 가운데 메모 -->\n\n본문"
+      "text": "# 제목\n\n<!-- 가운데 메모 -->\n\n본문",
+      "titleSourceLine": 0
     },
     {
       "commentBlocks": 1,
@@ -3943,10 +3958,13 @@
         false,
         true
       ],
+      "fileName": "제목.md",
       "firstLine": "제목",
       "name": "울타리 안의 <!-- 는 글자",
+      "repeatedTitleLine": 0,
       "retitled": "# 새 제목\n\n```\n<!-- 글자 그대로\n```\n\n<!-- 진짜 주석 -->",
-      "text": "# 제목\n\n```\n<!-- 글자 그대로\n```\n\n<!-- 진짜 주석 -->"
+      "text": "# 제목\n\n```\n<!-- 글자 그대로\n```\n\n<!-- 진짜 주석 -->",
+      "titleSourceLine": 0
     },
     {
       "commentBlocks": 1,
@@ -3958,10 +3976,13 @@
         true,
         true
       ],
+      "fileName": "노트.md",
       "firstLine": null,
       "name": "닫히지 않은 주석 — 글 끝까지",
+      "repeatedTitleLine": null,
       "retitled": null,
-      "text": "<!-- 닫지 않음\n제목처럼 보이는 줄\n본문"
+      "text": "<!-- 닫지 않음\n제목처럼 보이는 줄\n본문",
+      "titleSourceLine": null
     },
     {
       "commentBlocks": 1,
@@ -3972,10 +3993,13 @@
         true,
         false
       ],
+      "fileName": "제목.md",
       "firstLine": "제목",
       "name": "주석 뒤 같은 줄의 글도 주석 덩이",
+      "repeatedTitleLine": 1,
       "retitled": "<!-- 메모 --> 뒤 글\n새 제목",
-      "text": "<!-- 메모 --> 뒤 글\n제목"
+      "text": "<!-- 메모 --> 뒤 글\n제목",
+      "titleSourceLine": 1
     },
     {
       "commentBlocks": 1,
@@ -3989,10 +4013,13 @@
         true,
         false
       ],
+      "fileName": "할 일.md",
       "firstLine": "할 일",
       "name": "목록 항목 안의 주석",
+      "repeatedTitleLine": 0,
       "retitled": "# 새 제목\n\n- 하나\n  <!-- 메모 -->\n- 둘",
-      "text": "# 할 일\n\n- 하나\n  <!-- 메모 -->\n- 둘"
+      "text": "# 할 일\n\n- 하나\n  <!-- 메모 -->\n- 둘",
+      "titleSourceLine": 0
     },
     {
       "commentBlocks": 1,
@@ -4004,10 +4031,13 @@
         false,
         false
       ],
+      "fileName": "- -!-- 메모 ---.md",
       "firstLine": "> <!-- 메모 -->",
       "name": "인용 안의 주석은 줄 셈 밖",
+      "repeatedTitleLine": 0,
       "retitled": "새 제목\n\n제목",
-      "text": "> <!-- 메모 -->\n\n제목"
+      "text": "> <!-- 메모 -->\n\n제목",
+      "titleSourceLine": 0
     },
     {
       "commentBlocks": 0,
@@ -4018,10 +4048,13 @@
         false,
         false
       ],
+      "fileName": "제목.md",
       "firstLine": "제목",
       "name": "네 칸 들여쓴 <!-- 는 코드",
+      "repeatedTitleLine": 0,
       "retitled": "# 새 제목\n\n    <!-- 코드 -->\n본문",
-      "text": "# 제목\n\n    <!-- 코드 -->\n본문"
+      "text": "# 제목\n\n    <!-- 코드 -->\n본문",
+      "titleSourceLine": 0
     },
     {
       "commentBlocks": 1,
@@ -4034,10 +4067,13 @@
         true,
         false
       ],
+      "fileName": "제목.md",
       "firstLine": "제목",
       "name": "글 바로 밑의 <!-- 는 글을 끊는다",
+      "repeatedTitleLine": 0,
       "retitled": "새 제목\n<!-- 메모\n둘째 -->\n본문",
-      "text": "제목\n<!-- 메모\n둘째 -->\n본문"
+      "text": "제목\n<!-- 메모\n둘째 -->\n본문",
+      "titleSourceLine": 0
     },
     {
       "commentBlocks": 1,
@@ -4048,10 +4084,13 @@
         true,
         false
       ],
+      "fileName": "제목.md",
       "firstLine": "제목",
       "name": "빈 주석 <!-->",
+      "repeatedTitleLine": 1,
       "retitled": "<!-->\n새 제목",
-      "text": "<!-->\n제목"
+      "text": "<!-->\n제목",
+      "titleSourceLine": 1
     },
     {
       "commentBlocks": 1,
@@ -4065,10 +4104,13 @@
         false,
         false
       ],
+      "fileName": "제목.md",
       "firstLine": "제목",
       "name": "주석 안의 울타리",
+      "repeatedTitleLine": 3,
       "retitled": "<!--\n```\n-->\n새 제목\n```",
-      "text": "<!--\n```\n-->\n제목\n```"
+      "text": "<!--\n```\n-->\n제목\n```",
+      "titleSourceLine": 3
     },
     {
       "commentBlocks": 1,
@@ -4079,10 +4121,13 @@
         true,
         false
       ],
+      "fileName": "진짜 제목.md",
       "firstLine": "진짜 제목",
       "name": "머리말 제목 없이 주석 뒤 글",
+      "repeatedTitleLine": 4,
       "retitled": "---\ntags: [메모]\n---\n<!-- 메모 -->\n# 새 제목",
-      "text": "---\ntags: [메모]\n---\n<!-- 메모 -->\n# 진짜 제목"
+      "text": "---\ntags: [메모]\n---\n<!-- 메모 -->\n# 진짜 제목",
+      "titleSourceLine": 4
     },
     {
       "commentBlocks": 1,
@@ -4093,10 +4138,13 @@
         true,
         false
       ],
+      "fileName": "노트.md",
       "firstLine": null,
       "name": "주석만 있는 노트",
+      "repeatedTitleLine": null,
       "retitled": null,
-      "text": "<!-- 메모 -->\n"
+      "text": "<!-- 메모 -->\n",
+      "titleSourceLine": null
     },
     {
       "commentBlocks": 0,
@@ -4106,10 +4154,13 @@
         false,
         false
       ],
+      "fileName": "옛.md",
       "firstLine": "옛",
       "name": "주석 없는 노트 — 예전 그대로",
+      "repeatedTitleLine": 1,
       "retitled": "\n## 새 제목\n본문",
-      "text": "\n## 옛\n본문"
+      "text": "\n## 옛\n본문",
+      "titleSourceLine": 1
     },
     {
       "commentBlocks": 0,
@@ -4119,10 +4170,120 @@
         false,
         false
       ],
+      "fileName": "제목.md",
       "firstLine": "제목",
       "name": "글자 없는 장식 줄 뒤 제목 — 이름 바꾸기도 같은 줄",
+      "repeatedTitleLine": 1,
       "retitled": "***\n새 제목\n본문",
-      "text": "***\n제목\n본문"
+      "text": "***\n제목\n본문",
+      "titleSourceLine": 1
+    },
+    {
+      "commentBlocks": 0,
+      "commentLabels": [],
+      "commentLines": [
+        false,
+        false,
+        false
+      ],
+      "fileName": "회의록.md",
+      "firstLine": "회의록",
+      "name": "347 머리말 title 이 본문 제목과 같다 — 겹친다",
+      "repeatedTitleLine": 4,
+      "retitled": "---\ntitle: 회의록\n---\n\n# 새 제목\n본문",
+      "text": "---\ntitle: 회의록\n---\n\n# 회의록\n본문",
+      "titleSourceLine": 4
+    },
+    {
+      "commentBlocks": 0,
+      "commentLabels": [],
+      "commentLines": [
+        false,
+        false,
+        false
+      ],
+      "fileName": "할 일.md",
+      "firstLine": "할 일",
+      "name": "347 머리말에 title 없이 태그만 — 본문 제목이 도구 줄 제목",
+      "repeatedTitleLine": 3,
+      "retitled": "---\ntags: [일]\n---\n## 새 제목\n\n- 하나",
+      "text": "---\ntags: [일]\n---\n## 할 일\n\n- 하나",
+      "titleSourceLine": 3
+    },
+    {
+      "commentBlocks": 1,
+      "commentLabels": [
+        "주석 · 3줄"
+      ],
+      "commentLines": [
+        false,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "fileName": "2편 — 게시용.md",
+      "firstLine": "2편 — 게시용",
+      "name": "347 빌드 167 — 머리말 title 이 달라도 파일 이름이 본문 제목이면 겹친다 (주석 위)",
+      "repeatedTitleLine": 10,
+      "retitled": "---\ntitle: 둘째 편\nstatus: 초안\n---\n\n<!-- 방향\n\n1편 = 첫 이야기\n-->\n\n# 새 제목\n\n본문 첫 줄",
+      "text": "---\ntitle: 둘째 편\nstatus: 초안\n---\n\n<!-- 방향\n\n1편 = 첫 이야기\n-->\n\n# 2편 — 게시용\n\n본문 첫 줄",
+      "titleSourceLine": 10
+    },
+    {
+      "commentBlocks": 1,
+      "commentLabels": [
+        "주석"
+      ],
+      "commentLines": [
+        true,
+        false,
+        false
+      ],
+      "fileName": "둘째 편.md",
+      "firstLine": "2편 — 게시용",
+      "name": "347 파일 이름이 머리말 title 쪽이면 본문 제목과 안 겹친다",
+      "repeatedTitleLine": null,
+      "retitled": "---\ntitle: 둘째 편\n---\n<!-- 메모 -->\n# 새 제목\n본문",
+      "text": "---\ntitle: 둘째 편\n---\n<!-- 메모 -->\n# 2편 — 게시용\n본문",
+      "titleSourceLine": 4
+    },
+    {
+      "commentBlocks": 0,
+      "commentLabels": [],
+      "commentLines": [
+        false,
+        false
+      ],
+      "fileName": "회의- 3월-4월.md",
+      "firstLine": "회의: 3월/4월",
+      "name": "347 파일 이름에 못 쓰는 글자는 바꾼 채 견준다",
+      "repeatedTitleLine": 0,
+      "retitled": "# 새 제목\n본문",
+      "text": "# 회의: 3월/4월\n본문",
+      "titleSourceLine": 0
+    },
+    {
+      "commentBlocks": 1,
+      "commentLabels": [
+        "주석"
+      ],
+      "commentLines": [
+        true,
+        false,
+        false
+      ],
+      "fileName": "폴더/제목 2.md",
+      "firstLine": "제목",
+      "name": "347 이름이 겹쳐 뒤에 번호가 붙은 파일은 다르다",
+      "repeatedTitleLine": null,
+      "retitled": "<!-- 메모 -->\n# 새 제목\n본문",
+      "text": "<!-- 메모 -->\n# 제목\n본문",
+      "titleSourceLine": 1
     }
   ],
   "folderTreeCases": [

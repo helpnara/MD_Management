@@ -24,6 +24,51 @@ final class MarkdownTextView: UITextView {
         input?.selectionDidChange(self)
     }
 
+    // MARK: 글줄 폭 (348)
+
+    /// 마지막으로 여백을 잰 폭 · 글자 크기. 둘 다 같으면 다시 재지 않는다.
+    private var fittedWidth: CGFloat = 0
+    private var fittedCategory: UIContentSizeCategory?
+
+    /// **읽기 화면과 같은 글줄 폭** (348). 칸이 넓으면 글줄을 `MarkdownHTML.maxLineEm` × 본문 글자 크기에서 멈추고
+    /// 가운데에 둔다 — 읽기 화면의 `body { max-width: …em; margin: 0 auto }` 와 같은 자리다. 좁으면(아이폰) 예전 그대로 `gutter`.
+    /// 칸 열고 닫기 · 돌리기 · 창 크기로 폭이 바뀌면 여기서 다시 잰다. 코드 상자는 글 상자 폭을 따라가므로 같이 좁아진다.
+    override func layoutSubviews() {
+        fitLineWidth()
+        super.layoutSubviews()
+        // 347 — 크기가 잡히거나 바뀌면 도구 줄 제목을 다시 잰다. 처음 그리기 전(크기 0)에 잰 값은 버렸으므로 여기서 첫 값이 나온다.
+        if bounds.size != laidOutSize {
+            laidOutSize = bounds.size
+            onLayoutChanged?()
+        }
+    }
+    private var laidOutSize = CGSize.zero
+    /// 크기가 바뀐 뒤 (347).
+    var onLayoutChanged: (@MainActor () -> Void)?
+
+    /// 글자 크기가 바뀌면 다시 재라고 부른다 (폭이 그대로면 `layoutSubviews` 만으로는 모른다).
+    func refitLineWidth() {
+        fittedWidth = 0
+        setNeedsLayout()
+    }
+
+    private func fitLineWidth() {
+        let width = bounds.width
+        let category = traitCollection.preferredContentSizeCategory
+        guard width > 0, width != fittedWidth || category != fittedCategory else { return }
+        fittedWidth = width
+        fittedCategory = category
+        let body = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traitCollection).pointSize
+        let column = CGFloat(MarkdownHTML.maxLineEm) * body
+        // 글자는 여백 + 줄 조각 안쪽 여백(`lineFragmentPadding`)에서 시작한다 — 그만큼 빼야 읽기 화면과 같은 자리에 선다.
+        let side = max(Metrics.gutter, ((width - column) / 2 - textContainer.lineFragmentPadding).rounded(.down))
+        guard side != textContainerInset.left || side != textContainerInset.right else { return }
+        var inset = textContainerInset
+        inset.left = side
+        inset.right = side
+        textContainerInset = inset
+    }
+
     /// `true` 면 들여쓰기, `false` 면 내어쓰기.
     var onTab: (@MainActor (Bool) -> Void)?
     /// **붙여넣을 것을 한 번 손볼 기회** (144 · 157 · 158 · 159).
@@ -404,6 +449,9 @@ struct MarkdownEditor: UIViewRepresentable {
     /// **노트 안에서 찾기** (304 · 314). 받으면 iOS 찾기 막대를 열거나 다음 · 이전으로 가고 `onFindHandled` 로 알린다.
     var findRequest: LibraryModel.FindRequest? = nil
     var onFindHandled: @MainActor () -> Void = {}
+    /// **본문의 제목 줄이 화면 위로 밀려났나** (347). 바뀔 때만 알린다 — 참이면 도구 줄에 노트 제목을 보인다.
+    /// 본문에 도구 줄 제목이 되풀이되지 않는 노트(`FrontMatterParser.repeatedTitleLine` 이 `nil`)는 늘 참이다.
+    var onTitleAway: @MainActor (Bool) -> Void = { _ in }
     func makeCoordinator() -> Coordinator {
         Coordinator(onEdit: onEdit, onTitleLine: onTitleLineChanged,
                     onFocus: onFocusChanged, onImageLine: onImageLineChanged,
@@ -448,6 +496,10 @@ struct MarkdownEditor: UIViewRepresentable {
         context.coordinator.sheet = EditorStyleSheet()
         // 늘 보이는 스크롤 막대 (202) — 읽기 화면과 같은 것.
         ScrollGaugeView.attach(to: view)
+        view.onLayoutChanged = { [weak coordinator = context.coordinator, weak view] in
+            guard let view else { return }
+            coordinator?.reportTitleAway(view)
+        }
         view.onTab = { [weak coordinator = context.coordinator] deeper in
             coordinator?.shiftIndent(deeper)
         }
@@ -475,6 +527,8 @@ struct MarkdownEditor: UIViewRepresentable {
         if let format, coordinator.apply(format) { onFormatted() }
         coordinator.onRestored = onRestored
         coordinator.onLog = onLog
+        coordinator.onTitleAway = onTitleAway
+        coordinator.titleFileChanged(notePath, in: view)      // 347 — 도구 줄에 찍히는 이름이 바뀌면(첫 줄을 따라 이름 바꾸기) 다시 잰다
         if let restore { coordinator.restore(restore, in: view) }
         if let spotRequest, coordinator.answeredSpot != spotRequest {
             coordinator.answeredSpot = spotRequest
@@ -535,6 +589,7 @@ struct MarkdownEditor: UIViewRepresentable {
 
         /// 손으로 밀지 않았는데 화면이 **한 화면 가까이** 움직였으면 적는다. 키보드가 올라와 있을 때만 — 그때가 쓰는 중이다.
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            if let textView = scrollView as? UITextView { reportTitleAway(textView) }     // 347
             let y = scrollView.contentOffset.y
             defer { lastOffsetY = y }
             guard let last = lastOffsetY, let textView = scrollView as? UITextView, textView.isFirstResponder,
@@ -559,7 +614,78 @@ struct MarkdownEditor: UIViewRepresentable {
         /// **저장 쪽에 알리는 문은 하나** — 편집기의 모든 고침이 여기로 간다 (CLAUDE §1).
         func reportEdit(_ text: String) {
             reportedText = text
+            repeatedTitleKnown = false      // 347 — 제목 줄이 바뀌었을 수 있다. 다음에 잴 때 다시 센다
             onEdit(text)
+        }
+
+        // MARK: 도구 줄 제목 (347)
+
+        /// 2026-12-10 사용자 — *#제목과 파일명이 동일하다보니 제목이 2번 반복되는 느낌.* 도구 줄의 노트 제목은 본문의 제목 줄이
+        /// 화면 위로 밀려난 뒤에만 보인다. 재는 줄은 Core 가 정한다(`repeatedTitleLine` — 읽기 화면도 같은 줄의 블록을 잰다).
+        var onTitleAway: @MainActor (Bool) -> Void = { _ in }
+        private var lastTitleAway: Bool?
+        /// 되풀이되는 제목 줄 — 글이 바뀌면 다시 센다. 스크롤마다 글 전체를 훑지 않으려고 붙들어 둔다.
+        private var repeatedTitleKnown = false
+        private var repeatedTitleLine: Int?
+        /// 도구 줄에 찍히는 이름의 출처 — 이 노트의 파일 경로. *겹치나* 는 본문 첫 줄과 **이 이름**을 견준다 (빌드 167 — 머리말 `title:` 로 견줘 틀렸다).
+        private var titlePath: String?
+
+        func titleFileChanged(_ path: String?, in view: UITextView) {
+            guard path != titlePath else { return }
+            titlePath = path
+            repeatedTitleKnown = false
+            DispatchQueue.main.async { [weak self, weak view] in
+                guard let view else { return }
+                self?.reportTitleAway(view)
+            }
+        }
+
+        /// 노트를 갈아 끼우면 처음부터 다시 잰다 — 같은 값이어도 한 번은 알린다(모델은 노트를 바꿀 때 제목을 숨겨 둔다).
+        private func resetTitleAway(_ view: UITextView) {
+            repeatedTitleKnown = false
+            lastTitleAway = nil
+            DispatchQueue.main.async { [weak self, weak view] in
+                guard let view else { return }
+                self?.reportTitleAway(view)
+            }
+        }
+
+        func reportTitleAway(_ view: UITextView) {
+            // **그려지기 전에는 재지 않는다** (빌드 167 아이패드 — 크기 0 에서 잰 값이 *밀려났다* 로 남았다). 크기가 잡히면 `onLayoutChanged` 로 다시 온다.
+            guard view.window != nil, view.bounds.height > 0 else { return }
+            if !repeatedTitleKnown {
+                repeatedTitleKnown = true
+                repeatedTitleLine = titlePath.flatMap { FrontMatterParser.repeatedTitleLine(of: view.textStorage.string, fileName: $0) }
+            }
+            var away = true
+            var measured = ""
+            if let line = repeatedTitleLine {
+                let whole = view.textStorage.string as NSString
+                let start = min(Self.utf16Offset(ofLine: line, in: whole), whole.length)
+                var end = NSMaxRange(whole.lineRange(for: NSRange(location: start, length: 0)))
+                while end > start, whole.character(at: end - 1) == 10 || whole.character(at: end - 1) == 13 { end -= 1 }
+                // 줄 끝의 커서 자리 — 긴 제목이 두 줄로 접혀도 마지막 줄의 아래 끝이다. 잴 수 없으면 숨긴 채 둔다(본문에 제목이 있다).
+                if let position = view.position(from: view.beginningOfDocument, offset: end) {
+                    let rect = view.caretRect(for: position)
+                    if rect.maxY.isFinite, !rect.isNull {
+                        // **화면에 보이는 자리로 견준다** (빌드 167 아이패드). 예전에는 스크롤 여백(`adjustedContentInset`)으로 위 끝을 셌는데,
+                        // 도구 줄 밑으로 글이 들어가는지가 기기 · 칸 배치마다 달라 아이패드에서 늘 *밀려났다* 가 나왔다.
+                        // 지금은 제목 줄의 아래 끝과 **안전 영역 위 끝**(도구 줄 바로 아래)을 둘 다 창 좌표로 바꿔 본다.
+                        let bottom = view.convert(CGPoint(x: 0, y: rect.maxY), to: nil).y
+                        let top = view.convert(CGPoint(x: 0, y: view.bounds.minY), to: nil).y + view.safeAreaInsets.top
+                        away = bottom <= top
+                        measured = " · 제목 아래 \(Int(bottom)) · 보이는 위 \(Int(top))"
+                    } else {
+                        away = false
+                    }
+                } else {
+                    away = false
+                }
+            }
+            guard away != lastTitleAway else { return }
+            lastTitleAway = away
+            note("도구 줄 제목 \(away ? "보임" : "숨김")\(measured)")       // 다시 어긋나면 최근 일의 숫자로 가른다
+            onTitleAway(away)
         }
 
         /// **안전망** (304). iOS 찾기 막대의 바꾸기 · 모두 바꾸기가 `textViewDidChange` 를 거치는지 애플 문서에 없다 — 안 거치면
@@ -761,6 +887,7 @@ struct MarkdownEditor: UIViewRepresentable {
                 view.undoManager?.removeAllActions()
                 refreshFocus(view)
                 placeLaunchCaret(view)
+                resetTitleAway(view)        // 347
                 return
             }
             // 편집기와 파일이 이미 같다 (방금 저장했다).
@@ -780,6 +907,7 @@ struct MarkdownEditor: UIViewRepresentable {
             let offset = view.contentOffset
             note("열린 노트의 글을 갈아 끼움 — \((view.text as NSString).length)자 → \((text as NSString).length)자")
             view.text = text
+            repeatedTitleKnown = false      // 347 — 다른 기기의 고침이 제목 줄을 바꿨을 수 있다
             // 글을 통째로 갈아 끼웠다 — 옛 글의 자리를 가리키는 되돌리기 기록은 이제 틀린 자리다 (226).
             view.undoManager?.removeAllActions()
             let length = (text as NSString).length
@@ -840,6 +968,7 @@ struct MarkdownEditor: UIViewRepresentable {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self, weak view] in
                     guard let view else { return }
                     self?.scroll(view, to: spot)
+                    self?.reportTitleAway(view)     // 347 — 옮긴 자리에서 다시 잰다
                     self?.onRestored()
                 }
             }
@@ -1081,6 +1210,7 @@ struct MarkdownEditor: UIViewRepresentable {
             guard traits.preferredContentSizeCategory != sizeCategory else { return }
             sizeCategory = traits.preferredContentSizeCategory
             sheet = EditorStyleSheet()
+            (view as? MarkdownTextView)?.refitLineWidth()       // 348 — 글줄 폭도 글자 크기를 따른다
             guard let view, let sheet else { return }
             let storage = view.textStorage
             let text = storage.string as NSString

@@ -1,0 +1,2 @@
+• When you open a note, only the title at the top of the note is shown. The note name appears in the top bar once the title scrolls out of view, so the same title no longer shows twice.
+• On iPad, lines in the editor now stop at a comfortable width and stay centered, just like in reading view, so the width stays the same when you switch between writing and reading.

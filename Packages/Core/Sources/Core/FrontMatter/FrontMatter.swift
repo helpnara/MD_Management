@@ -134,6 +134,38 @@ public enum FrontMatterParser {
         return text.isEmpty ? nil : text
     }
 
+    /// **제목 줄의 원문 줄 번호** (347 — 머리말 포함, 0 부터). 읽기 화면 블록의 `data-line`(`LineMap`) · 편집기 줄 번호와 같은 셈이다.
+    /// 도구 줄 제목은 이 줄이 화면 위로 밀려난 뒤에만 보인다. 줄은 `firstLine` · `replacingFirstLine` 이 보는 **그 줄**(`titleLine`)이고,
+    /// 머리말을 떼는 길도 `replacingFirstLine` 과 같다. 제목 줄이 없으면 `nil`. 파이썬 `title_source_line` 이 기댓값.
+    public static func titleSourceLine(of text: String) -> Int? {
+        let header = headerLength(of: text)
+        let utf16 = Array(text.utf16)
+        var head = String(decoding: utf16[0..<header], as: UTF16.self)
+        var rest = String(decoding: utf16[header...], as: UTF16.self)
+        if !head.isEmpty, rest.hasPrefix("\n") { head += "\n"; rest.removeFirst() }
+        guard let index = titleLine(in: rest.components(separatedBy: "\n"))?.index else { return nil }
+        return head.utf16.reduce(0) { $1 == 10 ? $0 + 1 : $0 } + index
+    }
+
+    /// **도구 줄 제목이 본문에 되풀이되는 줄** (347). 도구 줄에 찍히는 것은 **파일 이름**(`Paths.baseName`)이다.
+    /// 첫 줄로 지은 파일 이름(`titleFileName`)이 그 이름과 같을 때만 그 줄 번호(`titleSourceLine`), 아니면 `nil` — 도구 줄 제목은 늘 보인다.
+    /// 빌드 167 — 머리말 `title:` 을 먼저 보는 `title(of:)` 로 견줬더니, 머리말에 다른 `title:` 이 있는 노트(주석이 제목 위에 있는
+    /// 노트들)에서 *안 겹침* 이 나와 제목이 두 번 보였다. **보여 주는 값으로 잰다** (`CLAUDE.md` §1). 파이썬 `repeated_title_line` 이 기댓값.
+    public static func repeatedTitleLine(of text: String, fileName: String) -> Int? {
+        guard let line = titleSourceLine(of: text),
+              let wanted = titleFileName(of: text),
+              wanted == Paths.baseName(fileName) else { return nil }
+        return line
+    }
+
+    /// **첫 줄로 지은 파일 이름** (확장자 없이). 이름을 첫 줄에 맞추는 기능(54)과 *겹치나*(347)가 같은 잣대를 쓴다.
+    /// 첫 줄이 없거나 이름으로 쓸 글자가 없으면 `nil`.
+    public static func titleFileName(of text: String) -> String? {
+        guard let first = firstLine(of: text) else { return nil }
+        let wanted = Paths.safeFileName(first, fallback: "")
+        return wanted.isEmpty ? nil : wanted
+    }
+
     /// **첫 줄의 글을 바꾼 것** (54 의 반대 방향 — 파일명을 바꾸면 첫 줄이 따라간다).
     /// 첫 줄이 `# ` 로 시작했으면 **그 마커를 그대로 두고** 글자만 바꾼다.
     /// 바꾸는 줄은 **`firstLine` 이 읽은 그 줄**이다 (327) — 주석 · 글자 없는 장식 줄은 건드리지 않는다.

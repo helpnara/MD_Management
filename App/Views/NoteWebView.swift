@@ -26,6 +26,12 @@ struct NoteWebView: UIViewRepresentable {
     /// **노트 안에서 찾기** (304 · 314). 페이지가 다 뜬 뒤에 iOS 찾기 막대를 연다.
     var findRequest: LibraryModel.FindRequest? = nil
     var onFindHandled: @MainActor () -> Void = {}
+    /// **도구 줄 제목이 본문에 되풀이되는 원문 줄** (347 · `FrontMatterParser.repeatedTitleLine`). 그 줄의 블록(`data-line`)이
+    /// 화면 위로 밀려나면 `onTitleAway(true)`. `nil` 이면 늘 참 — 본문에 겹치는 제목이 없다.
+    var titleLine: Int? = nil
+    var onTitleAway: @MainActor (Bool) -> Void = { _ in }
+    /// 최근 일에 한 줄 (347 — 도구 줄 제목이 바뀐 자리를 숫자로 남긴다).
+    var onLog: @MainActor (String) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onOpen: onOpen)
@@ -52,6 +58,15 @@ struct NoteWebView: UIViewRepresentable {
         ScrollGaugeView.attach(to: webView.scrollView)
         // **iOS 찾기 막대** (304) — 보이는 글에서 찾아 모두 칠하고 하나씩 오간다. 읽기 화면이라 바꾸기는 없다.
         webView.isFindInteractionEnabled = true
+        // 347 — 스크롤을 지켜보며 제목 블록이 밀려났는지 잰다. 웹 화면의 스크롤 대리자는 웹 화면 것이라 갈아 끼우지 않는다 (스크롤 막대와 같은 길).
+        let coordinator = context.coordinator
+        coordinator.offsetObservation = webView.scrollView.observe(\.contentOffset, options: []) { [weak coordinator] scrollView, _ in
+            MainActor.assumeIsolated { coordinator?.reportTitleAway(scrollView) }
+        }
+        // 크기가 바뀌어도(칸 열고 닫기 · 돌리기) 다시 잰다.
+        coordinator.boundsObservation = webView.scrollView.observe(\.bounds, options: []) { [weak coordinator] scrollView, _ in
+            MainActor.assumeIsolated { coordinator?.reportTitleAway(scrollView) }
+        }
         return webView
     }
 
@@ -60,6 +75,9 @@ struct NoteWebView: UIViewRepresentable {
         coordinator.onOpen = onOpen
         coordinator.onSpot = onSpot
         coordinator.onRestored = onRestored
+        coordinator.onTitleAway = onTitleAway
+        coordinator.onLog = onLog
+        coordinator.titleLine = titleLine
         coordinator.schemeHandler.assets = assets
         if let restore, coordinator.restoredID != restore.id {
             coordinator.restoredID = restore.id
@@ -88,6 +106,8 @@ struct NoteWebView: UIViewRepresentable {
         coordinator.loadedPageID = pageID
         coordinator.loadedHTML = html
         coordinator.isLoaded = false
+        coordinator.titleBottom = nil           // 347 — 새 페이지에서 다시 잰다
+        coordinator.lastTitleAway = nil
         // `yb://` 를 기준 주소로 삼아야 상대 주소가 우리 스킴으로 풀린다.
         webView.loadHTMLString(html, baseURL: URL(string: "\(MarkdownHTML.scheme)://note/"))
     }
@@ -132,6 +152,71 @@ struct NoteWebView: UIViewRepresentable {
 
         init(onOpen: @escaping (NoteLinkAction) -> Void) {
             self.onOpen = onOpen
+        }
+
+        // MARK: 도구 줄 제목 (347)
+
+        var titleLine: Int?
+        var onTitleAway: @MainActor (Bool) -> Void = { _ in }
+        var offsetObservation: NSKeyValueObservation?
+        var boundsObservation: NSKeyValueObservation?
+        var onLog: @MainActor (String) -> Void = { _ in }
+        /// 마지막으로 잰 숫자 — 바뀔 때 최근 일에 함께 적는다.
+        private var measured = ""
+        /// 제목 블록의 아래 끝 — 페이지 맨 위에서 잰 CSS 픽셀. 아직 못 쟀으면 `nil`.
+        var titleBottom: Double?
+        var lastTitleAway: Bool?
+
+        /// 페이지가 다 뜨면 제목 블록의 아래 끝을 한 번 잰다. 블록을 못 찾거나 스크립트가 안 돌면 제목을 **늘 보인다** —
+        /// 숨긴 채 남는 것보다 두 번 보이는 편이 낫다.
+        func measureTitle(_ webView: WKWebView) {
+            guard let line = titleLine else {
+                report(away: true)
+                return
+            }
+            let script = """
+            (function(n){var e=document.querySelector('[data-line="'+n+'"]');if(!e){return -1;}\
+            var r=e.getBoundingClientRect();return r.bottom+window.scrollY;})(\(line))
+            """
+            webView.evaluateJavaScript(script) { [weak self, weak webView] value, _ in
+                guard Thread.isMainThread else { return }
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    let bottom = (value as? NSNumber)?.doubleValue ?? -1
+                    guard bottom.isFinite, bottom >= 0 else {
+                        self.titleBottom = nil
+                        self.report(away: true)
+                        return
+                    }
+                    self.titleBottom = bottom
+                    if let scrollView = webView?.scrollView { self.reportTitleAway(scrollView) }
+                }
+            }
+        }
+
+        func reportTitleAway(_ scrollView: UIScrollView) {
+            guard isLoaded, !(loadedHTML ?? "").isEmpty else { return }
+            guard titleLine != nil else {
+                report(away: true)
+                return
+            }
+            guard let bottom = titleBottom else { return }      // 아직 재는 중 — 모델이 숨겨 둔 그대로
+            guard scrollView.window != nil, scrollView.bounds.height > 0 else { return }
+            // **화면에 보이는 자리로 견준다** (빌드 167 아이패드 — 편집기와 같은 까닭). 페이지의 세로 자리 × 확대 = 스크롤 뷰 안의 자리.
+            // 제목 블록의 아래 끝과 안전 영역 위 끝(도구 줄 바로 아래)을 둘 다 창 좌표로 바꿔 본다 — 스크롤 여백에 기대지 않는다.
+            let zoom = max(scrollView.zoomScale, 0.01)
+            let onScreen = scrollView.convert(CGPoint(x: 0, y: CGFloat(bottom) * zoom), to: nil).y
+            let top = scrollView.convert(CGPoint(x: 0, y: scrollView.bounds.minY), to: nil).y + scrollView.safeAreaInsets.top
+            measured = " · 제목 아래 \(Int(onScreen)) · 보이는 위 \(Int(top))"
+            report(away: onScreen <= top)
+        }
+
+        private func report(away: Bool) {
+            guard away != lastTitleAway else { return }
+            lastTitleAway = away
+            onLog("읽기 화면 — 도구 줄 제목 \(away ? "보임" : "숨김")\(measured)")
+            measured = ""
+            onTitleAway(away)
         }
 
         // MARK: 보던 자리 (176)
@@ -212,6 +297,7 @@ struct NoteWebView: UIViewRepresentable {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             isLoaded = true
             findIfReady(webView)
+            if !(loadedHTML ?? "").isEmpty { measureTitle(webView) }     // 347
             // 쓰기에서 넘어온 자리가 있으면 그것이 먼저다.
             if restoring != nil {
                 keptOffset = nil

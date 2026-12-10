@@ -85,6 +85,11 @@ public enum MarkdownHTML {
     /// 폴더 안 파일을 웹뷰에 건네주는 스킴. `WKURLSchemeHandler` 가 받는다.
     public static let scheme = "yb"
 
+    /// **글줄 최대 폭 — 본문 글자 크기의 몇 배인가** (316 · 348). 읽기 화면의 `max-width` 와 쓰기 화면의 좌우 여백이
+    /// **이 값 하나**를 읽는다 — 예전에는 읽기만 40em 에서 멈추고 쓰기는 칸 폭을 다 써서, 아이패드에서 오갈 때마다 글줄이
+    /// 넓어졌다 좁아졌다 했다 (2026-12-10 사용자 — *아이패드에서 그런 느낌이 특히 많이 들어*). 아이폰은 이 폭보다 좁아 둘이 같았다.
+    public static let maxLineEm = 40
+
     // MARK: - 렌더
 
     /// 본문이 참조하는 폴더 안 경로들. **렌더하기 전에** 이것으로 어느 파일이
@@ -455,7 +460,7 @@ public enum MarkdownHTML {
       background: var(--yb-paper);
       margin: 0 auto;
       /* 316 — 넓은 화면(아이패드)에서 글줄이 너무 길면 읽기 어렵다. 한 줄 40글자 남짓에서 멈추고 가운데에 둔다. */
-      max-width: 40em;
+      max-width: \(MarkdownHTML.maxLineEm)em;   /* 348 — 쓰기 화면도 같은 값(`maxLineEm`)으로 여백을 잰다 */
       padding: 1em 1.3em 4em;
       word-break: break-word;
       -webkit-font-smoothing: antialiased;

@@ -75,6 +75,18 @@ final class LibraryModel: ObservableObject {
     func isDownloading(_ relativePath: String) -> Bool { downloading.contains(relativePath) }
     /// 읽기 모드에 넘길 완전한 HTML 문서 (ADR-0004).
     @Published private(set) var pageHTML = ""
+    /// **읽기 화면 본문에 도구 줄 제목이 되풀이되는 원문 줄** (347 · `FrontMatterParser.repeatedTitleLine`). 페이지와 함께 바뀐다.
+    @Published private(set) var readingTitleLine: Int?
+    /// **도구 줄에 노트 제목을 보이나** (347, 2026-12-10 사용자 — *#제목과 파일명이 동일하다보니 제목이 2번 반복되는 느낌*).
+    /// 본문의 제목 줄이 화면 위로 밀려났을 때만(또는 본문에 겹치는 제목이 없을 때) 참이다. 쓰기 · 읽기 화면이 스크롤마다 재서
+    /// **바뀔 때만** 알린다. 노트를 바꾸면 숨겨 두고 — 노트의 대부분은 첫 줄이 제목이라 숨김이 맞다 — 새 화면이 잰 값을 기다린다.
+    @Published private(set) var barTitleShown = false
+    /// `fromReading` — 알린 화면이 읽기인가. **지금 보이는 화면의 값만** 받는다 (빌드 167 아이패드 — 쓰기 ↔ 읽기를 바꿀 때 사라지는
+    /// 화면이 마지막으로 잰 값을 늦게 보내 새 화면의 값을 덮을 수 있었다. 새 화면은 값이 같으면 다시 알리지 않으므로 그대로 굳는다).
+    func titleScrolledAway(_ away: Bool, fromReading: Bool) {
+        guard fromReading == isReading, barTitleShown != away else { return }
+        barTitleShown = away
+    }
     @Published private(set) var attachmentCount = 0
     /// 본문이 참조하는데 폴더에 없는 것 — 뷰어가 회색 상자로 보여 주고,
     /// 공유 전에도 알린다 (설계서 §7.6-4).
@@ -92,6 +104,8 @@ final class LibraryModel: ObservableObject {
     @Published var selectedFolder = ""
     @Published var selectedNoteID: String? {
         didSet {
+            // 347 — 새 노트의 화면이 제목 자리를 잴 때까지 도구 줄 제목을 숨겨 둔다 (열자마자 두 번 보이지 않게).
+            if selectedNoteID != oldValue, barTitleShown { barTitleShown = false }
             // 마지막으로 본 노트 (302) — 다음에 앱을 열 때 돌아갈 자리. 고른 것이 없어질 때(nil)는 안 지운다.
             if let id = selectedNoteID { UserDefaults.standard.set(id, forKey: "last.note") }
             // 346 — 사람이 본 노트만 (아이패드가 저절로 고른 첫 노트는 빼고). 단축어의 *마지막 노트 열기* 가 쓴다.
@@ -3314,10 +3328,10 @@ final class LibraryModel: ObservableObject {
     /// 편집기는 건드리지 않는다 — `editorSession` 이 그대로라 커서도 키보드도 그대로다.
     private func followTitle(of text: String, at path: String) async {
         // **고친 노트만** (224) — 보기만 한 노트(다른 앱이 만든 것일 수 있다)의 이름은 손대지 않는다.
-        guard syncsFileName, editedThisVisit, let store, let heading = FrontMatterParser.firstLine(of: text) else { return }
-        let wanted = Paths.safeFileName(heading, fallback: "")
+        // 잣대는 *도구 줄 제목이 겹치나*(347)와 하나 — `titleFileName`.
+        guard syncsFileName, editedThisVisit, let store, let wanted = FrontMatterParser.titleFileName(of: text) else { return }
         let fileName = path.split(separator: "/").last.map(String.init) ?? path
-        guard !wanted.isEmpty, wanted != Paths.baseName(fileName) else { return }
+        guard wanted != Paths.baseName(fileName) else { return }
         do {
             let moved = try await store.rename(path, to: wanted)
             guard moved != path else { return }
@@ -3891,6 +3905,7 @@ final class LibraryModel: ObservableObject {
         codeBlocks = rendered.codeBlocks
 
         let pointing = backlinksOwner == path ? backlinks : []
+        readingTitleLine = FrontMatterParser.repeatedTitleLine(of: text, fileName: path)     // 347 — 페이지와 같은 글 · 도구 줄에 찍힌 이름으로
         pageHTML = MarkdownHTML.page(bodyHTML: rendered.bodyHTML + MarkdownHTML.backlinksHTML(pointing, title: String(localized: "이 노트를 가리키는 노트")),
                                      css: Palette.cssTokens(), lang: Self.language(of: text))
         attachmentCount = existing.count

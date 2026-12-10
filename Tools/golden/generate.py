@@ -235,6 +235,57 @@ def first_line(text: str) -> str | None:
     return found[1] if found else None
 
 
+def title_source_line(text: str) -> int | None:
+    """347 — **제목 줄의 원문 줄 번호** (머리말 포함, 0 부터). 읽기 화면 블록의 `data-line` · 편집기 줄 번호와 같은 셈이다.
+    도구 줄 제목을 이 줄이 화면 위로 밀려난 뒤에만 보인다. 머리말 줄 수 + 본문 안의 제목 줄 번호 (Swift `titleSourceLine`)."""
+    raw, body = split_front_matter(text)
+    head = "" if raw is None else text[:len(text) - len(body)]
+    found = title_line(body.split("\n"))
+    return None if found is None else head.count("\n") + found[0]
+
+
+def safe_file_name(raw: str, fallback: str = "제목 없음") -> str:
+    """제목 → 파일 이름 (Swift `Paths.safeFileName`). 첫 줄을 따라 이름을 바꿀 때(54)와 *겹치나*(347)가 같이 쓴다."""
+    out = ""
+    for ch in nfc(raw):
+        if ch in '/\\:*?"<>|':
+            out += "-"
+        elif ch in "\n\r\x0b\x0c\x85\u2028\u2029" or ord(ch) < 0x20:
+            out += " "
+        else:
+            out += ch
+    out = out.strip(" .")
+    while "  " in out:
+        out = out.replace("  ", " ")
+    if not out or all(c in "-_ ." for c in out):
+        return fallback
+    while len(out.encode("utf-8")) > 200:
+        out = out[:-1]
+    return out
+
+
+def base_name(file_name: str) -> str:
+    """확장자를 뗀 이름 (Swift `Paths.baseName`) — 도구 줄에 찍히는 노트 이름."""
+    name = nfc(file_name.split("/")[-1])
+    dot = name.rfind(".")
+    return name[:dot] if dot > 0 else name
+
+
+def repeated_title_line(text: str, file_name: str) -> int | None:
+    """347 — **도구 줄 제목(파일 이름)이 본문에 되풀이되는 줄.** 첫 줄을 파일 이름으로 바꾼 것(`safe_file_name`)이
+    파일 이름과 같을 때만 그 줄 번호. 이름을 첫 줄에 맞추는 기능(54 · `followTitle`)과 **같은 잣대**다.
+    빌드 167 — 머리말 `title:` 을 먼저 보는 목록 제목으로 견줬더니, 머리말에 다른 `title:` 이 있는 노트(주석이 위에 있는 노트들)에서
+    *겹치지 않음* 이 나와 제목이 두 번 보였다. 도구 줄에 찍히는 것은 파일 이름이다 (Swift `repeatedTitleLine(of:fileName:)`)."""
+    line = title_source_line(text)
+    first = first_line(text)
+    if line is None or first is None:
+        return None
+    wanted = safe_file_name(first, "")
+    if not wanted or wanted != base_name(file_name):
+        return None
+    return line
+
+
 def replacing_first_line(text: str, title: str) -> str | None:
     """이름을 바꾸면 첫 줄이 따라간다 (54 반대) — Swift `FrontMatterParser.replacingFirstLine`.
     **`first_line` 이 읽은 그 줄**을 바꾼다 (327 — 예전에는 빈 줄 아닌 첫 줄을 덮어 `<!--` 를 지울 수 있었다)."""
@@ -866,6 +917,8 @@ def build_first_line_cases() -> list[dict]:
     out = []
     for case in spec["cases"]:
         text = "\n".join(case["lines"])
+        # 347 — 파일 이름은 사례가 적으면 그것, 아니면 첫 줄을 따라 지은 이름(이름 맞추기를 켠 보통 노트).
+        file_name = case.get("fileName") or (safe_file_name(first_line(text) or "", "노트") + ".md")
         _, body = split_front_matter(text)
         body_lines = body.split("\n")
         comments = [r == "comment" for r in context_roles(body_lines)]
@@ -880,6 +933,9 @@ def build_first_line_cases() -> list[dict]:
             "text": text,
             "firstLine": first_line(text),
             "retitled": replacing_first_line(text, "새 제목"),
+            "titleSourceLine": title_source_line(text),
+            "fileName": file_name,
+            "repeatedTitleLine": repeated_title_line(text, file_name),
             "commentLines": comments,
             "commentBlocks": blocks,
             "commentLabels": [comment_label(c) for c in contents],
