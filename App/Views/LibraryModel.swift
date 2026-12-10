@@ -3328,10 +3328,10 @@ final class LibraryModel: ObservableObject {
     /// 편집기는 건드리지 않는다 — `editorSession` 이 그대로라 커서도 키보드도 그대로다.
     private func followTitle(of text: String, at path: String) async {
         // **고친 노트만** (224) — 보기만 한 노트(다른 앱이 만든 것일 수 있다)의 이름은 손대지 않는다.
-        guard syncsFileName, editedThisVisit, let store, let heading = FrontMatterParser.firstLine(of: text) else { return }
-        let wanted = Paths.safeFileName(heading, fallback: "")
+        // 잣대는 *도구 줄 제목이 겹치나*(347)와 하나 — `titleFileName`.
+        guard syncsFileName, editedThisVisit, let store, let wanted = FrontMatterParser.titleFileName(of: text) else { return }
         let fileName = path.split(separator: "/").last.map(String.init) ?? path
-        guard !wanted.isEmpty, wanted != Paths.baseName(fileName) else { return }
+        guard wanted != Paths.baseName(fileName) else { return }
         do {
             let moved = try await store.rename(path, to: wanted)
             guard moved != path else { return }
@@ -3905,7 +3905,7 @@ final class LibraryModel: ObservableObject {
         codeBlocks = rendered.codeBlocks
 
         let pointing = backlinksOwner == path ? backlinks : []
-        readingTitleLine = FrontMatterParser.repeatedTitleLine(of: text)     // 347 — 페이지와 같은 글에서
+        readingTitleLine = FrontMatterParser.repeatedTitleLine(of: text, fileName: path)     // 347 — 페이지와 같은 글 · 도구 줄에 찍힌 이름으로
         pageHTML = MarkdownHTML.page(bodyHTML: rendered.bodyHTML + MarkdownHTML.backlinksHTML(pointing, title: String(localized: "이 노트를 가리키는 노트")),
                                      css: Palette.cssTokens(), lang: Self.language(of: text))
         attachmentCount = existing.count

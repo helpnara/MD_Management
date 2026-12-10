@@ -14,6 +14,7 @@ final class FirstLineCommentGoldenTests: XCTestCase {
             let firstLine: String?
             let retitled: String?
             let titleSourceLine: Int?
+            let fileName: String
             let repeatedTitleLine: Int?
             let commentLines: [Bool]
             let commentBlocks: Int
@@ -48,7 +49,7 @@ final class FirstLineCommentGoldenTests: XCTestCase {
     func testTitleSourceLineMatchesGolden() throws {
         for item in try Self.goldenCases() {
             XCTAssertEqual(FrontMatterParser.titleSourceLine(of: item.text), item.titleSourceLine, "[\(item.name)]")
-            XCTAssertEqual(FrontMatterParser.repeatedTitleLine(of: item.text), item.repeatedTitleLine, "되풀이 — [\(item.name)]")
+            XCTAssertEqual(FrontMatterParser.repeatedTitleLine(of: item.text, fileName: item.fileName), item.repeatedTitleLine, "되풀이 — [\(item.name)]")
         }
     }
 

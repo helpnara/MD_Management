@@ -528,6 +528,7 @@ struct MarkdownEditor: UIViewRepresentable {
         coordinator.onRestored = onRestored
         coordinator.onLog = onLog
         coordinator.onTitleAway = onTitleAway
+        coordinator.titleFileChanged(notePath, in: view)      // 347 — 도구 줄에 찍히는 이름이 바뀌면(첫 줄을 따라 이름 바꾸기) 다시 잰다
         if let restore { coordinator.restore(restore, in: view) }
         if let spotRequest, coordinator.answeredSpot != spotRequest {
             coordinator.answeredSpot = spotRequest
@@ -626,6 +627,18 @@ struct MarkdownEditor: UIViewRepresentable {
         /// 되풀이되는 제목 줄 — 글이 바뀌면 다시 센다. 스크롤마다 글 전체를 훑지 않으려고 붙들어 둔다.
         private var repeatedTitleKnown = false
         private var repeatedTitleLine: Int?
+        /// 도구 줄에 찍히는 이름의 출처 — 이 노트의 파일 경로. *겹치나* 는 본문 첫 줄과 **이 이름**을 견준다 (빌드 167 — 머리말 `title:` 로 견줘 틀렸다).
+        private var titlePath: String?
+
+        func titleFileChanged(_ path: String?, in view: UITextView) {
+            guard path != titlePath else { return }
+            titlePath = path
+            repeatedTitleKnown = false
+            DispatchQueue.main.async { [weak self, weak view] in
+                guard let view else { return }
+                self?.reportTitleAway(view)
+            }
+        }
 
         /// 노트를 갈아 끼우면 처음부터 다시 잰다 — 같은 값이어도 한 번은 알린다(모델은 노트를 바꿀 때 제목을 숨겨 둔다).
         private func resetTitleAway(_ view: UITextView) {
@@ -642,7 +655,7 @@ struct MarkdownEditor: UIViewRepresentable {
             guard view.window != nil, view.bounds.height > 0 else { return }
             if !repeatedTitleKnown {
                 repeatedTitleKnown = true
-                repeatedTitleLine = FrontMatterParser.repeatedTitleLine(of: view.textStorage.string)
+                repeatedTitleLine = titlePath.flatMap { FrontMatterParser.repeatedTitleLine(of: view.textStorage.string, fileName: $0) }
             }
             var away = true
             var measured = ""

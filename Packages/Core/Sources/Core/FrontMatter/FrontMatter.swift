@@ -147,13 +147,23 @@ public enum FrontMatterParser {
         return head.utf16.reduce(0) { $1 == 10 ? $0 + 1 : $0 } + index
     }
 
-    /// **도구 줄 제목이 본문에 되풀이되는 줄** (347). 목록 제목(`title(of:)` — 노트 화면 위 도구 줄의 제목)이 본문 제목 줄의 글과
-    /// 같을 때만 그 줄 번호(`titleSourceLine`). 머리말의 `title:` 이 다른 글이면 겹치지 않으므로 `nil` — 도구 줄 제목은 늘 보인다.
-    /// 파이썬 `repeated_title_line` 이 기댓값.
-    public static func repeatedTitleLine(of text: String) -> Int? {
+    /// **도구 줄 제목이 본문에 되풀이되는 줄** (347). 도구 줄에 찍히는 것은 **파일 이름**(`Paths.baseName`)이다.
+    /// 첫 줄로 지은 파일 이름(`titleFileName`)이 그 이름과 같을 때만 그 줄 번호(`titleSourceLine`), 아니면 `nil` — 도구 줄 제목은 늘 보인다.
+    /// 빌드 167 — 머리말 `title:` 을 먼저 보는 `title(of:)` 로 견줬더니, 머리말에 다른 `title:` 이 있는 노트(주석이 제목 위에 있는
+    /// 노트들)에서 *안 겹침* 이 나와 제목이 두 번 보였다. **보여 주는 값으로 잰다** (`CLAUDE.md` §1). 파이썬 `repeated_title_line` 이 기댓값.
+    public static func repeatedTitleLine(of text: String, fileName: String) -> Int? {
         guard let line = titleSourceLine(of: text),
-              title(of: text, fileName: "") == firstLine(of: text) else { return nil }
+              let wanted = titleFileName(of: text),
+              wanted == Paths.baseName(fileName) else { return nil }
         return line
+    }
+
+    /// **첫 줄로 지은 파일 이름** (확장자 없이). 이름을 첫 줄에 맞추는 기능(54)과 *겹치나*(347)가 같은 잣대를 쓴다.
+    /// 첫 줄이 없거나 이름으로 쓸 글자가 없으면 `nil`.
+    public static func titleFileName(of text: String) -> String? {
+        guard let first = firstLine(of: text) else { return nil }
+        let wanted = Paths.safeFileName(first, fallback: "")
+        return wanted.isEmpty ? nil : wanted
     }
 
     /// **첫 줄의 글을 바꾼 것** (54 의 반대 방향 — 파일명을 바꾸면 첫 줄이 따라간다).
