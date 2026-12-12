@@ -1,0 +1,4 @@
+• Formatting buttons: with the cursor inside bold text, the Bold button shows as on, and tapping it removes the bold. Italic, strikethrough, highlight and code work the same way.
+• Deleting a folder now moves hidden files to the trash too.
+• Text typed while switching notes is no longer missed when saving.
+• Writing in and opening large notes is lighter, and the search index is sturdier.
