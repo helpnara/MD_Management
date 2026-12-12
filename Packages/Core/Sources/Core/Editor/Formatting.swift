@@ -185,33 +185,61 @@ public enum Formatting {
         return on ? (scan, around, true) : (scan, nil, false)
     }
 
-    /// **355 — 커서를 감싸는 표시.** 같은 줄에서 가장 가까운 여는 표시(왼쪽)와 닫는 표시(오른쪽). 가장 가까운 뭉치가
-    /// 열 수(닫을 수) 없으면 더 멀리 가지 않는다 — `**가** 나 **다**` 의 `나` 는 굵은 글 사이일 뿐이다. 여닫기는 읽기 화면과 같은
-    /// CommonMark 규칙(`Emphasis`). 코드(`` ` ``)는 여닫기 규칙이 없고 양쪽 뭉치 길이가 같아야 한다. 파이썬 `enclosing_wrap`.
+    /// **355 — 커서를 감싸는 표시.** 그 줄의 표시 뭉치를 **첫머리부터 짝지어 나가서**, 커서(고른 글)를 품은 가장 안쪽 짝을 찾는다.
+    /// 가장 가까운 표시만 보면 `` `a` 와 `b` `` 의 `와` · `**가**와**나**` 의 `와` 처럼 **이미 앞과 짝지어 닫힌 표시**를 여는 표시로
+    /// 잘못 읽었다 (빌드 170 검토). 코드(`` ` ``)는 길이가 같은 뭉치끼리 왼쪽부터 짝짓는다(그 사이는 글자). 나머지는 읽기 화면과
+    /// 같은 CommonMark 여닫기(`Emphasis`) — 닫을 수 있는 뭉치는 가장 최근의 여는 뭉치와 짝짓고, 아니면 열 수 있을 때 쌓는다.
+    /// 파이썬 `enclosing_wrap` 이 기댓값.
     private static func enclosing(_ wrap: Wrap, _ units: [UInt16], from: Int, to: Int) -> Enclosing? {
         let mark = Array(wrap.rawValue.utf16)[0]
         let newline: UInt16 = 0x0A
-        var i = from - 1
-        while i >= 0, units[i] != newline, units[i] != mark { i -= 1 }
-        guard i >= 0, units[i] == mark else { return nil }
-        let leftEnd = i + 1
-        var leftStart = leftEnd
-        while leftStart > 0, units[leftStart - 1] == mark { leftStart -= 1 }
-        var j = to
-        while j < units.count, units[j] != newline, units[j] != mark { j += 1 }
-        guard j < units.count, units[j] == mark else { return nil }
-        let rightStart = j
-        var rightEnd = j
-        while rightEnd < units.count, units[rightEnd] == mark { rightEnd += 1 }
-        let found = Enclosing(leftStart: leftStart, leftCount: leftEnd - leftStart,
-                              rightStart: rightStart, rightCount: rightEnd - rightStart)
-        if wrap == .code { return found.leftCount == found.rightCount ? found : nil }
-        let delimiter = Character(wrap.rawValue.unicodeScalars.first!)
-        guard Emphasis.canOpen(delimiter, before: scalar(before: leftStart, in: units),
-                               after: scalar(at: leftEnd, in: units)),
-              Emphasis.canClose(delimiter, before: scalar(before: rightStart, in: units),
-                                after: scalar(at: rightEnd, in: units)) else { return nil }
-        return found
+        var lineStart = from
+        while lineStart > 0, units[lineStart - 1] != newline { lineStart -= 1 }
+        var lineEnd = to
+        while lineEnd < units.count, units[lineEnd] != newline { lineEnd += 1 }
+
+        var runs: [(start: Int, count: Int)] = []
+        var k = lineStart
+        while k < lineEnd {
+            guard units[k] == mark else { k += 1; continue }
+            let runStart = k
+            while k < lineEnd, units[k] == mark { k += 1 }
+            runs.append((runStart, k - runStart))
+        }
+
+        var pairs: [Enclosing] = []
+        if wrap == .code {
+            var used = 0
+            while used < runs.count {
+                let count = runs[used].count
+                guard let partner = ((used + 1)..<runs.count).first(where: { runs[$0].count == count }) else {
+                    used += 1
+                    continue
+                }
+                pairs.append(Enclosing(leftStart: runs[used].start, leftCount: count,
+                                       rightStart: runs[partner].start, rightCount: runs[partner].count))
+                used = partner + 1
+            }
+        } else {
+            let delimiter = Character(wrap.rawValue.unicodeScalars.first!)
+            var stack: [(start: Int, count: Int)] = []
+            for run in runs {
+                let before = scalar(before: run.start, in: units)
+                let after = scalar(at: run.start + run.count, in: units)
+                if Emphasis.canClose(delimiter, before: before, after: after), let opener = stack.popLast() {
+                    pairs.append(Enclosing(leftStart: opener.start, leftCount: opener.count,
+                                           rightStart: run.start, rightCount: run.count))
+                } else if Emphasis.canOpen(delimiter, before: before, after: after) {
+                    stack.append(run)
+                }
+            }
+        }
+
+        var best: Enclosing?
+        for pair in pairs where pair.leftStart + pair.leftCount <= from && pair.rightStart >= to {
+            if best == nil || pair.leftStart > best!.leftStart { best = pair }
+        }
+        return best
     }
 
     /// `index` 바로 앞 글자 (대리쌍은 하나로). 없으면 `nil` — `Emphasis` 는 그것을 빈칸으로 본다.

@@ -72,8 +72,10 @@ struct NoteWebView: UIViewRepresentable {
                 let width = scrollView.bounds.width
                 if width > 0, width != coordinator.measuredWidth, let webView {
                     coordinator.measuredWidth = width
-                    if coordinator.titleBottom != nil { coordinator.measureTitle(webView) }
-                    return
+                    if coordinator.titleBottom != nil {
+                        coordinator.measureTitle(webView)
+                        return
+                    }
                 }
                 coordinator.reportTitleAway(scrollView)
             }

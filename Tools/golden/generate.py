@@ -4785,41 +4785,54 @@ def _can_close(before, after) -> bool:
 
 
 def enclosing_wrap(op: str, units: list[int], begin: int, finish: int):
-    """**355 — 커서를 감싸는 표시.** 양옆에 붙은 표시로 걸린 것이 아니고 **한쪽이라도 붙은 표시가 없을 때** 같은 줄에서 가장 가까운 여는 표시
-    (왼쪽)와 닫는 표시(오른쪽)를 찾는다 — 커서가 `**굵은 글**` 한가운데여도 걸린 것으로 본다. 가장 가까운 표시 뭉치가
-    열 수(닫을 수) 없으면 더 멀리 가지 않는다 — `**가** 나 **다**` 의 `나` 는 굵은 글 사이일 뿐이다.
-    코드(`` ` ``)는 여닫기 규칙이 없고 양쪽 뭉치 길이가 같아야 한다. 돌려주는 것: (왼 뭉치 시작, 왼 개수, 오른 뭉치 시작, 오른 개수) 또는 `None`.
-    Swift `Formatting.enclosing`."""
+    """**355 — 커서를 감싸는 표시.** 그 줄의 표시 뭉치를 **첫머리부터 짝지어 나가서**, 커서(고른 글)를 품은 가장 안쪽 짝을 찾는다.
+    가장 가까운 표시만 보면 `` `a` 와 `b` `` 의 `와` · `**가**와**나**` 의 `와` 처럼 **이미 앞과 짝지어 닫힌 표시**를 여는 표시로
+    잘못 읽었다 (빌드 170 검토). 코드(`` ` ``)는 길이가 같은 뭉치끼리 왼쪽부터 짝짓는다(그 사이는 글자). 나머지는 읽기 화면과
+    같은 CommonMark 여닫기 — 닫을 수 있는 뭉치는 가장 최근의 여는 뭉치와 짝짓고, 아니면 열 수 있을 때 여는 뭉치로 쌓는다.
+    돌려주는 것: (왼 뭉치 시작, 왼 개수, 오른 뭉치 시작, 오른 개수) 또는 `None`. Swift `Formatting.enclosing`."""
     mark = to_units(WRAPS[op])[0]
     newline = 0x0A
-    i = begin - 1
-    while i >= 0 and units[i] != newline and units[i] != mark:
-        i -= 1
-    if i < 0 or units[i] != mark:
-        return None
-    left_end = i + 1
-    left_start = left_end
-    while left_start > 0 and units[left_start - 1] == mark:
-        left_start -= 1
-    j = finish
-    while j < len(units) and units[j] != newline and units[j] != mark:
-        j += 1
-    if j >= len(units) or units[j] != mark:
-        return None
-    right_start = j
-    right_end = j
-    while right_end < len(units) and units[right_end] == mark:
-        right_end += 1
-    n, m = left_end - left_start, right_end - right_start
+    line_start = begin
+    while line_start > 0 and units[line_start - 1] != newline:
+        line_start -= 1
+    line_end = finish
+    while line_end < len(units) and units[line_end] != newline:
+        line_end += 1
+    runs = []
+    k = line_start
+    while k < line_end:
+        if units[k] != mark:
+            k += 1
+            continue
+        run_start = k
+        while k < line_end and units[k] == mark:
+            k += 1
+        runs.append((run_start, k - run_start))
+    pairs = []
     if op == "code":
-        if n != m:
-            return None
+        used = 0
+        while used < len(runs):
+            start_a, count_a = runs[used]
+            partner = next((b for b in range(used + 1, len(runs)) if runs[b][1] == count_a), None)
+            if partner is None:
+                used += 1
+                continue
+            pairs.append((runs[used], runs[partner]))
+            used = partner + 1
     else:
-        if not _can_open(_scalar_before(units, left_start), _scalar_after(units, left_end)):
-            return None
-        if not _can_close(_scalar_before(units, right_start), _scalar_after(units, right_end)):
-            return None
-    return (left_start, n, right_start, m)
+        stack = []
+        for run_start, count in runs:
+            run_end = run_start + count
+            before, after = _scalar_before(units, run_start), _scalar_after(units, run_end)
+            if _can_close(before, after) and stack:
+                pairs.append((stack.pop(), (run_start, count)))
+            elif _can_open(before, after):
+                stack.append((run_start, count))
+    best = None
+    for (ls, n), (rs, m) in pairs:
+        if ls + n <= begin and rs >= finish and (best is None or ls > best[0]):
+            best = (ls, n, rs, m)
+    return best
 
 
 def wrap_state(op: str, units: list[int], start: int, length: int) -> dict:

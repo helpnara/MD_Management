@@ -6339,6 +6339,99 @@
       "op": "bold",
       "start": 7,
       "text": "🙂 **회의 끝** 🙂"
+    },
+    {
+      "activeAfter": {
+        "bold": false,
+        "code": true,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "`a` 와`` `b`",
+      "edit": {
+        "length": 0,
+        "selectionLength": 0,
+        "selectionStart": 6,
+        "start": 5,
+        "text": "``"
+      },
+      "length": 0,
+      "name": "355 코드 — 코드 조각 둘 사이는 코드가 아니다 (빌드 170 검토)",
+      "op": "code",
+      "start": 5,
+      "text": "`a` 와 `b`"
+    },
+    {
+      "activeAfter": {
+        "bold": true,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "**가**와******나**",
+      "edit": {
+        "length": 2,
+        "selectionLength": 0,
+        "selectionStart": 8,
+        "start": 6,
+        "text": "******"
+      },
+      "length": 0,
+      "name": "355 굵게 — 빈칸 없이 붙은 굵은 글 사이는 굵게가 아니다 (빌드 170 검토)",
+      "op": "bold",
+      "start": 6,
+      "text": "**가**와**나**"
+    },
+    {
+      "activeAfter": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": true,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "**가**와나다",
+      "edit": {
+        "length": 6,
+        "selectionLength": 0,
+        "selectionStart": 7,
+        "start": 6,
+        "text": "나다"
+      },
+      "length": 0,
+      "name": "355 굵게 — 빈칸 없이 붙은 굵은 글 안이면 그 굵게를 푼다",
+      "op": "bold",
+      "start": 9,
+      "text": "**가**와**나다**"
     }
   ],
   "hangingCases": [
