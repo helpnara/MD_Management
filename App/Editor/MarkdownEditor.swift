@@ -857,7 +857,10 @@ struct MarkdownEditor: UIViewRepresentable {
         /// **커서 자리에 지금 무엇이 걸려 있나** (128). 규칙은 Core 의 `Formatting.active` 가
         /// 정한다 — 도구 띠를 누를 때와 **같은 훑기**라 눌린 모습과 실제 동작이 안 갈린다.
         private func reportActiveFormats(_ textView: UITextView) {
-            guard !isComposing, textView.markedTextRange == nil else { return }
+            // **지금 실제로 조합 중인지만 본다** (356).
+            // `isComposing` 은 글이 바뀔 때만 다시 맞춰져, 한글을 치고 다른 곳을 누르면(입력기가 글자를 확정할 뿐 글은 안 바뀐다)
+            // *조합 중* 으로 남을 수 있다 — 그동안 커서를 옮겨도 판정이 건너뛰어질 수 있었다(빌드 170 뒤 코드 점검 · 356).
+            guard textView.markedTextRange == nil else { return }
             let selection = textView.selectedRange
             // 352 — 고른 구간이 걸친 줄만. `active` 는 고른 글 양옆에 **붙어 있는** 표시만 세고 줄바꿈을 넘지 않는다 — 결과가 같다.
             let whole = textView.textStorage.string as NSString
@@ -1963,6 +1966,11 @@ struct MarkdownEditor: UIViewRepresentable {
             reportTitleLine(textView)
             reportImageLine(textView)
             reportActiveFormats(textView)
+            // 355 — **한 박자 뒤에 한 번 더.** 누른 자리로 커서가 옮겨지는 동안 입력기가 글자를 확정하고 있으면 위의 판정이 건너뛰어진다.
+            DispatchQueue.main.async { [weak self, weak textView] in
+                guard let self, let textView else { return }
+                self.reportActiveFormats(textView)
+            }
             reportLinkQuery(textView)
             noteCaretLeap(textView)
             // **칠하기는 한 바퀴 뒤** (294) — 커서 맞추기(`keepVisible`)보다 먼저 줄을 선다: 드러난 줄의 높이로 커서 자리를 재게.
