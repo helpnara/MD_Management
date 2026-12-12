@@ -211,6 +211,8 @@ actor SearchIndex {
     private var downloadRequested: Set<String> = []
     /// 새로 고침이 도는 동안 저장 · 이름 바꾸기가 먼저 쓴 경로 (351).
     private var touchedDuringRefresh: Set<String> = []
+    /// 지금 도는 새로 고침 수 — 접힌 바퀴가 아직 마지막 묶음을 쓰는 중일 수 있다.
+    private var runningRefreshes = 0
     /// SQLite 가 손상을 알렸다 (351) — 다음 새로 고침이 색인을 지우고 다시 만든다.
     private var damaged = false
 
@@ -230,7 +232,10 @@ actor SearchIndex {
         }
         do { try open() } catch { return 0 }
         // 351 — 이 바퀴가 본문을 읽으러 기다리는 사이 저장(`update`) · 이름 바꾸기(`rename`)가 먼저 쓴 노트는 이 바퀴가 덮지 않는다.
-        touchedDuringRefresh = []
+        // 표시는 **도는 바퀴가 없을 때만** 비운다 — 접힌 앞 바퀴가 깨어나 마지막 묶음을 쓸 때도 그 표시를 봐야 한다 (빌드 169 검토).
+        if runningRefreshes == 0 { touchedDuringRefresh = [] }
+        runningRefreshes += 1
+        defer { runningRefreshes -= 1 }
         guard db != nil else { return 0 }
 
         var known: [String: (mtime: Int, size: Int)] = [:]
@@ -740,7 +745,9 @@ actor SearchIndex {
     private func run(_ sql: String, _ binds: [Bind]) -> Bool {
         guard let db else { return false }
         var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, let statement else { return false }
+        let prepared = sqlite3_prepare_v2(db, sql, -1, &statement, nil)
+        noteDamage(prepared)   // 351 — 손상된 스키마는 대개 여기서 알린다
+        guard prepared == SQLITE_OK, let statement else { return false }
         defer { sqlite3_finalize(statement) }
         bindAll(binds, to: statement)
         let code = sqlite3_step(statement)
@@ -761,7 +768,9 @@ actor SearchIndex {
     private func query(_ sql: String, _ binds: [String] = []) -> [[String]] {
         guard let db else { return [] }
         var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, let statement else { return [] }
+        let prepared = sqlite3_prepare_v2(db, sql, -1, &statement, nil)
+        noteDamage(prepared)
+        guard prepared == SQLITE_OK, let statement else { return [] }
         defer { sqlite3_finalize(statement) }
         for (index, value) in binds.enumerated() {
             sqlite3_bind_text(statement, Int32(index + 1), value, -1, Self.transient)

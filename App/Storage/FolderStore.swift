@@ -1030,8 +1030,8 @@ actor FolderStore {
             moved += 1
             meter.tick(moved, of: files.count)
         }
-        // **349 — 폴더를 통째로 지우기 전에 남은 것을 본다.** 위 훑기는 숨김 파일을 건너뛴다. 그런데 iCloud 에서 아직 안 내려온 노트는
-        // 기기에 **숨김 자리표시**(`.이름.md.icloud`)로만 있다 — 예전에는 그것이 휴지통을 거치지 않고 폴더와 함께 지워졌다.
+        // **349 — 폴더를 통째로 지우기 전에 남은 것을 본다.** 위 훑기는 숨김 파일을 건너뛴다 — 다른 앱의 설정 폴더(`.이름/`) ·
+        // 옛 방식의 iCloud 자리표시(`.이름.md.icloud`) 같은 것이 예전에는 휴지통을 거치지 않고 폴더와 함께 지워졌다.
         // 목록을 못 읽은 하위 폴더 · 훑은 뒤 막 내려온 파일도 같았다. 남은 파일은 **원래 이름 그대로** 휴지통의 같은 자리로 옮긴다
         // (`uniqueRelativePath` 는 앞의 점을 떼므로 자리표시를 망가뜨린다). 하나라도 못 옮기면 **폴더를 지우지 않고 남긴다.**
         var kept = 0
@@ -1047,11 +1047,15 @@ actor FolderStore {
                 kept += 1
             }
         }
+        trashLeftovers = kept
         if kept == 0, leftoverFiles(under: relativePath).isEmpty {
             try remove(folderURL)
         }
         return moved
     }
+
+    /// 마지막 폴더 지우기에서 **휴지통에 같은 이름이 있어 못 옮긴 숨김 파일 수** (349) — 0 이 아니면 폴더를 지우지 않았다. 부르는 쪽이 알린다.
+    private(set) var trashLeftovers = 0
 
     /// 폴더 아래에 남은 파일 — **숨김 파일까지** (349). 폴더는 세지 않고, 운영 체제가 두는 `.DS_Store` 는 남은 것으로 치지 않는다.
     /// 이름은 디스크의 것 그대로(`rawName`) — iCloud 자리표시는 이름이 곧 원래 파일과의 연결이다.

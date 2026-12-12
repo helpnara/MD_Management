@@ -1362,12 +1362,20 @@ final class LibraryModel: ObservableObject {
         // **저장소를 바꾸기 직전에 쓰고 비운다** (350). 부르는 쪽이 먼저 저장해도(`retryICloud`) 그 뒤 기다리는 사이 친 글자가
         // 남을 수 있었고, 그 글이 **새 폴더**에 **옛 노트의 경로**로 써졌다. 여기서 옛 저장소에 쓰고 노트를 닫는다.
         await save()
-        if isDirty, let path = draftPath { log("폴더를 바꾸기 전에 쓰지 못한 글이 있음: \(path)") }
-        indexTask?.cancel()     // 354 — 옛 폴더의 색인 훑기가 닫힌 저장소의 보안 범위를 다시 열지 않게
+        // 그래도 못 썼으면 **버리지 않고** 새 폴더 맨 위에 충돌 사본처럼 따로 남긴다 (아래에서 저장소를 바꾼 뒤).
+        let unsaved: (name: String, text: String)? = isDirty
+            ? draftPath.map { ($0.split(separator: "/").last.map(String.init) ?? $0, draft) } : nil
+        // 354 — 옛 폴더의 색인 훑기를 멈추고 **끝날 때까지 기다린다.** 기다리지 않으면 읽던 것이 닫힌 저장소를 다시 열었다.
+        indexTask?.cancel()
+        await indexTask?.value
         clearNote()
         await store?.close()
         await index?.close()
         store = FolderStore(root: choice.url, kind: choice.kind)
+        if let unsaved, let store {
+            log("폴더를 바꾸기 전에 쓰지 못한 글을 새 폴더에 따로 남김: \(unsaved.name)")
+            _ = try? await store.createNote(named: FolderStore.conflictName(for: unsaved.name), in: "", text: unsaved.text)
+        }
         chosenFolderPath = choice.kind == .userChosen ? FolderSource.livePath(of: choice.url) : ""
         lastChosenFolderCheck = Date()
         index = SearchIndex(for: choice.url)
@@ -1879,12 +1887,18 @@ final class LibraryModel: ObservableObject {
                 try await store.trashFolder(folder.relativePath, meter: meter)
             }
             pinned = await store.unpin(folder.relativePath)
+            let left = await store.trashLeftovers   // 349
             await reloadFolders()
             if wasViewing { selectedFolder = "" }
             // **색인에서도 뺀다** (271, 2026-10-24 규모 점검) — 보고 있지 않던 폴더를 지우면 목록을 다시 읽지 않아 색인이 돌지 않았다.
             // 휴지통에 간 노트가 찾기 · 최근 고친 노트에 남고 누르면 *없음* 오류가 났다.
             scheduleIndexRefresh()
-            lastError = nil
+            if left > 0 {
+                log("폴더 지우기 — 휴지통에 같은 이름이 있어 숨김 파일 \(left)개를 남기고 폴더를 둠: \(folder.relativePath)")
+                lastError = String(localized: "숨김 파일 \(left)개는 휴지통에 같은 이름이 있어 옮기지 못했습니다. 폴더는 지우지 않고 두었습니다.")
+            } else {
+                lastError = nil
+            }
         } catch {
             lastError = String(localized: "폴더를 지우지 못했습니다: \(error.localizedDescription)")
         }
@@ -3763,6 +3777,12 @@ final class LibraryModel: ObservableObject {
         await save()
 
         guard let store, let note = selectedNote else {
+            // **쓰지 못한 글이 있으면 닫지 않는다** (350). 위 저장이 실패했으면(받는 중 · 디스크 문제) 예전에는 여기서 그 글을 버렸다.
+            // 노트를 붙든 채 두면 다음 자동 저장 · 앱이 뒤로 갈 때 다시 쓴다.
+            if isDirty, let path = draftPath {
+                log("쓰지 못한 글이 있어 노트를 닫지 않음: \(path)")
+                return
+            }
             askForReviewIfDue()   // 고친 노트를 떠나 목록으로 — 평가를 부탁해도 되는 순간
             clearNote()
             return

@@ -681,7 +681,10 @@ struct MarkdownEditor: UIViewRepresentable {
                     var end = lineEnd
                     while end > start, whole.character(at: end - 1) == 10 || whole.character(at: end - 1) == 13 { end -= 1 }
                     titleEnd = end
-                    if lineEnd > end, whole.character(at: lineEnd - 1) == 10 { titleHead = whole.substring(to: lineEnd) }
+                    // 머리말을 열고 아직 닫지 않은 글(`---` 로 시작하는데 머리말 길이 0)은 붙들지 않는다 — 아래에 닫는 `---` 를 치면
+                    // 머리말이 생기며 제목 줄이 바뀐다 (빌드 169 검토).
+                    let unclosedHeader = whole.hasPrefix("---") && headerLength == 0
+                    if lineEnd > end, whole.character(at: lineEnd - 1) == 10, !unclosedHeader { titleHead = whole.substring(to: lineEnd) }
                 } else {
                     repeatedTitleLine = nil
                 }
