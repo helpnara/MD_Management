@@ -44,7 +44,7 @@ struct SearchHit: Identifiable, Hashable, Sendable {
 }
 
 /// 색인의 형편. 진단 화면이 보여 준다 (A4 · A5).
-struct IndexStatus: Sendable {
+struct IndexStatus: Sendable, Equatable {
     var noteCount = 0
     var trigramAvailable = false
     var lastRefresh: Date?
@@ -381,6 +381,12 @@ actor SearchIndex {
     /// `readingInside` — 폴더를 옮길 때만: 그 안의 노트도 늘 읽는다 (바깥으로 가는 링크가 바뀐다). 세기만 할 때는 안 읽는다.
     func censusHint(names: [String] = [], paths: [String] = [], linkingInto folder: String? = nil,
                     readingInside: Bool = false) -> CensusHint? {
+        // **354 — 대소문자가 있는 ASCII 밖 글자(Ä · Ф 등)가 든 이름이면 힌트를 안 준다** — 모든 노트를 예전처럼 읽는다.
+        // SQLite 의 `lower()` 는 ASCII 만 작게 바꿔, `Ärger.png` 를 쓰는 노트를 후보로 못 찾고 그 첨부를 *안 쓰는 것* 으로 볼 수 있었다.
+        // 한글 이름은 대소문자가 없어 해당이 없다.
+        if names.contains(where: { $0.unicodeScalars.contains { !$0.isASCII && $0.properties.changesWhenCaseMapped } }) {
+            return nil
+        }
         do { try open() } catch { return nil }
         var indexed: [String: IndexStamp] = [:]
         for row in query("SELECT rel_path, mtime, size FROM note WHERE mtime <> ?", [String(Self.titleOnlyStamp)]) {
@@ -540,6 +546,8 @@ actor SearchIndex {
     /// `LIKE` 하나다. FTS 를 안 쓰는 까닭은 **두 글자짜리 제목**도 찾아야 하기 때문이다
     /// (`SearchQuery` 가 짧은 말을 `LIKE` 로 돌리는 것과 같은 이유).
     func titles(matching raw: String, excluding own: String?, limit: Int = 8) -> [SearchHit] {
+        // 354 — 폴더를 바꾼 직후 · 색인 다시 만들기 직후(아직 안 열림)에도 `[[` 제안이 비지 않게 연다.
+        do { try open() } catch { return [] }
         let term = Paths.normalized(raw).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !term.isEmpty else { return [] }
 

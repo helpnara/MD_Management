@@ -64,8 +64,19 @@ struct NoteWebView: UIViewRepresentable {
             MainActor.assumeIsolated { coordinator?.reportTitleAway(scrollView) }
         }
         // 크기가 바뀌어도(칸 열고 닫기 · 돌리기) 다시 잰다.
-        coordinator.boundsObservation = webView.scrollView.observe(\.bounds, options: []) { [weak coordinator] scrollView, _ in
-            MainActor.assumeIsolated { coordinator?.reportTitleAway(scrollView) }
+        coordinator.boundsObservation = webView.scrollView.observe(\.bounds, options: []) { [weak coordinator, weak webView] scrollView, _ in
+            MainActor.assumeIsolated {
+                guard let coordinator else { return }
+                // 354 — **폭이 바뀌면 제목 블록을 다시 잰다.** 돌리기 · 칸 여닫기로 글이 다시 줄바꿈되면 제목 블록의 아래 끝도 달라진다 —
+                // 예전에는 처음 잰 숫자로 견줘 도구 줄 제목이 엉뚱한 자리에서 나타나거나 숨었다 (347 뒤끝).
+                let width = scrollView.bounds.width
+                if width > 0, width != coordinator.measuredWidth, let webView {
+                    coordinator.measuredWidth = width
+                    if coordinator.titleBottom != nil { coordinator.measureTitle(webView) }
+                    return
+                }
+                coordinator.reportTitleAway(scrollView)
+            }
         }
         return webView
     }
@@ -165,6 +176,8 @@ struct NoteWebView: UIViewRepresentable {
         private var measured = ""
         /// 제목 블록의 아래 끝 — 페이지 맨 위에서 잰 CSS 픽셀. 아직 못 쟀으면 `nil`.
         var titleBottom: Double?
+        /// 제목 블록을 잰 폭 (354) — 이 폭이 바뀌면 다시 잰다.
+        var measuredWidth: CGFloat = 0
         var lastTitleAway: Bool?
 
         /// 페이지가 다 뜨면 제목 블록의 아래 끝을 한 번 잰다. 블록을 못 찾거나 스크립트가 안 돌면 제목을 **늘 보인다** —

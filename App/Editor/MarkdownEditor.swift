@@ -1017,11 +1017,23 @@ struct MarkdownEditor: UIViewRepresentable {
             let minY = -view.adjustedContentInset.top
             let maxY = max(minY, view.contentSize.height - view.bounds.height + view.adjustedContentInset.bottom)
             var target = minY + CGFloat(spot.ratio) * (maxY - minY)
-            if let line = spot.line,
-               let position = view.position(from: view.beginningOfDocument,
-                                            offset: Self.utf16Offset(ofLine: line, in: whole)) {
+            if let line = spot.line {
+                let offset = Self.utf16Offset(ofLine: line, in: whole)
+                guard let position = view.position(from: view.beginningOfDocument, offset: offset) else {
+                    view.setContentOffset(CGPoint(x: view.contentOffset.x, y: min(max(target, minY), maxY)), animated: false)
+                    return
+                }
+                // **353 — 그 줄까지만 배치를 확정한다.** 줄의 높이는 그 **앞** 글의 배치로 정해진다. 예전에는 문서 전체를 배치해
+                // 큰 노트를 보던 자리로 열 때 멈칫했다(주 스레드). 범위를 못 만들면 예전처럼 전체.
                 if let layout = view.textLayoutManager {
-                    layout.ensureLayout(for: layout.documentRange)
+                    let head = layout.documentRange.location
+                    if let content = layout.textContentManager,
+                       let upTo = content.location(head, offsetBy: offset),
+                       let range = NSTextRange(location: head, end: upTo) {
+                        layout.ensureLayout(for: range)
+                    } else {
+                        layout.ensureLayout(for: layout.documentRange)
+                    }
                 }
                 let rect = view.caretRect(for: position)
                 if rect.minY.isFinite {
@@ -1996,7 +2008,9 @@ struct MarkdownEditor: UIViewRepresentable {
                   now != last.location, now == 0 || now == text.length else { return }
             let span = NSRange(location: min(last.location, now), length: abs(now - last.location))
             guard NSMaxRange(span) <= text.length else { return }
-            let paragraphs = text.substring(with: span).reduce(0) { $0 + ($1 == "\n" ? 1 : 0) }
+            // 354 — 글자 묶음(그래핌) 대신 UTF-16 으로 센다. 진단 기록일 뿐인데 큰 노트에서 ⌘↑↓ 마다 수십 ms 를 썼다.
+            var paragraphs = 0
+            for at in span.location..<NSMaxRange(span) where text.character(at: at) == 0x0A { paragraphs += 1 }
             guard paragraphs >= 10 else { return }
             note("커서 튐: \(last.location) → \(now) (문단 \(paragraphs)개 · 글은 그대로)")
         }

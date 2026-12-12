@@ -390,7 +390,8 @@ final class LibraryModel: ObservableObject {
     /// (노트를 옮길 때 · 붙여넣을 때). 여기서 몰래 고치면 셋째 자리가 생긴다.
     func showBrokenLinks() {
         let path = selectedNote?.relativePath ?? ""
-        brokenLinks = BrokenLinks.find(in: noteText, notePath: path, files: vaultPaths)
+        // 354 — 아직 저장 전(2초 안)에 친 링크도 본다. 체크상자 · 줄바꿈 고치기와 같은 글.
+        brokenLinks = BrokenLinks.find(in: isDirty ? draft : noteText, notePath: path, files: vaultPaths)
         sheet = .brokenLinks
     }
 
@@ -2907,7 +2908,9 @@ final class LibraryModel: ObservableObject {
                                   isDownloaded: true)
         let line = await index.update(summary, text: text)
         previews[path] = line
-        indexStatus = await index.status
+        // 353 — 같은 값이면 넣지 않는다. `@Published` 는 같은 값을 넣어도 화면 전체에 알려, 자동 저장마다 여러 번 다시 그렸다.
+        let status = await index.status
+        if status != indexStatus { indexStatus = status }
         if let at = notes.firstIndex(where: { $0.relativePath == path }), notes[at].preview != line {
             let old = notes[at]
             notes[at] = NoteSummary(relativePath: old.relativePath, title: old.title, preview: line,
@@ -2916,9 +2919,12 @@ final class LibraryModel: ObservableObject {
         // 방금 고친 노트가 가장 최근이다 — 공유 창 · 폴더 화면의 *최근 고친 노트* 도 그 줄만 앞으로 (244 · 249 · 261).
         if Paths.isNoteFile(path) {
             let title = recentNotes.first { $0.relativePath == path }?.title ?? summary.title
-            recentNotes.removeAll { $0.relativePath == path }
-            recentNotes.insert(NoteSummary(relativePath: path, title: title, preview: "", modifiedAt: summary.modifiedAt,
-                                           size: summary.size, isDownloaded: true), at: 0)
+            // 353 — 고친 뒤 **한 번에** 넣는다. 지우기 · 넣기를 따로 하면 화면에 두 번 알린다.
+            var recent = recentNotes
+            recent.removeAll { $0.relativePath == path }
+            recent.insert(NoteSummary(relativePath: path, title: title, preview: "", modifiedAt: summary.modifiedAt,
+                                      size: summary.size, isDownloaded: true), at: 0)
+            recentNotes = recent
             if pinnedSet.contains(path) {
                 recentOrder.removeAll { $0 == path }
                 recentOrder.insert(path, at: 0)
@@ -3299,7 +3305,7 @@ final class LibraryModel: ObservableObject {
             // 쓰는 동안 더 쳤으면 **아직 더럽다.** 무턱대고 내리면 그 글자들이 다음
             // 편집 때까지 파일에 안 들어간다 (빌드 29 · 4번).
             isDirty = draft != written
-            saveFailed = false
+            if saveFailed { saveFailed = false }   // 353 — 같은 값을 다시 넣지 않는다
             lastSaved = Date()
             if let conflictPath {
                 // 더러움을 내린 **뒤에** 목록을 읽는다 — 안 그러면 다시 읽기가 저장을 또 부른다.
@@ -3939,6 +3945,15 @@ final class LibraryModel: ObservableObject {
 
     /// 두 단계다 (`MarkdownHTML.referencedPaths` 주석 참고): 파일이 있는지 아는
     /// 것은 actor 뿐인데 렌더는 순수 함수라 기다릴 수 없다.
+    /// 마지막으로 그린 읽기 화면의 본문 (353) — 역링크만 바뀌면 이것을 다시 감싼다.
+    private var lastRendered: (path: String, text: String, body: String, lang: String)?
+
+    /// 본문 + 역링크 → 읽기 화면 한 장. 그리는 길과 역링크만 바꾸는 길이 **같은 감싸기**를 쓴다.
+    private static func readingPage(body: String, pointing: [String], lang: String) -> String {
+        MarkdownHTML.page(bodyHTML: body + MarkdownHTML.backlinksHTML(pointing, title: String(localized: "이 노트를 가리키는 노트")),
+                          css: Palette.cssTokens(), lang: lang)
+    }
+
     private func renderReading(path: String, text: String) async {
         guard let store else { return }
         pageIsStale = false
@@ -3959,8 +3974,9 @@ final class LibraryModel: ObservableObject {
 
         let pointing = backlinksOwner == path ? backlinks : []
         readingTitleLine = FrontMatterParser.repeatedTitleLine(of: text, fileName: path)     // 347 — 페이지와 같은 글 · 도구 줄에 찍힌 이름으로
-        pageHTML = MarkdownHTML.page(bodyHTML: rendered.bodyHTML + MarkdownHTML.backlinksHTML(pointing, title: String(localized: "이 노트를 가리키는 노트")),
-                                     css: Palette.cssTokens(), lang: Self.language(of: text))
+        let lang = Self.language(of: text)
+        lastRendered = (path, text, rendered.bodyHTML, lang)   // 353
+        pageHTML = Self.readingPage(body: rendered.bodyHTML, pointing: pointing, lang: lang)
         attachmentCount = existing.count
         missingAttachments = rendered.missingAttachments
         if backlinksCounted != path { refreshBacklinks(for: path) }
@@ -3984,7 +4000,14 @@ final class LibraryModel: ObservableObject {
             self.backlinks = found
             self.backlinksOwner = path
             if found != drawn {
-                await self.renderReading(path: path, text: self.isDirty ? self.draft : self.noteText)
+                let text = self.isDirty ? self.draft : self.noteText
+                // **353 — 본문은 다시 그리지 않는다.** 같은 노트 · 같은 글이면 붙들어 둔 본문에 역링크만 새로 붙여 감싼다.
+                // 예전에는 역링크가 있는 노트를 열 때마다 본문을 처음부터 두 번 그렸다(주 스레드 · 파싱 두 번씩).
+                if let last = self.lastRendered, last.path == path, last.text == text, !self.pageIsStale {
+                    self.pageHTML = Self.readingPage(body: last.body, pointing: found, lang: last.lang)
+                } else {
+                    await self.renderReading(path: path, text: text)
+                }
             }
         }
     }

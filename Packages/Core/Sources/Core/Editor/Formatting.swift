@@ -81,9 +81,15 @@ public enum Formatting {
             let one = String(wrap.rawValue.prefix(1))
             let piece = String(repeating: one, count: around.leftCount - cutLeft) + middle
                 + String(repeating: one, count: around.rightCount - cutRight)
-            return Edit(start: around.leftStart,
-                        length: around.rightStart + around.rightCount - around.leftStart, text: piece,
-                        selectionStart: start - cutLeft, selectionLength: length)
+            // 커서만 있으면 그 자리 그대로. 글을 골랐으면 **풀린 글 전체**를 고른다 — 무엇이 풀렸는지 보이고, 다시 누르면 제자리로 돌아온다.
+            let span = around.rightStart + around.rightCount - around.leftStart
+            if length == 0 {
+                return Edit(start: around.leftStart, length: span, text: piece,
+                            selectionStart: start - cutLeft, selectionLength: 0)
+            }
+            return Edit(start: around.leftStart, length: span, text: piece,
+                        selectionStart: around.leftStart + around.leftCount - cutLeft,
+                        selectionLength: (middle as NSString).length)
         }
         let scan = state.scan
         let (from, to, left, right, isOn) = (scan.from, scan.to, scan.left, scan.right, scan.isOn)

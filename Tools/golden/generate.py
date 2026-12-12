@@ -4866,8 +4866,12 @@ def toggle_wrap(op: str, text: str, start: int, length: int) -> dict:
         middle = from_units(units[left_start + n:right_start])
         one = from_units([mark])
         piece = one * (n - cut_left) + middle + one * (m - cut_right)
+        # 커서만 있으면 그 자리 그대로. 글을 골랐으면 **풀린 글 전체**를 고른다 — 무엇이 풀렸는지 보이고, 다시 누르면 제자리로 돌아온다.
+        if length == 0:
+            return {"start": left_start, "length": (right_start + m) - left_start, "text": piece,
+                    "selectionStart": start - cut_left, "selectionLength": 0}
         return {"start": left_start, "length": (right_start + m) - left_start, "text": piece,
-                "selectionStart": start - cut_left, "selectionLength": length}
+                "selectionStart": left_start + (n - cut_left), "selectionLength": u16len(middle)}
     begin, finish = scan["from"], scan["to"]
     left, right, is_on = scan["left"], scan["right"], scan["on"]
     new_left = max(0, left - need if is_on else left + need)

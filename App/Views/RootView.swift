@@ -1796,7 +1796,7 @@ private struct NoteDetail: View {
     @ViewBuilder
     private var cursorImageBar: some View {
         Group {
-                if let found = library.cursorImage, let image = UIImage(data: found.image) {
+                if let found = library.cursorImage, let image = CursorPicture.image(for: found.image) {
                     Button {
                         Task { await library.previewAttachment(found.path) }
                     } label: {
@@ -2721,5 +2721,19 @@ private struct HidesTitleInSplit: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+/// **커서 줄 사진을 한 번만 푼다** (354). 예전에는 화면을 그릴 때마다 `UIImage(data:)` 로 사진을 다시 풀었다
+/// (커서가 사진 줄에 있는 동안 다시 그리기마다). 마지막 하나만 붙든다 — 띠에는 한 장만 선다.
+@MainActor
+private enum CursorPicture {
+    private static var last: (data: Data, image: UIImage?)?
+
+    static func image(for data: Data) -> UIImage? {
+        if let last, last.data == data { return last.image }
+        let image = UIImage(data: data)
+        last = (data, image)
+        return image
     }
 }

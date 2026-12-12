@@ -334,7 +334,11 @@ actor FolderStore {
         guard let versions = NSFileVersion.unresolvedConflictVersionsOfItem(at: url), !versions.isEmpty else {
             return ConflictSweep(made: [], pending: 0)
         }
-        let current = try? readText(at: relativePath)
+        // 354 — 지금 파일을 못 읽으면(아직 안 내려옴) 이번에는 손대지 않는다. 예전에는 견줄 글이 없어 **같은 글의 판본까지**
+        // 모두 충돌 사본으로 꺼냈다. 다음 번(파일이 내려온 뒤)에 한다.
+        guard let current = try? readText(at: relativePath) else {
+            return ConflictSweep(made: [], pending: versions.count)
+        }
         let name = relativePath.split(separator: "/").last.map(String.init) ?? relativePath
         var made: [String] = []
         var pending = 0
