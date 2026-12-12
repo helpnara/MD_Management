@@ -5939,7 +5939,7 @@
     },
     {
       "activeAfter": {
-        "bold": false,
+        "bold": true,
         "code": false,
         "highlight": true,
         "italic": false,
@@ -5967,6 +5967,378 @@
       "op": "highlight",
       "start": 5,
       "text": "오늘 **회의** 정리"
+    },
+    {
+      "activeAfter": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": true,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "오늘 굵은 글 정리",
+      "edit": {
+        "length": 8,
+        "selectionLength": 0,
+        "selectionStart": 4,
+        "start": 3,
+        "text": "굵은 글"
+      },
+      "length": 0,
+      "name": "355 굵게 — 커서가 굵은 글 한가운데면 푼다",
+      "op": "bold",
+      "start": 6,
+      "text": "오늘 **굵은 글** 정리"
+    },
+    {
+      "activeAfter": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": true,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "오늘 굵은 글 정리",
+      "edit": {
+        "length": 8,
+        "selectionLength": 2,
+        "selectionStart": 3,
+        "start": 3,
+        "text": "굵은 글"
+      },
+      "length": 2,
+      "name": "355 굵게 — 굵은 글 안의 낱말 하나만 골라도 감싼 굵게를 푼다",
+      "op": "bold",
+      "start": 5,
+      "text": "오늘 **굵은 글** 정리"
+    },
+    {
+      "activeAfter": {
+        "bold": true,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "**가** 나**** **다**",
+      "edit": {
+        "length": 0,
+        "selectionLength": 0,
+        "selectionStart": 9,
+        "start": 7,
+        "text": "****"
+      },
+      "length": 0,
+      "name": "355 굵게 — 굵은 글 둘 사이는 굵게가 아니다 (표시만 넣는다)",
+      "op": "bold",
+      "start": 7,
+      "text": "**가** 나 **다**"
+    },
+    {
+      "activeAfter": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": true,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "오늘 기운 글 정리",
+      "edit": {
+        "length": 6,
+        "selectionLength": 0,
+        "selectionStart": 5,
+        "start": 3,
+        "text": "기운 글"
+      },
+      "length": 0,
+      "name": "355 기울임 — 커서가 기울임 안이면 푼다",
+      "op": "italic",
+      "start": 6,
+      "text": "오늘 *기운 글* 정리"
+    },
+    {
+      "activeAfter": {
+        "bold": true,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": true,
+        "code": false,
+        "highlight": false,
+        "italic": true,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "오늘 **둘 다** 정리",
+      "edit": {
+        "length": 9,
+        "selectionLength": 0,
+        "selectionStart": 6,
+        "start": 3,
+        "text": "**둘 다**"
+      },
+      "length": 0,
+      "name": "355 기울임 — 굵고 기운 글 안에서 기울임만 푼다",
+      "op": "italic",
+      "start": 7,
+      "text": "오늘 ***둘 다*** 정리"
+    },
+    {
+      "activeAfter": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": true,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": true,
+        "code": false,
+        "highlight": false,
+        "italic": true,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "오늘 *둘 다* 정리",
+      "edit": {
+        "length": 9,
+        "selectionLength": 0,
+        "selectionStart": 5,
+        "start": 3,
+        "text": "*둘 다*"
+      },
+      "length": 0,
+      "name": "355 굵게 — 굵고 기운 글 안에서 굵게만 푼다",
+      "op": "bold",
+      "start": 7,
+      "text": "오늘 ***둘 다*** 정리"
+    },
+    {
+      "activeAfter": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": true
+      },
+      "applied": "오늘 지운 글 정리",
+      "edit": {
+        "length": 8,
+        "selectionLength": 0,
+        "selectionStart": 5,
+        "start": 3,
+        "text": "지운 글"
+      },
+      "length": 0,
+      "name": "355 취소선 — 커서가 취소선 안이면 푼다",
+      "op": "strikethrough",
+      "start": 7,
+      "text": "오늘 ~~지운 글~~ 정리"
+    },
+    {
+      "activeAfter": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": false,
+        "code": false,
+        "highlight": true,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "오늘 칠한 글 정리",
+      "edit": {
+        "length": 8,
+        "selectionLength": 0,
+        "selectionStart": 5,
+        "start": 3,
+        "text": "칠한 글"
+      },
+      "length": 0,
+      "name": "355 형광펜 — 커서가 칠한 글 안이면 지운다",
+      "op": "highlight",
+      "start": 7,
+      "text": "오늘 ==칠한 글== 정리"
+    },
+    {
+      "activeAfter": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": false,
+        "code": true,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "오늘 코드 글 정리",
+      "edit": {
+        "length": 6,
+        "selectionLength": 0,
+        "selectionStart": 5,
+        "start": 3,
+        "text": "코드 글"
+      },
+      "length": 0,
+      "name": "355 코드 — 커서가 코드 안이면 푼다",
+      "op": "code",
+      "start": 6,
+      "text": "오늘 `코드 글` 정리"
+    },
+    {
+      "activeAfter": {
+        "bold": true,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "**첫 줄\n둘****째 줄**",
+      "edit": {
+        "length": 0,
+        "selectionLength": 0,
+        "selectionStart": 9,
+        "start": 7,
+        "text": "****"
+      },
+      "length": 0,
+      "name": "355 굵게 — 줄을 넘는 표시는 보지 않는다",
+      "op": "bold",
+      "start": 7,
+      "text": "**첫 줄\n둘째 줄**"
+    },
+    {
+      "activeAfter": {
+        "bold": true,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "**기록(****영어)**로 끝",
+      "edit": {
+        "length": 0,
+        "selectionLength": 0,
+        "selectionStart": 7,
+        "start": 5,
+        "text": "****"
+      },
+      "length": 0,
+      "name": "355 굵게 — 문장부호 곁에서 닫히지 않는 표시는 감싼 것이 아니다",
+      "op": "bold",
+      "start": 5,
+      "text": "**기록(영어)**로 끝"
+    },
+    {
+      "activeAfter": {
+        "bold": false,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "activeBefore": {
+        "bold": true,
+        "code": false,
+        "highlight": false,
+        "italic": false,
+        "quote": false,
+        "strikethrough": false
+      },
+      "applied": "🙂 회의 끝 🙂",
+      "edit": {
+        "length": 8,
+        "selectionLength": 0,
+        "selectionStart": 5,
+        "start": 3,
+        "text": "회의 끝"
+      },
+      "length": 0,
+      "name": "355 굵게 — 이모지 곁의 굵은 글 안",
+      "op": "bold",
+      "start": 7,
+      "text": "🙂 **회의 끝** 🙂"
     }
   ],
   "hangingCases": [

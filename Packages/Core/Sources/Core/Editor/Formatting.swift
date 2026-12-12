@@ -72,7 +72,20 @@ public enum Formatting {
     public static func toggle(_ wrap: Wrap, in text: String, start: Int, length: Int) -> Edit {
         let units = Array(text.utf16)
         let need = wrap.width
-        let scan = scan(wrap, units, start: start, length: length)
+        let state = state(wrap, units, start: start, length: length)
+        // **355 — 커서를 감싼 표시를 걷는다.** 코드는 뭉치째, 나머지는 `need` 개씩. 고른 자리는 그대로(왼쪽에서 뺀 만큼 당긴다).
+        if let around = state.enclosing {
+            let cutLeft = wrap == .code ? around.leftCount : need
+            let cutRight = wrap == .code ? around.rightCount : need
+            let middle = string(units, around.leftStart + around.leftCount, around.rightStart)
+            let one = String(wrap.rawValue.prefix(1))
+            let piece = String(repeating: one, count: around.leftCount - cutLeft) + middle
+                + String(repeating: one, count: around.rightCount - cutRight)
+            return Edit(start: around.leftStart,
+                        length: around.rightStart + around.rightCount - around.leftStart, text: piece,
+                        selectionStart: start - cutLeft, selectionLength: length)
+        }
+        let scan = state.scan
         let (from, to, left, right, isOn) = (scan.from, scan.to, scan.left, scan.right, scan.isOn)
 
         let newLeft = max(0, isOn ? left - need : left + need)
@@ -120,7 +133,7 @@ public enum Formatting {
         let units = Array(text.utf16)
         var active = Active()
         for wrap in Wrap.allCases {
-            let isOn = scan(wrap, units, start: start, length: length).isOn
+            let isOn = state(wrap, units, start: start, length: length).isOn
             switch wrap {
             case .bold: active.bold = isOn
             case .italic: active.italic = isOn
@@ -134,6 +147,89 @@ public enum Formatting {
         let first = string(units, block.start, block.end).components(separatedBy: "\n").first ?? ""
         active.quote = first.drop(while: { $0 == " " || $0 == "\t" }).hasPrefix(">")
         return active
+    }
+
+    /// 커서를 감싼 표시 뭉치 둘 (355) — 왼쪽 뭉치 시작 · 개수, 오른쪽 뭉치 시작 · 개수.
+    struct Enclosing {
+        let leftStart: Int
+        let leftCount: Int
+        let rightStart: Int
+        let rightCount: Int
+    }
+
+    /// **판정과 누르기가 함께 쓰는 하나** (128 · 355). 양옆에 붙은 표시로 먼저 보고, 그것으로 걸린 것이 아니고
+    /// 한쪽이라도 붙은 표시가 없으면 **같은 줄에서 커서를 감싸는 표시**를 본다 — 커서가 `**굵은 글**` 한가운데여도 걸린 것이다.
+    /// 예전에는 양옆만 봐서 단추가 꺼진 채였고, 누르면 풀리는 대신 그 자리에 `****` 를 넣었다 (2026-12-12 사용자).
+    /// 파이썬 `wrap_state` 가 기댓값.
+    private static func state(_ wrap: Wrap, _ units: [UInt16], start: Int,
+                              length: Int) -> (scan: (from: Int, to: Int, left: Int, right: Int, isOn: Bool),
+                                               enclosing: Enclosing?, isOn: Bool) {
+        let scan = scan(wrap, units, start: start, length: length)
+        guard !scan.isOn, scan.left == 0 || scan.right == 0,
+              let around = enclosing(wrap, units, from: scan.from, to: scan.to) else {
+            return (scan, nil, scan.isOn)
+        }
+        let both = min(around.leftCount, around.rightCount)
+        let on: Bool
+        switch wrap {
+        case .code: on = around.leftCount == around.rightCount
+        case .italic: on = both % 2 == 1
+        default: on = both >= wrap.width
+        }
+        return on ? (scan, around, true) : (scan, nil, false)
+    }
+
+    /// **355 — 커서를 감싸는 표시.** 같은 줄에서 가장 가까운 여는 표시(왼쪽)와 닫는 표시(오른쪽). 가장 가까운 뭉치가
+    /// 열 수(닫을 수) 없으면 더 멀리 가지 않는다 — `**가** 나 **다**` 의 `나` 는 굵은 글 사이일 뿐이다. 여닫기는 읽기 화면과 같은
+    /// CommonMark 규칙(`Emphasis`). 코드(`` ` ``)는 여닫기 규칙이 없고 양쪽 뭉치 길이가 같아야 한다. 파이썬 `enclosing_wrap`.
+    private static func enclosing(_ wrap: Wrap, _ units: [UInt16], from: Int, to: Int) -> Enclosing? {
+        let mark = Array(wrap.rawValue.utf16)[0]
+        let newline: UInt16 = 0x0A
+        var i = from - 1
+        while i >= 0, units[i] != newline, units[i] != mark { i -= 1 }
+        guard i >= 0, units[i] == mark else { return nil }
+        let leftEnd = i + 1
+        var leftStart = leftEnd
+        while leftStart > 0, units[leftStart - 1] == mark { leftStart -= 1 }
+        var j = to
+        while j < units.count, units[j] != newline, units[j] != mark { j += 1 }
+        guard j < units.count, units[j] == mark else { return nil }
+        let rightStart = j
+        var rightEnd = j
+        while rightEnd < units.count, units[rightEnd] == mark { rightEnd += 1 }
+        let found = Enclosing(leftStart: leftStart, leftCount: leftEnd - leftStart,
+                              rightStart: rightStart, rightCount: rightEnd - rightStart)
+        if wrap == .code { return found.leftCount == found.rightCount ? found : nil }
+        let delimiter = Character(wrap.rawValue.unicodeScalars.first!)
+        guard Emphasis.canOpen(delimiter, before: scalar(before: leftStart, in: units),
+                               after: scalar(at: leftEnd, in: units)),
+              Emphasis.canClose(delimiter, before: scalar(before: rightStart, in: units),
+                                after: scalar(at: rightEnd, in: units)) else { return nil }
+        return found
+    }
+
+    /// `index` 바로 앞 글자 (대리쌍은 하나로). 없으면 `nil` — `Emphasis` 는 그것을 빈칸으로 본다.
+    private static func scalar(before index: Int, in units: [UInt16]) -> Unicode.Scalar? {
+        guard index > 0, index <= units.count else { return nil }
+        let low = units[index - 1]
+        if (0xDC00...0xDFFF).contains(low), index >= 2, (0xD800...0xDBFF).contains(units[index - 2]) {
+            return pair(units[index - 2], low)
+        }
+        return Unicode.Scalar(UInt32(low)) ?? Unicode.Scalar(0xFFFD)
+    }
+
+    /// `index` 자리 글자 (대리쌍은 하나로). 없으면 `nil`.
+    private static func scalar(at index: Int, in units: [UInt16]) -> Unicode.Scalar? {
+        guard index >= 0, index < units.count else { return nil }
+        let high = units[index]
+        if (0xD800...0xDBFF).contains(high), index + 1 < units.count, (0xDC00...0xDFFF).contains(units[index + 1]) {
+            return pair(high, units[index + 1])
+        }
+        return Unicode.Scalar(UInt32(high)) ?? Unicode.Scalar(0xFFFD)
+    }
+
+    private static func pair(_ high: UInt16, _ low: UInt16) -> Unicode.Scalar? {
+        Unicode.Scalar(0x10000 + ((UInt32(high) - 0xD800) << 10) + (UInt32(low) - 0xDC00))
     }
 
     /// 고른 글의 양옆을 훑어 **표시가 몇 개나 이어져 있나**를 센다. `toggle` 과 `active` 가
