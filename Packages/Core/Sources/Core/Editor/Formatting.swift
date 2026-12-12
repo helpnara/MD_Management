@@ -72,9 +72,9 @@ public enum Formatting {
     public static func toggle(_ wrap: Wrap, in text: String, start: Int, length: Int) -> Edit {
         let units = Array(text.utf16)
         let need = wrap.width
-        let state = state(wrap, units, start: start, length: length)
+        let current = state(wrap, units, start: start, length: length)
         // **355 — 커서를 감싼 표시를 걷는다.** 코드는 뭉치째, 나머지는 `need` 개씩. 고른 자리는 그대로(왼쪽에서 뺀 만큼 당긴다).
-        if let around = state.enclosing {
+        if let around = current.enclosing {
             let cutLeft = wrap == .code ? around.leftCount : need
             let cutRight = wrap == .code ? around.rightCount : need
             let middle = string(units, around.leftStart + around.leftCount, around.rightStart)
@@ -91,7 +91,7 @@ public enum Formatting {
                         selectionStart: around.leftStart + around.leftCount - cutLeft,
                         selectionLength: (middle as NSString).length)
         }
-        let scan = state.scan
+        let scan = current.scan
         let (from, to, left, right, isOn) = (scan.from, scan.to, scan.left, scan.right, scan.isOn)
 
         let newLeft = max(0, isOn ? left - need : left + need)
@@ -167,13 +167,18 @@ public enum Formatting {
     /// 한쪽이라도 붙은 표시가 없으면 **같은 줄에서 커서를 감싸는 표시**를 본다 — 커서가 `**굵은 글**` 한가운데여도 걸린 것이다.
     /// 예전에는 양옆만 봐서 단추가 꺼진 채였고, 누르면 풀리는 대신 그 자리에 `****` 를 넣었다 (2026-12-12 사용자).
     /// 파이썬 `wrap_state` 가 기댓값.
-    private static func state(_ wrap: Wrap, _ units: [UInt16], start: Int,
-                              length: Int) -> (scan: (from: Int, to: Int, left: Int, right: Int, isOn: Bool),
-                                               enclosing: Enclosing?, isOn: Bool) {
+    /// `state` 의 답. 튜플 대신 이름 있는 구조체 — Xcode 의 컴파일러가 겹 튜플 삼항식을 못 풀고 멈췄다 (빌드 170 · 리눅스는 통과).
+    struct WrapState {
+        let scan: (from: Int, to: Int, left: Int, right: Int, isOn: Bool)
+        let enclosing: Enclosing?
+        let isOn: Bool
+    }
+
+    private static func state(_ wrap: Wrap, _ units: [UInt16], start: Int, length: Int) -> WrapState {
         let scan = scan(wrap, units, start: start, length: length)
         guard !scan.isOn, scan.left == 0 || scan.right == 0,
               let around = enclosing(wrap, units, from: scan.from, to: scan.to) else {
-            return (scan, nil, scan.isOn)
+            return WrapState(scan: scan, enclosing: nil, isOn: scan.isOn)
         }
         let both = min(around.leftCount, around.rightCount)
         let on: Bool
@@ -182,7 +187,10 @@ public enum Formatting {
         case .italic: on = both % 2 == 1
         default: on = both >= wrap.width
         }
-        return on ? (scan, around, true) : (scan, nil, false)
+        if on {
+            return WrapState(scan: scan, enclosing: around, isOn: true)
+        }
+        return WrapState(scan: scan, enclosing: nil, isOn: false)
     }
 
     /// **355 — 커서를 감싸는 표시.** 그 줄의 표시 뭉치를 **첫머리부터 짝지어 나가서**, 커서(고른 글)를 품은 가장 안쪽 짝을 찾는다.
