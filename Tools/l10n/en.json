@@ -577,5 +577,6 @@
   "**단축어** 앱에 **새 노트** 와 **마지막 노트 열기** 가 저절로 들어 있습니다. 단축어를 만들어 홈 화면 · 동작 버튼 · Siri 로 부를 수 있습니다. 새 노트는 지금 보는 폴더에(앱이 꺼져 있었으면 그 앱이 처음 여는 폴더에) 만들어지고, 마지막 노트 열기는 설정과 상관없이 마지막으로 보던 노트를 엽니다.": "The **Shortcuts** app already includes **New Note** and **Open Last Note**. Make a shortcut to run them from the Home Screen, the Action button, or Siri. New Note is created in the folder you are viewing (or the folder the app opens first, if it was closed); Open Last Note opens the note you viewed last, whatever the setting.",
   "마지막 노트 열기": "Open Last Note",
   "느린 여백 을 열고 지금 폴더에 새 노트를 만듭니다.": "Opens Slow Margin and creates a new note in the current folder.",
-  "느린 여백 을 열고 마지막으로 보던 노트를 엽니다.": "Opens Slow Margin and opens the note you viewed last."
+  "느린 여백 을 열고 마지막으로 보던 노트를 엽니다.": "Opens Slow Margin and opens the note you viewed last.",
+  "숨김 파일 %lld개는 휴지통에 같은 이름이 있어 옮기지 못했습니다. 폴더는 지우지 않고 두었습니다.": "%lld hidden files couldn't be moved because the trash already has items with the same names. The folder was left in place."
 }
