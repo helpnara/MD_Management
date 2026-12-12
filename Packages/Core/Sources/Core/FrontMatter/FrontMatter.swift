@@ -74,6 +74,10 @@ public enum FrontMatterParser {
             source.removeFirst()
             bom = 1
         }
+        // **352 — 첫 줄부터 본다.** 머리말이 없는 노트(대부분)는 여기서 끝난다. 예전에는 `---` 인지 보기도 전에 문서 전체를 줄로 나눴다 —
+        // 편집기가 글자마다 부르는 자리라 큰 노트에서 치는 것이 무거워질 수 있었다. 첫 줄은 아래 나누기와 같은 셈(`\n` 까지)이다.
+        let firstScalars = source.unicodeScalars.prefix(while: { $0 != "\n" })
+        guard fence(String(String.UnicodeScalarView(firstScalars))) == "---" else { return 0 }
         let lines = source.components(separatedBy: "\n")
         guard let first = lines.first, fence(first) == "---" else { return 0 }
         for index in 1..<lines.count {

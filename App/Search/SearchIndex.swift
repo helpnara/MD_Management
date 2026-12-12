@@ -44,7 +44,7 @@ struct SearchHit: Identifiable, Hashable, Sendable {
 }
 
 /// 색인의 형편. 진단 화면이 보여 준다 (A4 · A5).
-struct IndexStatus: Sendable {
+struct IndexStatus: Sendable, Equatable {
     var noteCount = 0
     var trigramAvailable = false
     var lastRefresh: Date?
@@ -132,8 +132,10 @@ actor SearchIndex {
         if db != nil { return }
         var handle: OpaquePointer?
         guard sqlite3_open(fileURL.path, &handle) == SQLITE_OK, let handle else {
+            if let handle { sqlite3_close(handle) }   // 351 — 실패해도 핸들은 생길 수 있다
             throw IndexError.cannotOpen(fileURL.lastPathComponent)
         }
+        sqlite3_busy_timeout(handle, 2000)   // 351 — 잠깐 잠겨 있으면 곧바로 실패하지 말고 기다린다
         db = handle
         status.trigramAvailable = probeTrigram()
         do {
@@ -145,8 +147,10 @@ actor SearchIndex {
             try? FileManager.default.removeItem(at: fileURL)
             var reopened: OpaquePointer?
             guard sqlite3_open(fileURL.path, &reopened) == SQLITE_OK, let reopened else {
+                if let reopened { sqlite3_close(reopened) }
                 throw IndexError.cannotOpen(fileURL.lastPathComponent)
             }
+            sqlite3_busy_timeout(reopened, 2000)
             db = reopened
             try prepareSchema()
         }
@@ -190,7 +194,9 @@ actor SearchIndex {
         try? exec("BEGIN IMMEDIATE")
         do {
             let result = try body()
-            try? exec("COMMIT")
+            // 351 — `COMMIT` 이 실패하면(디스크 가득 등) 묶음이 열린 채 남아 다음 `BEGIN` 도 실패하고, 그 뒤의 쓰기가 모두
+            // 커밋되지 않은 채 쌓였다. 되돌려 닫는다 — 이번 묶음은 다음 새로 고침이 다시 쓴다(도장이 그대로라 *바뀐 것* 으로 읽힌다).
+            do { try exec("COMMIT") } catch { try? exec("ROLLBACK") }
             return result
         } catch {
             try? exec("ROLLBACK")
@@ -203,6 +209,12 @@ actor SearchIndex {
     /// **받기를 시킨 노트** (254) — 제목만 넣은 줄은 도장이 늘 어긋나(`titleOnlyStamp`), 예전에는 새로 고침마다 그 노트들에
     /// 다시 받기를 시키고 자원값을 물었다. 한 번 시킨 것은 다 내려올 때까지 건너뛴다 (`isDownloaded` 가 참이 되면 본문을 읽는다).
     private var downloadRequested: Set<String> = []
+    /// 새로 고침이 도는 동안 저장 · 이름 바꾸기가 먼저 쓴 경로 (351).
+    private var touchedDuringRefresh: Set<String> = []
+    /// 지금 도는 새로 고침 수 — 접힌 바퀴가 아직 마지막 묶음을 쓰는 중일 수 있다.
+    private var runningRefreshes = 0
+    /// SQLite 가 손상을 알렸다 (351) — 다음 새로 고침이 색인을 지우고 다시 만든다.
+    private var damaged = false
 
     /// 목록의 도장과 색인의 도장을 견줘 **바뀐 것만** 다시 읽는다 (설계서 §7.5).
     /// 목록에 없는 것은 지운다. 읽기는 `reader` 가 한다 — 파일은 `FolderStore` 의 것이다.
@@ -210,10 +222,20 @@ actor SearchIndex {
     /// **취소를 본다** (254) — 부른 쪽이 접으면(`Task.isCancelled`) 그때까지 쓴 것을 남기고 물러난다. 다음 바퀴가 나머지를 한다.
     /// `first` — 이 폴더의 노트를 먼저 읽는다 (275). 나머지는 **최근 고친 것부터** — 처음 색인 · 색인 다시 만들기가 노트 1만 개면 1분 남짓이라,
     /// 그동안에도 지금 보는 폴더 · 요즘 쓴 노트는 먼저 찾힌다. 50개마다 디스크에 쓰므로 도는 중에도 찾기에 나온다.
-    func refresh(_ notes: [NoteSummary], first: String? = nil, meter: WorkMeter = .none,
+    func refresh(_ notes: [NoteSummary], first: String? = nil, complete: Bool = true, meter: WorkMeter = .none,
                  reader: @Sendable (String) async throws -> String) async -> Int {
         let started = Date()
+        // 351 — 쓰다가 손상(`SQLITE_CORRUPT` · `NOTADB`)을 만났으면 캐시이니 통째로 지우고 다시 만든다 (CLAUDE.md §1 — 색인은 캐시다).
+        if damaged {
+            damaged = false
+            reset()
+        }
         do { try open() } catch { return 0 }
+        // 351 — 이 바퀴가 본문을 읽으러 기다리는 사이 저장(`update`) · 이름 바꾸기(`rename`)가 먼저 쓴 노트는 이 바퀴가 덮지 않는다.
+        // 표시는 **도는 바퀴가 없을 때만** 비운다 — 접힌 앞 바퀴가 깨어나 마지막 묶음을 쓸 때도 그 표시를 봐야 한다 (빌드 169 검토).
+        if runningRefreshes == 0 { touchedDuringRefresh = [] }
+        runningRefreshes += 1
+        defer { runningRefreshes -= 1 }
         guard db != nil else { return 0 }
 
         var known: [String: (mtime: Int, size: Int)] = [:]
@@ -233,9 +255,12 @@ actor SearchIndex {
         var titleOnly: [NoteSummary] = []
         func flush() {
             guard !batch.isEmpty || !titleOnly.isEmpty else { return }
+            // 351 — 기다리는 사이 저장이 먼저 새 글을 넣은 노트는 건너뛴다. 예전에는 옛 글 · 옛 도장으로 덮어
+            // 미리보기 · 찾기가 옛 글로 돌아갔고, 이름이 바뀐 노트는 옛 경로의 줄이 되살아났다.
+            let fresh = touchedDuringRefresh
             transaction {
-                for note in titleOnly { writeTitleOnly(note) }
-                for (note, text) in batch { write(note, text: text) }
+                for note in titleOnly where !fresh.contains(note.relativePath) { writeTitleOnly(note) }
+                for (note, text) in batch where !fresh.contains(note.relativePath) { write(note, text: text) }
             }
             changed += batch.count + titleOnly.count
             batch = []
@@ -284,8 +309,9 @@ actor SearchIndex {
             if batch.count >= 50 { flush() }   // 50개마다 한 번 디스크에 — 접혀도 그만큼은 남는다
         }
         flush()
-        if !Task.isCancelled {
-            let gone = known.keys.filter { !wanted.contains($0) }
+        // 351 — 목록을 다 못 읽었으면(`complete` 가 거짓) 안 보이는 노트를 *지워졌다* 로 믿지 않는다.
+        if !Task.isCancelled, complete {
+            let gone = known.keys.filter { !wanted.contains($0) && !touchedDuringRefresh.contains($0) }
             if !gone.isEmpty {
                 transaction { for path in gone { remove(path) } }
                 changed += gone.count
@@ -303,12 +329,15 @@ actor SearchIndex {
     func update(_ note: NoteSummary, text: String) -> String {
         do { try open() } catch { return "" }
         downloadRequested.remove(note.relativePath)
+        touchedDuringRefresh.insert(note.relativePath)   // 351
         return transaction { write(note, text: text) }
     }
 
     /// 제목을 따라 이름이 바뀌었다 (254) — 줄을 새 경로로. 본문은 그대로라 다시 읽지 않는다.
     func rename(from old: String, to new: String) {
         do { try open() } catch { return }
+        touchedDuringRefresh.insert(old)   // 351 — 도는 새로 고침이 옛 경로의 줄을 되살리지 않게
+        touchedDuringRefresh.insert(new)
         transaction {
             // **찾기 표는 rowid 로** (276) — `rel_path` 는 색인 없는 열이라 표 전체를 훑었다 (255 의 지우기와 같은 모양이 여기 남았다).
             if let id = rowID(of: old) {
@@ -352,6 +381,12 @@ actor SearchIndex {
     /// `readingInside` — 폴더를 옮길 때만: 그 안의 노트도 늘 읽는다 (바깥으로 가는 링크가 바뀐다). 세기만 할 때는 안 읽는다.
     func censusHint(names: [String] = [], paths: [String] = [], linkingInto folder: String? = nil,
                     readingInside: Bool = false) -> CensusHint? {
+        // **354 — 대소문자가 있는 ASCII 밖 글자(Ä · Ф 등)가 든 이름이면 힌트를 안 준다** — 모든 노트를 예전처럼 읽는다.
+        // SQLite 의 `lower()` 는 ASCII 만 작게 바꿔, `Ärger.png` 를 쓰는 노트를 후보로 못 찾고 그 첨부를 *안 쓰는 것* 으로 볼 수 있었다.
+        // 한글 이름은 대소문자가 없어 해당이 없다.
+        if names.contains(where: { $0.unicodeScalars.contains { !$0.isASCII && $0.properties.changesWhenCaseMapped } }) {
+            return nil
+        }
         do { try open() } catch { return nil }
         var indexed: [String: IndexStamp] = [:]
         for row in query("SELECT rel_path, mtime, size FROM note WHERE mtime <> ?", [String(Self.titleOnlyStamp)]) {
@@ -511,6 +546,8 @@ actor SearchIndex {
     /// `LIKE` 하나다. FTS 를 안 쓰는 까닭은 **두 글자짜리 제목**도 찾아야 하기 때문이다
     /// (`SearchQuery` 가 짧은 말을 `LIKE` 로 돌리는 것과 같은 이유).
     func titles(matching raw: String, excluding own: String?, limit: Int = 8) -> [SearchHit] {
+        // 354 — 폴더를 바꾼 직후 · 색인 다시 만들기 직후(아직 안 열림)에도 `[[` 제안이 비지 않게 연다.
+        do { try open() } catch { return [] }
         let term = Paths.normalized(raw).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !term.isEmpty else { return [] }
 
@@ -716,10 +753,14 @@ actor SearchIndex {
     private func run(_ sql: String, _ binds: [Bind]) -> Bool {
         guard let db else { return false }
         var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, let statement else { return false }
+        let prepared = sqlite3_prepare_v2(db, sql, -1, &statement, nil)
+        noteDamage(prepared)   // 351 — 손상된 스키마는 대개 여기서 알린다
+        guard prepared == SQLITE_OK, let statement else { return false }
         defer { sqlite3_finalize(statement) }
         bindAll(binds, to: statement)
-        return sqlite3_step(statement) == SQLITE_DONE
+        let code = sqlite3_step(statement)
+        noteDamage(code)
+        return code == SQLITE_DONE
     }
 
     private func bindAll(_ binds: [Bind], to statement: OpaquePointer) {
@@ -735,14 +776,18 @@ actor SearchIndex {
     private func query(_ sql: String, _ binds: [String] = []) -> [[String]] {
         guard let db else { return [] }
         var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK, let statement else { return [] }
+        let prepared = sqlite3_prepare_v2(db, sql, -1, &statement, nil)
+        noteDamage(prepared)
+        guard prepared == SQLITE_OK, let statement else { return [] }
         defer { sqlite3_finalize(statement) }
         for (index, value) in binds.enumerated() {
             sqlite3_bind_text(statement, Int32(index + 1), value, -1, Self.transient)
         }
         var rows: [[String]] = []
         let columns = Int(sqlite3_column_count(statement))
-        while sqlite3_step(statement) == SQLITE_ROW {
+        var code = sqlite3_step(statement)
+        defer { noteDamage(code) }
+        while code == SQLITE_ROW {
             var row: [String] = []
             for column in 0..<columns {
                 if let text = sqlite3_column_text(statement, Int32(column)) {
@@ -752,7 +797,15 @@ actor SearchIndex {
                 }
             }
             rows.append(row)
+            code = sqlite3_step(statement)
         }
         return rows
+    }
+
+    /// **손상 알림을 붙든다** (351). 예전에는 반환값을 버려, 색인이 깨져도 찾기가 조용히 비었다 — 사람이 *색인 다시 만들기* 를 누를 때까지.
+    /// 캐시이니 다음 새로 고침이 지우고 다시 만든다.
+    private func noteDamage(_ code: Int32) {
+        let primary = code & 0xff
+        if primary == SQLITE_CORRUPT || primary == SQLITE_NOTADB { damaged = true }
     }
 }

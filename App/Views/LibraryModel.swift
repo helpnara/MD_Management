@@ -390,7 +390,8 @@ final class LibraryModel: ObservableObject {
     /// (노트를 옮길 때 · 붙여넣을 때). 여기서 몰래 고치면 셋째 자리가 생긴다.
     func showBrokenLinks() {
         let path = selectedNote?.relativePath ?? ""
-        brokenLinks = BrokenLinks.find(in: noteText, notePath: path, files: vaultPaths)
+        // 354 — 아직 저장 전(2초 안)에 친 링크도 본다. 체크상자 · 줄바꿈 고치기와 같은 글.
+        brokenLinks = BrokenLinks.find(in: isDirty ? draft : noteText, notePath: path, files: vaultPaths)
         sheet = .brokenLinks
     }
 
@@ -1359,9 +1360,23 @@ final class LibraryModel: ObservableObject {
     }
 
     private func use(_ choice: FolderChoice) async {
+        // **저장소를 바꾸기 직전에 쓰고 비운다** (350). 부르는 쪽이 먼저 저장해도(`retryICloud`) 그 뒤 기다리는 사이 친 글자가
+        // 남을 수 있었고, 그 글이 **새 폴더**에 **옛 노트의 경로**로 써졌다. 여기서 옛 저장소에 쓰고 노트를 닫는다.
+        await save()
+        // 그래도 못 썼으면 **버리지 않고** 새 폴더 맨 위에 충돌 사본처럼 따로 남긴다 (아래에서 저장소를 바꾼 뒤).
+        let unsaved: (name: String, text: String)? = isDirty
+            ? draftPath.map { ($0.split(separator: "/").last.map(String.init) ?? $0, draft) } : nil
+        // 354 — 옛 폴더의 색인 훑기를 멈추고 **끝날 때까지 기다린다.** 기다리지 않으면 읽던 것이 닫힌 저장소를 다시 열었다.
+        indexTask?.cancel()
+        await indexTask?.value
+        clearNote()
         await store?.close()
         await index?.close()
         store = FolderStore(root: choice.url, kind: choice.kind)
+        if let unsaved, let store {
+            log("폴더를 바꾸기 전에 쓰지 못한 글을 새 폴더에 따로 남김: \(unsaved.name)")
+            _ = try? await store.createNote(named: FolderStore.conflictName(for: unsaved.name), in: "", text: unsaved.text)
+        }
         chosenFolderPath = choice.kind == .userChosen ? FolderSource.livePath(of: choice.url) : ""
         lastChosenFolderCheck = Date()
         index = SearchIndex(for: choice.url)
@@ -1873,12 +1888,18 @@ final class LibraryModel: ObservableObject {
                 try await store.trashFolder(folder.relativePath, meter: meter)
             }
             pinned = await store.unpin(folder.relativePath)
+            let left = await store.trashLeftovers   // 349
             await reloadFolders()
             if wasViewing { selectedFolder = "" }
             // **색인에서도 뺀다** (271, 2026-10-24 규모 점검) — 보고 있지 않던 폴더를 지우면 목록을 다시 읽지 않아 색인이 돌지 않았다.
             // 휴지통에 간 노트가 찾기 · 최근 고친 노트에 남고 누르면 *없음* 오류가 났다.
             scheduleIndexRefresh()
-            lastError = nil
+            if left > 0 {
+                log("폴더 지우기 — 휴지통에 같은 이름이 있어 숨김 파일 \(left)개를 남기고 폴더를 둠: \(folder.relativePath)")
+                lastError = String(localized: "숨김 파일 \(left)개는 휴지통에 같은 이름이 있어 옮기지 못했습니다. 폴더는 지우지 않고 두었습니다.")
+            } else {
+                lastError = nil
+            }
         } catch {
             lastError = String(localized: "폴더를 지우지 못했습니다: \(error.localizedDescription)")
         }
@@ -2850,8 +2871,9 @@ final class LibraryModel: ObservableObject {
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled, let index = self.index, let store = self.store else { return }
             // 색인은 폴더 **전체**를 안다 — 하위 폴더까지. 목록은 보고 있는 폴더뿐이다.
-            let all = await store.allNotes()
+            let (all, complete) = await store.allNotesChecked()
             guard !Task.isCancelled else { return }
+            if !complete { self.log("폴더 목록을 다 읽지 못함 — 이번 색인은 지우기를 건너뜀") }
             self.noteRecentTargets(all)
             // **제 띠로** (259) — 처음 색인 · 다른 기기에서 많이 바뀌었을 때 몇 개 중 몇 개인지. 이 일은 부른 일(폴더 지우기 등)보다
             // 오래 갈 수 있어 그 띠 안에 묻지 않는다 (`WorkScope` 를 끄고 따로 세운다). 빨리 끝나면(대개) 띠가 안 뜬다.
@@ -2859,7 +2881,7 @@ final class LibraryModel: ObservableObject {
             let changed = await WorkScope.active.withValue(false) {
                 await self.working(String(localized: "검색 색인을 만드는 중")) { meter in
                     // 275 — 보는 폴더 · 최근 고친 노트부터.
-                    await index.refresh(all, first: first, meter: meter) { path in try await store.readText(at: path) }
+                    await index.refresh(all, first: first, complete: complete, meter: meter) { path in try await store.readText(at: path) }
                 }
             }
             guard !Task.isCancelled else { return }
@@ -2886,7 +2908,9 @@ final class LibraryModel: ObservableObject {
                                   isDownloaded: true)
         let line = await index.update(summary, text: text)
         previews[path] = line
-        indexStatus = await index.status
+        // 353 — 같은 값이면 넣지 않는다. `@Published` 는 같은 값을 넣어도 화면 전체에 알려, 자동 저장마다 여러 번 다시 그렸다.
+        let status = await index.status
+        if status != indexStatus { indexStatus = status }
         if let at = notes.firstIndex(where: { $0.relativePath == path }), notes[at].preview != line {
             let old = notes[at]
             notes[at] = NoteSummary(relativePath: old.relativePath, title: old.title, preview: line,
@@ -2895,9 +2919,12 @@ final class LibraryModel: ObservableObject {
         // 방금 고친 노트가 가장 최근이다 — 공유 창 · 폴더 화면의 *최근 고친 노트* 도 그 줄만 앞으로 (244 · 249 · 261).
         if Paths.isNoteFile(path) {
             let title = recentNotes.first { $0.relativePath == path }?.title ?? summary.title
-            recentNotes.removeAll { $0.relativePath == path }
-            recentNotes.insert(NoteSummary(relativePath: path, title: title, preview: "", modifiedAt: summary.modifiedAt,
-                                           size: summary.size, isDownloaded: true), at: 0)
+            // 353 — 고친 뒤 **한 번에** 넣는다. 지우기 · 넣기를 따로 하면 화면에 두 번 알린다.
+            var recent = recentNotes
+            recent.removeAll { $0.relativePath == path }
+            recent.insert(NoteSummary(relativePath: path, title: title, preview: "", modifiedAt: summary.modifiedAt,
+                                      size: summary.size, isDownloaded: true), at: 0)
+            recentNotes = recent
             if pinnedSet.contains(path) {
                 recentOrder.removeAll { $0 == path }
                 recentOrder.insert(path, at: 0)
@@ -3251,7 +3278,8 @@ final class LibraryModel: ObservableObject {
                 let conflict = try await store.createNote(
                     named: FolderStore.conflictName(for: name),
                     in: Paths.directory(of: path), text: written)
-                draftPath = conflict
+                // `draftPath` 는 아래에서 **노트가 그대로인지 본 뒤에** 넣는다 (350) — 쓰는 사이 다른 노트가 열렸으면
+                // 그 노트의 다음 저장이 이 충돌 사본으로 갈 뻔했다.
                 path = conflict
                 conflictPath = conflict
                 let shown = conflict.split(separator: "/").last.map(String.init) ?? conflict
@@ -3264,6 +3292,7 @@ final class LibraryModel: ObservableObject {
                 log("저장하는 사이 노트가 바뀌어 화면 상태는 그대로 둠: \(path)")
                 return
             }
+            if let conflictPath { draftPath = conflictPath }
             draftStamp = await store.stamp(of: path)
             // **내 저장도 폴더 시각을 바꾼다** (216, 2026-10-06 사용자 진단 — 최근 일에 *폴더가 바뀌어 목록을 다시 읽음* 이 3~4초마다).
             // 파일을 원자적으로 갈아 끼우면 폴더 안의 항목이 바뀌어 폴더 시각이 움직인다. 적어 두지 않으면 3초 지켜보기가 그것을
@@ -3276,7 +3305,7 @@ final class LibraryModel: ObservableObject {
             // 쓰는 동안 더 쳤으면 **아직 더럽다.** 무턱대고 내리면 그 글자들이 다음
             // 편집 때까지 파일에 안 들어간다 (빌드 29 · 4번).
             isDirty = draft != written
-            saveFailed = false
+            if saveFailed { saveFailed = false }   // 353 — 같은 값을 다시 넣지 않는다
             lastSaved = Date()
             if let conflictPath {
                 // 더러움을 내린 **뒤에** 목록을 읽는다 — 안 그러면 다시 읽기가 저장을 또 부른다.
@@ -3754,6 +3783,12 @@ final class LibraryModel: ObservableObject {
         await save()
 
         guard let store, let note = selectedNote else {
+            // **쓰지 못한 글이 있으면 닫지 않는다** (350). 위 저장이 실패했으면(받는 중 · 디스크 문제) 예전에는 여기서 그 글을 버렸다.
+            // 노트를 붙든 채 두면 다음 자동 저장 · 앱이 뒤로 갈 때 다시 쓴다.
+            if isDirty, let path = draftPath {
+                log("쓰지 못한 글이 있어 노트를 닫지 않음: \(path)")
+                return
+            }
             askForReviewIfDue()   // 고친 노트를 떠나 목록으로 — 평가를 부탁해도 되는 순간
             clearNote()
             return
@@ -3795,6 +3830,30 @@ final class LibraryModel: ObservableObject {
                 log("다시 읽는 사이에 글이 바뀌어 물러남: \(note.relativePath)")
                 return
             }
+            // **도장도 넣기 전에 잰다** (350). 예전에는 `draftPath` 를 새 노트로 바꾼 **뒤에** 도장을 기다렸다 — 그 사이 편집기는 아직
+            // 앞 노트를 보여 주고 있어(정체성이 아래에서 바뀐다), 친 글자가 새 노트 자리의 `draft` 로 들어갈 틈이 있었다.
+            let stamp = await store.stamp(of: note.relativePath)
+            // **350 — 기다리는 사이에 세상이 바뀌었나.** 저장 → 읽기 → 도장을 기다리는 1~2초 동안 편집기는 앞 노트 그대로다.
+            // ① 그 사이 다른 노트를 골랐으면(이 읽기는 취소됐다) 넣지 않는다 — 늦게 온 옛 노트가 새 노트를 덮을 수 있었다.
+            guard !Task.isCancelled, selectedNote?.relativePath == note.relativePath else {
+                log("여는 사이 다른 노트를 골라 이번 열기를 버림: \(note.relativePath)")
+                return
+            }
+            // ② 그 사이 **앞 노트에 친 글자**가 있으면 먼저 쓴다. 예전에는 아래의 `draft = text` · `isDirty = false` 가 그 글자를 덮어
+            // 파일에 가지 않았다 (아이패드 외장 자판 ⌘↓ 뒤 바로 칠 때). 그래도 못 썼으면 **앞 노트에 머문다** — 글자를 버리지 않는다.
+            if note.relativePath != draftPath, draftPath != nil, isDirty || isWriting {
+                log("여는 사이 앞 노트에 친 글자를 먼저 저장: \(draftPath ?? "")")
+                await save()
+                guard !Task.isCancelled, selectedNote?.relativePath == note.relativePath else {
+                    log("여는 사이 다른 노트를 골라 이번 열기를 버림: \(note.relativePath)")
+                    return
+                }
+                if isDirty, let staying = draftPath, staying != note.relativePath {
+                    log("앞 노트를 아직 저장하지 못해 그 노트에 머묾: \(staying)")
+                    selectedNoteID = staying
+                    return
+                }
+            }
             let isUTF8 = encoding == .utf8
             if let encoding, !isUTF8 {
                 log("UTF-8 이 아닌 파일을 \(FolderStore.encodingName(encoding)) 로 읽음: \(note.relativePath)")
@@ -3816,7 +3875,7 @@ final class LibraryModel: ObservableObject {
             noteText = text
             draft = text
             draftPath = note.relativePath
-            draftStamp = await store.stamp(of: note.relativePath)
+            draftStamp = stamp
             isDirty = false
             // **다른 노트로 갈 때만 정체성을 바꾼다** (103). 정체성이 바뀌면 편집기는
             // 글을 **묻지 않고** 갈아 끼운다 — 한글을 조합하는 중이었다면 그 자리에서
@@ -3886,6 +3945,15 @@ final class LibraryModel: ObservableObject {
 
     /// 두 단계다 (`MarkdownHTML.referencedPaths` 주석 참고): 파일이 있는지 아는
     /// 것은 actor 뿐인데 렌더는 순수 함수라 기다릴 수 없다.
+    /// 마지막으로 그린 읽기 화면의 본문 (353) — 역링크만 바뀌면 이것을 다시 감싼다.
+    private var lastRendered: (path: String, text: String, body: String, lang: String)?
+
+    /// 본문 + 역링크 → 읽기 화면 한 장. 그리는 길과 역링크만 바꾸는 길이 **같은 감싸기**를 쓴다.
+    private static func readingPage(body: String, pointing: [String], lang: String) -> String {
+        MarkdownHTML.page(bodyHTML: body + MarkdownHTML.backlinksHTML(pointing, title: String(localized: "이 노트를 가리키는 노트")),
+                          css: Palette.cssTokens(), lang: lang)
+    }
+
     private func renderReading(path: String, text: String) async {
         guard let store else { return }
         pageIsStale = false
@@ -3906,8 +3974,9 @@ final class LibraryModel: ObservableObject {
 
         let pointing = backlinksOwner == path ? backlinks : []
         readingTitleLine = FrontMatterParser.repeatedTitleLine(of: text, fileName: path)     // 347 — 페이지와 같은 글 · 도구 줄에 찍힌 이름으로
-        pageHTML = MarkdownHTML.page(bodyHTML: rendered.bodyHTML + MarkdownHTML.backlinksHTML(pointing, title: String(localized: "이 노트를 가리키는 노트")),
-                                     css: Palette.cssTokens(), lang: Self.language(of: text))
+        let lang = Self.language(of: text)
+        lastRendered = (path, text, rendered.bodyHTML, lang)   // 353
+        pageHTML = Self.readingPage(body: rendered.bodyHTML, pointing: pointing, lang: lang)
         attachmentCount = existing.count
         missingAttachments = rendered.missingAttachments
         if backlinksCounted != path { refreshBacklinks(for: path) }
@@ -3931,7 +4000,14 @@ final class LibraryModel: ObservableObject {
             self.backlinks = found
             self.backlinksOwner = path
             if found != drawn {
-                await self.renderReading(path: path, text: self.isDirty ? self.draft : self.noteText)
+                let text = self.isDirty ? self.draft : self.noteText
+                // **353 — 본문은 다시 그리지 않는다.** 같은 노트 · 같은 글이면 붙들어 둔 본문에 역링크만 새로 붙여 감싼다.
+                // 예전에는 역링크가 있는 노트를 열 때마다 본문을 처음부터 두 번 그렸다(주 스레드 · 파싱 두 번씩).
+                if let last = self.lastRendered, last.path == path, last.text == text, !self.pageIsStale {
+                    self.pageHTML = Self.readingPage(body: last.body, pointing: found, lang: last.lang)
+                } else {
+                    await self.renderReading(path: path, text: text)
+                }
             }
         }
     }

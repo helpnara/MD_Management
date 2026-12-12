@@ -294,6 +294,7 @@
 | 숨긴 말 %lld개 | Hidden Words: %lld |
 | 숨긴 말은 이 폴더 안의 숨김 파일에 적혀 다른 기기에도 따라갑니다. 노트 글은 바뀌지 않습니다. | Hidden words are saved in a hidden file in this folder and follow you to your other devices. Your notes aren't changed. |
 | 숨긴 말이 없습니다 | No Hidden Words |
+| 숨김 파일 %lld개는 휴지통에 같은 이름이 있어 옮기지 못했습니다. 폴더는 지우지 않고 두었습니다. | %lld hidden files couldn't be moved because the trash already has items with the same names. The folder was left in place. |
 | 시험 그림을 만들지 못했습니다 | Couldn't create the test image |
 | 시험 도구 | Test Tools |
 | 시험 도구를 보이고 있습니다 — 다섯 번 더 누르면 감춥니다 | Test tools are shown — tap five more times to hide them |

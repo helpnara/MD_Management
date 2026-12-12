@@ -68,7 +68,7 @@ final class ScrollGaugeView: UIView {
         layer.cornerRadius = width / 2
         thumb.frame = CGRect(x: 0, y: CGFloat(shape.start), width: width, height: CGFloat(shape.length))
         thumb.layer.cornerRadius = width / 2
-        // 글 조각들이 새로 붙어도 막대가 그 위에 오게.
-        scrollView.bringSubviewToFront(self)
+        // 글 조각들이 새로 붙어도 막대가 그 위에 오게. 이미 맨 위면 건드리지 않는다 (354 — 스크롤 한 프레임마다 두세 번 불린다).
+        if scrollView.subviews.last !== self { scrollView.bringSubviewToFront(self) }
     }
 }

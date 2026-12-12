@@ -12,7 +12,7 @@ updated: 2026-10-22
 
 ---
 
-## 0. 지금 상태 (2026-12-10 — **1.1.34 (빌드 168 · 347 제목 한 번만 · 348 아이패드 글줄 폭) 승인 · 배포 2026-12-11 · `main` = 1.1.34** · **1.1.33 (빌드 166 · 형광펜 · 본문 초성 · 머리글 · 단축어) 승인 · 배포 2026-12-05 · `main` = 1.1.33** · **1.1.32 (빌드 163 · 마지막 노트 한 번에) 승인 · 배포 2026-12-03 · `main` = 1.1.32** · **1.1.29 (빌드 160 · 노트 지도) 승인 · 배포 · `main` = 1.1.29** · **1.1.30 (빌드 161) 승인 · 배포 · `main` = 1.1.30** · **1.1.31 (빌드 162) 승인 · 배포 · `main` = 1.1.31** · **1.1.28 (빌드 156 · 제목 앞 주석) 승인 · 배포 · `main` = 1.1.28** · **1.1.27 (빌드 155 · iOS 27 SDK) 승인 · 배포** · **1.1.26 (빌드 152 · 디자인 묶음) 승인 · 배포 · 스토어 그림 모두 새로 · `main` = 1.1.26** · **1.1.25 (빌드 151) 승인 · 배포 · 설명 두 문장** · 1.1.24 (빌드 150) 배포 · 1.1.23 (빌드 147) 배포 · 1.1.22 (빌드 145) 배포 (1.1.21 거둠) · 1.1.19 (빌드 134) 배포 · 1.1.18 (빌드 133) 배포 · 1.1.21 · 1.1.17 · 1.1.13 건너뜀 · 한국어 + 영어(Slow Margin) · `main` = 1.1.23)
+## 0. 지금 상태 (2026-12-12 — **1.1.35 (빌드 171 · 349 ~ 356) 제출 준비** · **1.1.34 (빌드 168 · 347 제목 한 번만 · 348 아이패드 글줄 폭) 승인 · 배포 2026-12-11 · `main` = 1.1.34** · **1.1.33 (빌드 166 · 형광펜 · 본문 초성 · 머리글 · 단축어) 승인 · 배포 2026-12-05 · `main` = 1.1.33** · **1.1.32 (빌드 163 · 마지막 노트 한 번에) 승인 · 배포 2026-12-03 · `main` = 1.1.32** · **1.1.29 (빌드 160 · 노트 지도) 승인 · 배포 · `main` = 1.1.29** · **1.1.30 (빌드 161) 승인 · 배포 · `main` = 1.1.30** · **1.1.31 (빌드 162) 승인 · 배포 · `main` = 1.1.31** · **1.1.28 (빌드 156 · 제목 앞 주석) 승인 · 배포 · `main` = 1.1.28** · **1.1.27 (빌드 155 · iOS 27 SDK) 승인 · 배포** · **1.1.26 (빌드 152 · 디자인 묶음) 승인 · 배포 · 스토어 그림 모두 새로 · `main` = 1.1.26** · **1.1.25 (빌드 151) 승인 · 배포 · 설명 두 문장** · 1.1.24 (빌드 150) 배포 · 1.1.23 (빌드 147) 배포 · 1.1.22 (빌드 145) 배포 (1.1.21 거둠) · 1.1.19 (빌드 134) 배포 · 1.1.18 (빌드 133) 배포 · 1.1.21 · 1.1.17 · 1.1.13 건너뜀 · 한국어 + 영어(Slow Margin) · `main` = 1.1.23)
 
 | | |
 |---|---|
@@ -208,6 +208,31 @@ https://helpnara.github.io/MD_Management/privacy/
 4. **영어 스크린샷.** 영어 칸에 안 올리면 **한국어 스크린샷이 그대로 보인다.** 영어 견본 노트 `docs/samples/en/` 으로 한국어 때와 같은 차례로 찍는다
    (`docs/samples/README.md` — 이 앱만 English 로 바꾸고 견본 폴더를 골라 찍기 · 아이폰 3장 · 아이패드 4장 · `Tools/store/fit.py` 로 칸 크기)
 5. 출시 방식 **자동** · 단계적 출시 끔 (§6) → **심사에 제출**
+
+### 1.1.35 제출 순서 — 빌드 171 (2026-12-12 준비 · 빌드 171 확인 끝 — 사용자 *빌드 171 체크리스트 확인 완료* · *심사 제출 준비하자* · 1.1.34 배포 뒤)
+
+> 349 ~ 352 (빌드 169) · 353 ~ 355 (빌드 170) · 356 (빌드 171) — `docs/104-build-169.md` · `docs/105-build-170.md` · `docs/106-build-171.md`.
+> 설명 · 스토어 그림 · 키워드 · 부제 · 메모(Notes)는 그대로. §1 *이 버전의 새로운 기능* · §1-영어 *What’s New* 울타리는 아래 글로 갈아 끼웠다 (2026-12-12).
+
+1. App Store Connect → 앱 → **iOS 앱 +** → 버전 `1.1.35` → **빌드** 칸에서 **171** (`1.1.35 (171)`)
+2. 한국어 칸 *이 버전의 새로운 기능* — 아래 네 줄 (`docs/store/1.1.35-새로운-기능.txt` · 글자 수는 `python3 Tools/store/count.py`)
+3. 오른쪽 위 언어 **English (U.S.)** → *What’s New* — 아래 영어 네 줄 → **저장**
+4. 출시 방식 **자동** · 단계적 출시 끔 · 평점 요약 초기화 고르지 않음 → **심사에 제출**
+5. 제출 → `main` 병합 (= 1.1.35) → 승인 · 배포 기다림
+
+```
+• 서식 단추: 커서가 굵은 글 안에 있으면 굵게 단추가 눌린 모양이 되고, 누르면 그 굵게가 풀립니다. 기울임 · 취소선 · 형광펜 · 코드도 같습니다.
+• 폴더를 지울 때 숨김 파일까지 휴지통으로 옮깁니다.
+• 노트를 바꾸는 순간에 친 글자도 놓치지 않고 저장합니다.
+• 큰 노트에서 글을 쓰고 열 때의 무게를 덜었고, 찾기 색인을 더 튼튼하게 다듬었습니다.
+```
+
+```
+• Formatting buttons: with the cursor inside bold text, the Bold button shows as on, and tapping it removes the bold. Italic, strikethrough, highlight and code work the same way.
+• Deleting a folder now moves hidden files to the trash too.
+• Text typed while switching notes is no longer missed when saving.
+• Writing in and opening large notes is lighter, and the search index is sturdier.
+```
 
 ### 1.1.34 제출 순서 — 빌드 168 (2026-12-10 준비 · 빌드 168 확인 끝 — 사용자 *빌드 168 체크리스트 확인 완료.* · *심사 제출 준비하자.* · 1.1.33 배포 뒤 · **제출함 2026-12-10** (사용자 — *1.1.34 심사 제출 완료*) · `main` 병합 = 1.1.34 · **승인 · 배포 2026-12-11** (사용자 — *배포 완료*))
 
@@ -918,11 +943,13 @@ https://helpnara.github.io/MD_Management/en/privacy/
 
 ### What’s New in This Version
 
-> **1.1.34** — 아래 한국어 *이 버전의 새로운 기능* 과 같은 것을 말한다. 지난 판의 글은 `docs/store/<판>-새로운-기능.txt` 끝.
+> **1.1.35** — 아래 한국어 *이 버전의 새로운 기능* 과 같은 것을 말한다. 지난 판의 글은 `docs/store/<판>-새로운-기능.txt` 끝.
 
 ```
-• When you open a note, only the title at the top of the note is shown. The note name appears in the top bar once the title scrolls out of view, so the same title no longer shows twice.
-• On iPad, lines in the editor now stop at a comfortable width and stay centered, just like in reading view, so the width stays the same when you switch between writing and reading.
+• Formatting buttons: with the cursor inside bold text, the Bold button shows as on, and tapping it removes the bold. Italic, strikethrough, highlight and code work the same way.
+• Deleting a folder now moves hidden files to the trash too.
+• Text typed while switching notes is no longer missed when saving.
+• Writing in and opening large notes is lighter, and the search index is sturdier.
 ```
 
 ---
@@ -1178,12 +1205,14 @@ python3 Tools/store/count.py
 
 ### 이 버전의 새로운 기능
 
-> **1.1.34** (2026-12-10 — 347 제목 한 번만 · 348 아이패드 글줄 폭). 글은 `docs/store/1.1.34-새로운-기능.txt` · 영어 `docs/store/1.1.34-whats-new-en.txt` (지난 판은 `docs/store/<판>-새로운-기능.txt`).
+> **1.1.35** (2026-12-12 — 349 ~ 356 자료 안전 · 색인 · 무게 · 서식 단추). 글은 `docs/store/1.1.35-새로운-기능.txt` · 영어 `docs/store/1.1.35-whats-new-en.txt` (지난 판은 `docs/store/<판>-새로운-기능.txt`).
 > 판이 바뀌면 이 울타리 안만 갈아 끼운다 — `Tools/store/count.py` 가 센다. 영어 칸은 §1-영어 의 *What’s New*.
 > 앱이 **실제로 하는 일**만 적었다 (CLAUDE.md §6).
 
 ```
-• 노트를 열면 본문 맨 위의 제목만 보이고, 글을 밀어 올려 제목이 화면 위로 사라지면 위 도구 줄에 노트 이름이 나타납니다. 같은 제목이 두 번 보이지 않습니다.
-• 아이패드에서 쓰기 화면의 글줄도 읽기 화면처럼 알맞은 폭에서 멈추고 가운데에 섭니다. 쓰기와 읽기를 오가도 글 폭이 그대로입니다.
+• 서식 단추: 커서가 굵은 글 안에 있으면 굵게 단추가 눌린 모양이 되고, 누르면 그 굵게가 풀립니다. 기울임 · 취소선 · 형광펜 · 코드도 같습니다.
+• 폴더를 지울 때 숨김 파일까지 휴지통으로 옮깁니다.
+• 노트를 바꾸는 순간에 친 글자도 놓치지 않고 저장합니다.
+• 큰 노트에서 글을 쓰고 열 때의 무게를 덜었고, 찾기 색인을 더 튼튼하게 다듬었습니다.
 ```
 

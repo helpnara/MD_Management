@@ -4727,10 +4727,134 @@ def scan_wrap(op: str, units: list[int], start: int, length: int) -> dict:
     return {"from": begin, "to": finish, "left": left, "right": right, "on": is_on}
 
 
+ASCII_PUNCT = set("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
+
+
+def _is_space(ch) -> bool:
+    """글 끝 · 첫머리(`None`)도 빈칸 (CommonMark) — Swift `Emphasis.isSpace`."""
+    if ch is None:
+        return True
+    return ch in " \t\n\r\x0c" or unicodedata.category(ch) == "Zs"
+
+
+def _is_punct(ch) -> bool:
+    """아스키 문장부호 + 유니코드 `P*` — Swift `Emphasis.isPunctuation`."""
+    if ch is None:
+        return False
+    if ord(ch) < 128:
+        return ch in ASCII_PUNCT
+    return unicodedata.category(ch).startswith("P")
+
+
+def _scalar_before(units: list[int], i: int):
+    """`i` 바로 앞 글자(대리쌍은 하나로). 없으면 `None`."""
+    if i <= 0:
+        return None
+    low = units[i - 1]
+    if 0xDC00 <= low <= 0xDFFF and i >= 2 and 0xD800 <= units[i - 2] <= 0xDBFF:
+        return from_units(units[i - 2:i])
+    return "\ufffd" if 0xD800 <= low <= 0xDFFF else from_units([low])   # 짝 없는 대리 글자 — Swift 와 같게
+
+
+def _scalar_after(units: list[int], i: int):
+    """`i` 자리 글자(대리쌍은 하나로). 없으면 `None`."""
+    if i >= len(units):
+        return None
+    high = units[i]
+    if 0xD800 <= high <= 0xDBFF and i + 1 < len(units) and 0xDC00 <= units[i + 1] <= 0xDFFF:
+        return from_units(units[i:i + 2])
+    return "\ufffd" if 0xD800 <= high <= 0xDFFF else from_units([high])
+
+
+def _can_open(before, after) -> bool:
+    """왼쪽 기댐 (`*` `~` `=` — `_` 은 이 도구에 없다)."""
+    if _is_space(after):
+        return False
+    if not _is_punct(after):
+        return True
+    return _is_space(before) or _is_punct(before)
+
+
+def _can_close(before, after) -> bool:
+    """오른쪽 기댐."""
+    if _is_space(before):
+        return False
+    if not _is_punct(before):
+        return True
+    return _is_space(after) or _is_punct(after)
+
+
+def enclosing_wrap(op: str, units: list[int], begin: int, finish: int):
+    """**355 — 커서를 감싸는 표시.** 그 줄의 표시 뭉치를 **첫머리부터 짝지어 나가서**, 커서(고른 글)를 품은 가장 안쪽 짝을 찾는다.
+    가장 가까운 표시만 보면 `` `a` 와 `b` `` 의 `와` · `**가**와**나**` 의 `와` 처럼 **이미 앞과 짝지어 닫힌 표시**를 여는 표시로
+    잘못 읽었다 (빌드 170 검토). 코드(`` ` ``)는 길이가 같은 뭉치끼리 왼쪽부터 짝짓는다(그 사이는 글자). 나머지는 읽기 화면과
+    같은 CommonMark 여닫기 — 닫을 수 있는 뭉치는 가장 최근의 여는 뭉치와 짝짓고, 아니면 열 수 있을 때 여는 뭉치로 쌓는다.
+    돌려주는 것: (왼 뭉치 시작, 왼 개수, 오른 뭉치 시작, 오른 개수) 또는 `None`. Swift `Formatting.enclosing`."""
+    mark = to_units(WRAPS[op])[0]
+    newline = 0x0A
+    line_start = begin
+    while line_start > 0 and units[line_start - 1] != newline:
+        line_start -= 1
+    line_end = finish
+    while line_end < len(units) and units[line_end] != newline:
+        line_end += 1
+    runs = []
+    k = line_start
+    while k < line_end:
+        if units[k] != mark:
+            k += 1
+            continue
+        run_start = k
+        while k < line_end and units[k] == mark:
+            k += 1
+        runs.append((run_start, k - run_start))
+    pairs = []
+    if op == "code":
+        used = 0
+        while used < len(runs):
+            start_a, count_a = runs[used]
+            partner = next((b for b in range(used + 1, len(runs)) if runs[b][1] == count_a), None)
+            if partner is None:
+                used += 1
+                continue
+            pairs.append((runs[used], runs[partner]))
+            used = partner + 1
+    else:
+        stack = []
+        for run_start, count in runs:
+            run_end = run_start + count
+            before, after = _scalar_before(units, run_start), _scalar_after(units, run_end)
+            if _can_close(before, after) and stack:
+                pairs.append((stack.pop(), (run_start, count)))
+            elif _can_open(before, after):
+                stack.append((run_start, count))
+    best = None
+    for (ls, n), (rs, m) in pairs:
+        if ls + n <= begin and rs >= finish and (best is None or ls > best[0]):
+            best = (ls, n, rs, m)
+    return best
+
+
+def wrap_state(op: str, units: list[int], start: int, length: int) -> dict:
+    """**판정과 누르기가 함께 쓰는 하나** (128 · 355). 양옆에 붙은 표시로 먼저 보고, 하나도 없으면 감싸는 표시를 본다."""
+    scan = scan_wrap(op, units, start, length)
+    scan["enclosing"] = None
+    if not scan["on"] and (scan["left"] == 0 or scan["right"] == 0):
+        found = enclosing_wrap(op, units, scan["from"], scan["to"])
+        if found:
+            _, n, _, m = found
+            both = min(n, m)
+            on = (n == m) if op == "code" else ((both % 2 == 1) if op == "italic" else (both >= WRAP_WIDTH[op]))
+            if on:
+                scan["enclosing"] = found
+                scan["on"] = True
+    return scan
+
+
 def active_at(text: str, start: int, length: int) -> dict:
     """커서 자리에 **지금 걸려 있는 표시** (128). 도구 띠의 눌린 모습이 이것이다."""
     units = to_units(text)
-    active = {op: scan_wrap(op, units, start, length)["on"] for op in WRAPS}
+    active = {op: wrap_state(op, units, start, length)["on"] for op in WRAPS}
     begin, finish = line_range(units, start, length)
     first = from_units(units[begin:finish]).split("\n")[0]
     active["quote"] = first.lstrip(" \t").startswith(">")
@@ -4746,7 +4870,21 @@ def toggle_wrap(op: str, text: str, start: int, length: int) -> dict:
     units = to_units(text)
     mark = to_units(WRAPS[op])[0]
     need = WRAP_WIDTH[op]
-    scan = scan_wrap(op, units, start, length)
+    scan = wrap_state(op, units, start, length)
+    if scan["enclosing"]:
+        # 355 — 커서를 감싼 표시를 걷는다. 코드는 뭉치째, 나머지는 `need` 개씩. 고른 자리는 그대로(왼쪽에서 뺀 만큼 당긴다).
+        left_start, n, right_start, m = scan["enclosing"]
+        cut_left = n if op == "code" else need
+        cut_right = m if op == "code" else need
+        middle = from_units(units[left_start + n:right_start])
+        one = from_units([mark])
+        piece = one * (n - cut_left) + middle + one * (m - cut_right)
+        # 커서만 있으면 그 자리 그대로. 글을 골랐으면 **풀린 글 전체**를 고른다 — 무엇이 풀렸는지 보이고, 다시 누르면 제자리로 돌아온다.
+        if length == 0:
+            return {"start": left_start, "length": (right_start + m) - left_start, "text": piece,
+                    "selectionStart": start - cut_left, "selectionLength": 0}
+        return {"start": left_start, "length": (right_start + m) - left_start, "text": piece,
+                "selectionStart": left_start + (n - cut_left), "selectionLength": u16len(middle)}
     begin, finish = scan["from"], scan["to"]
     left, right, is_on = scan["left"], scan["right"], scan["on"]
     new_left = max(0, left - need if is_on else left + need)
@@ -4915,6 +5053,12 @@ def build_format_cases() -> list[dict]:
             raise SystemExit(f"::error::모르는 도구 {op!r}")
         applied = apply_edit(text, edit)
         check_with_markdown(op, applied, edit)
+        # 355 — **켜졌다고 판정한 것은 파서도 그 서식으로 그려야 한다.** 판정이 제 규칙으로 우기지 않게.
+        before = active_at(text, start, length)
+        if op in WRAP_TAG and before[op]:
+            drawn = mark_html(text) if op == "highlight" else make_parser().render(text)
+            if f"<{WRAP_TAG[op]}>" not in drawn:
+                raise SystemExit(f"::error::[{case['name']}] {op} 가 켜졌다는데 파서는 <{WRAP_TAG[op]}> 를 안 그린다: {text!r}")
         out.append({"name": case["name"], "op": op, "text": text,
                     "start": start, "length": length, "edit": edit, "applied": applied,
                     **({"header": case["header"]} if "header" in case else {}),
