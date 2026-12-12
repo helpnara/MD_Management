@@ -1359,6 +1359,12 @@ final class LibraryModel: ObservableObject {
     }
 
     private func use(_ choice: FolderChoice) async {
+        // **저장소를 바꾸기 직전에 쓰고 비운다** (350). 부르는 쪽이 먼저 저장해도(`retryICloud`) 그 뒤 기다리는 사이 친 글자가
+        // 남을 수 있었고, 그 글이 **새 폴더**에 **옛 노트의 경로**로 써졌다. 여기서 옛 저장소에 쓰고 노트를 닫는다.
+        await save()
+        if isDirty, let path = draftPath { log("폴더를 바꾸기 전에 쓰지 못한 글이 있음: \(path)") }
+        indexTask?.cancel()     // 354 — 옛 폴더의 색인 훑기가 닫힌 저장소의 보안 범위를 다시 열지 않게
+        clearNote()
         await store?.close()
         await index?.close()
         store = FolderStore(root: choice.url, kind: choice.kind)
@@ -2850,8 +2856,9 @@ final class LibraryModel: ObservableObject {
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled, let index = self.index, let store = self.store else { return }
             // 색인은 폴더 **전체**를 안다 — 하위 폴더까지. 목록은 보고 있는 폴더뿐이다.
-            let all = await store.allNotes()
+            let (all, complete) = await store.allNotesChecked()
             guard !Task.isCancelled else { return }
+            if !complete { self.log("폴더 목록을 다 읽지 못함 — 이번 색인은 지우기를 건너뜀") }
             self.noteRecentTargets(all)
             // **제 띠로** (259) — 처음 색인 · 다른 기기에서 많이 바뀌었을 때 몇 개 중 몇 개인지. 이 일은 부른 일(폴더 지우기 등)보다
             // 오래 갈 수 있어 그 띠 안에 묻지 않는다 (`WorkScope` 를 끄고 따로 세운다). 빨리 끝나면(대개) 띠가 안 뜬다.
@@ -2859,7 +2866,7 @@ final class LibraryModel: ObservableObject {
             let changed = await WorkScope.active.withValue(false) {
                 await self.working(String(localized: "검색 색인을 만드는 중")) { meter in
                     // 275 — 보는 폴더 · 최근 고친 노트부터.
-                    await index.refresh(all, first: first, meter: meter) { path in try await store.readText(at: path) }
+                    await index.refresh(all, first: first, complete: complete, meter: meter) { path in try await store.readText(at: path) }
                 }
             }
             guard !Task.isCancelled else { return }
@@ -3251,7 +3258,8 @@ final class LibraryModel: ObservableObject {
                 let conflict = try await store.createNote(
                     named: FolderStore.conflictName(for: name),
                     in: Paths.directory(of: path), text: written)
-                draftPath = conflict
+                // `draftPath` 는 아래에서 **노트가 그대로인지 본 뒤에** 넣는다 (350) — 쓰는 사이 다른 노트가 열렸으면
+                // 그 노트의 다음 저장이 이 충돌 사본으로 갈 뻔했다.
                 path = conflict
                 conflictPath = conflict
                 let shown = conflict.split(separator: "/").last.map(String.init) ?? conflict
@@ -3264,6 +3272,7 @@ final class LibraryModel: ObservableObject {
                 log("저장하는 사이 노트가 바뀌어 화면 상태는 그대로 둠: \(path)")
                 return
             }
+            if let conflictPath { draftPath = conflictPath }
             draftStamp = await store.stamp(of: path)
             // **내 저장도 폴더 시각을 바꾼다** (216, 2026-10-06 사용자 진단 — 최근 일에 *폴더가 바뀌어 목록을 다시 읽음* 이 3~4초마다).
             // 파일을 원자적으로 갈아 끼우면 폴더 안의 항목이 바뀌어 폴더 시각이 움직인다. 적어 두지 않으면 3초 지켜보기가 그것을
@@ -3795,6 +3804,30 @@ final class LibraryModel: ObservableObject {
                 log("다시 읽는 사이에 글이 바뀌어 물러남: \(note.relativePath)")
                 return
             }
+            // **도장도 넣기 전에 잰다** (350). 예전에는 `draftPath` 를 새 노트로 바꾼 **뒤에** 도장을 기다렸다 — 그 사이 편집기는 아직
+            // 앞 노트를 보여 주고 있어(정체성이 아래에서 바뀐다), 친 글자가 새 노트 자리의 `draft` 로 들어갈 틈이 있었다.
+            let stamp = await store.stamp(of: note.relativePath)
+            // **350 — 기다리는 사이에 세상이 바뀌었나.** 저장 → 읽기 → 도장을 기다리는 1~2초 동안 편집기는 앞 노트 그대로다.
+            // ① 그 사이 다른 노트를 골랐으면(이 읽기는 취소됐다) 넣지 않는다 — 늦게 온 옛 노트가 새 노트를 덮을 수 있었다.
+            guard !Task.isCancelled, selectedNote?.relativePath == note.relativePath else {
+                log("여는 사이 다른 노트를 골라 이번 열기를 버림: \(note.relativePath)")
+                return
+            }
+            // ② 그 사이 **앞 노트에 친 글자**가 있으면 먼저 쓴다. 예전에는 아래의 `draft = text` · `isDirty = false` 가 그 글자를 덮어
+            // 파일에 가지 않았다 (아이패드 외장 자판 ⌘↓ 뒤 바로 칠 때). 그래도 못 썼으면 **앞 노트에 머문다** — 글자를 버리지 않는다.
+            if note.relativePath != draftPath, draftPath != nil, isDirty || isWriting {
+                log("여는 사이 앞 노트에 친 글자를 먼저 저장: \(draftPath ?? "")")
+                await save()
+                guard !Task.isCancelled, selectedNote?.relativePath == note.relativePath else {
+                    log("여는 사이 다른 노트를 골라 이번 열기를 버림: \(note.relativePath)")
+                    return
+                }
+                if isDirty, let staying = draftPath, staying != note.relativePath {
+                    log("앞 노트를 아직 저장하지 못해 그 노트에 머묾: \(staying)")
+                    selectedNoteID = staying
+                    return
+                }
+            }
             let isUTF8 = encoding == .utf8
             if let encoding, !isUTF8 {
                 log("UTF-8 이 아닌 파일을 \(FolderStore.encodingName(encoding)) 로 읽음: \(note.relativePath)")
@@ -3816,7 +3849,7 @@ final class LibraryModel: ObservableObject {
             noteText = text
             draft = text
             draftPath = note.relativePath
-            draftStamp = await store.stamp(of: note.relativePath)
+            draftStamp = stamp
             isDirty = false
             // **다른 노트로 갈 때만 정체성을 바꾼다** (103). 정체성이 바뀌면 편집기는
             // 글을 **묻지 않고** 갈아 끼운다 — 한글을 조합하는 중이었다면 그 자리에서

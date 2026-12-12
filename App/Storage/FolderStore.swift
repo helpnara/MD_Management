@@ -81,6 +81,8 @@ actor FolderStore {
 
         var notes: [NoteSummary] = []
         var subfolders: [String] = []
+        var listed = false
+        defer { if !listed { scanFailed = true } }   // 351 — 못 읽은 폴더를 *빈 폴더* 로 믿지 않게
         coordinateRead(folder) { url in
             let keys: [URLResourceKey] = [
                 .isDirectoryKey, .contentModificationDateKey, .fileSizeKey,
@@ -90,6 +92,7 @@ actor FolderStore {
                 at: url, includingPropertiesForKeys: keys,
                 options: includingHidden ? [] : [.skipsHiddenFiles]
             ) else { return }
+            listed = true
 
             for entry in entries {
                 let name = Paths.normalized(entry.lastPathComponent)
@@ -117,6 +120,17 @@ actor FolderStore {
     }
 
     /// 폴더 **전체**의 노트 — 하위 폴더까지, 숨김은 빼고. 색인이 쓴다 (ADR-0003). 폴더마다 목록을 한 번만 읽는다 (256).
+    /// **목록 읽기가 한 번이라도 실패했나** (351). `scan` 이 세운다 — 앱을 켤 때 iCloud · 고른 폴더가 아직 안 열렸으면 목록이 비거나 모자란다.
+    private var scanFailed = false
+
+    /// 폴더 전체의 노트와 **빠짐없이 읽었는지** (351). 색인은 모자란 목록을 *지워진 노트* 로 읽고 줄을 다 지웠다 —
+    /// 다음 새로 고침이 처음부터 다시 색인했다(1만 개면 1분). 다 못 읽었으면 지우기를 건너뛴다.
+    func allNotesChecked() -> (notes: [NoteSummary], complete: Bool) {
+        scanFailed = false
+        let notes = allNotes()
+        return (notes, !scanFailed)
+    }
+
     func allNotes() -> [NoteSummary] {
         var result: [NoteSummary] = []
         var pending = [""]
@@ -396,6 +410,8 @@ actor FolderStore {
                     }
                 }
                 let temporary = try Self.replacementScratch(for: url).appendingPathExtension("md")
+                // 351 — 교체 전용 폴더는 부를 때마다 새로 생긴다. 다 쓰면 걷는다 (예전에는 저장마다 빈 폴더가 쌓였다).
+                defer { try? FileManager.default.removeItem(at: temporary.deletingLastPathComponent()) }
                 try text.write(to: temporary, atomically: true, encoding: .utf8)
                 if FileManager.default.fileExists(atPath: url.path) {
                     _ = try FileManager.default.replaceItemAt(url, withItemAt: temporary)
@@ -618,6 +634,7 @@ actor FolderStore {
             do {
                 // 글과 같은 까닭으로 같은 볼륨의 교체 전용 폴더에 · 같은 조정 옵션으로 (위 `writeText`).
                 let temporary = try Self.replacementScratch(for: url)
+                defer { try? FileManager.default.removeItem(at: temporary.deletingLastPathComponent()) }   // 351
                 try data.write(to: temporary, options: .atomic)
                 if FileManager.default.fileExists(atPath: url.path) {
                     _ = try FileManager.default.replaceItemAt(url, withItemAt: temporary)
@@ -1013,8 +1030,50 @@ actor FolderStore {
             moved += 1
             meter.tick(moved, of: files.count)
         }
-        try remove(folderURL)
+        // **349 — 폴더를 통째로 지우기 전에 남은 것을 본다.** 위 훑기는 숨김 파일을 건너뛴다. 그런데 iCloud 에서 아직 안 내려온 노트는
+        // 기기에 **숨김 자리표시**(`.이름.md.icloud`)로만 있다 — 예전에는 그것이 휴지통을 거치지 않고 폴더와 함께 지워졌다.
+        // 목록을 못 읽은 하위 폴더 · 훑은 뒤 막 내려온 파일도 같았다. 남은 파일은 **원래 이름 그대로** 휴지통의 같은 자리로 옮긴다
+        // (`uniqueRelativePath` 는 앞의 점을 떼므로 자리표시를 망가뜨린다). 하나라도 못 옮기면 **폴더를 지우지 않고 남긴다.**
+        var kept = 0
+        for file in leftoverFiles(under: relativePath) {
+            let target = root.appendingPathComponent(".trash/" + file.folder + "/" + file.rawName)
+            if FileManager.default.fileExists(atPath: target.path) {
+                kept += 1
+                continue
+            }
+            do {
+                try move(from: file.url, to: target)
+            } catch {
+                kept += 1
+            }
+        }
+        if kept == 0, leftoverFiles(under: relativePath).isEmpty {
+            try remove(folderURL)
+        }
         return moved
+    }
+
+    /// 폴더 아래에 남은 파일 — **숨김 파일까지** (349). 폴더는 세지 않고, 운영 체제가 두는 `.DS_Store` 는 남은 것으로 치지 않는다.
+    /// 이름은 디스크의 것 그대로(`rawName`) — iCloud 자리표시는 이름이 곧 원래 파일과의 연결이다.
+    private func leftoverFiles(under relativePath: String) -> [(url: URL, folder: String, rawName: String)] {
+        var found: [(url: URL, folder: String, rawName: String)] = []
+        var pending = [relativePath]
+        while let folder = pending.popLast() {
+            let url = root.appendingPathComponent(folder)
+            guard let entries = try? FileManager.default.contentsOfDirectory(
+                at: url, includingPropertiesForKeys: [.isDirectoryKey], options: []
+            ) else { continue }
+            for entry in entries {
+                let raw = entry.lastPathComponent
+                if (try? entry.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
+                    pending.append(folder + "/" + raw)
+                    continue
+                }
+                if raw == ".DS_Store" { continue }
+                found.append((entry, folder, raw))
+            }
+        }
+        return found
     }
 
     /// 파일명이 바뀌었을 때 **첫 줄 `# 제목` 을 파일명으로 맞춘다** (54 의 반대 방향).

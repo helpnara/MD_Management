@@ -66,10 +66,13 @@ enum MarkdownStyler {
         }
         // **코드 울타리가 생기거나 없어지면 그 아래가 다 바뀐다** (200). 울타리 줄 수가 달라졌을 때만 글 끝까지 —
         // 코드 안에서 글자를 칠 때마다 아래를 다 칠하지는 않는다 (S11). 주석(`<!--` · `-->`)도 같다 (326) — 그 줄 수도 함께 센다.
-        let fenceCount = countFences(in: text, from: header)
-        if let fences, fences.pointee != fenceCount {
-            touched = NSUnionRange(touched, NSRange(location: touched.location, length: text.length - touched.location))
-            fences.pointee = fenceCount
+        // 352 — 셈을 받을 곳이 없으면(커서 옮기기의 숨기기 · 드러내기) 세지 않는다. 예전에는 세고 버렸다 — 글 전체를 줄마다 훑는 셈이다.
+        if let fences {
+            let fenceCount = countFences(in: text, from: header)
+            if fences.pointee != fenceCount {
+                touched = NSUnionRange(touched, NSRange(location: touched.location, length: text.length - touched.location))
+                fences.pointee = fenceCount
+            }
         }
         // **줄 문맥** (198) — 밑줄(`---` · `===`)이 받친 글은 제목이고, 글 바로 밑의 `2. ` 는 목록이 아니다. 줄 하나로는
         // 모르는 일이라 **글 덩이**(빈 줄 사이)를 함께 본다. 다만 덩이 전체를 칠하지는 않는다 — 한 번 엔터로만 줄을 나눈

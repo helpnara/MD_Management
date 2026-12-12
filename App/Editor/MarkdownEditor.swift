@@ -627,13 +627,25 @@ struct MarkdownEditor: UIViewRepresentable {
         /// 되풀이되는 제목 줄 — 글이 바뀌면 다시 센다. 스크롤마다 글 전체를 훑지 않으려고 붙들어 둔다.
         private var repeatedTitleKnown = false
         private var repeatedTitleLine: Int?
+        /// **제목 줄 끝까지의 앞머리** (352). 제목 줄은 *첫 의미 있는 줄* 이라 그 아래를 고쳐도 바뀌지 않는다 — 앞머리가 그대로면
+        /// 다시 세지 않는다. 예전에는 글자마다 셈이 풀려, 스크롤 · 엔터마다 문서 전체를 여러 번 훑었다(큰 노트에서 치는 것이 느려질 수 있었다).
+        /// 줄바꿈으로 끝나야만 붙든다 — 마지막 줄이 제목이면 그 뒤에 친 글자가 제목을 바꾼다.
+        private var titleHead: String?
+        /// 제목 줄 끝(줄바꿈 앞)의 UTF-16 자리. 스크롤마다 줄을 다시 세지 않는다.
+        private var titleEnd = 0
+
+        /// 노트 · 파일 이름 · 글이 통째로 바뀌었다 — 앞머리도 버린다.
+        private func forgetTitle() {
+            repeatedTitleKnown = false
+            titleHead = nil
+        }
         /// 도구 줄에 찍히는 이름의 출처 — 이 노트의 파일 경로. *겹치나* 는 본문 첫 줄과 **이 이름**을 견준다 (빌드 167 — 머리말 `title:` 로 견줘 틀렸다).
         private var titlePath: String?
 
         func titleFileChanged(_ path: String?, in view: UITextView) {
             guard path != titlePath else { return }
             titlePath = path
-            repeatedTitleKnown = false
+            forgetTitle()
             DispatchQueue.main.async { [weak self, weak view] in
                 guard let view else { return }
                 self?.reportTitleAway(view)
@@ -642,7 +654,7 @@ struct MarkdownEditor: UIViewRepresentable {
 
         /// 노트를 갈아 끼우면 처음부터 다시 잰다 — 같은 값이어도 한 번은 알린다(모델은 노트를 바꿀 때 제목을 숨겨 둔다).
         private func resetTitleAway(_ view: UITextView) {
-            repeatedTitleKnown = false
+            forgetTitle()
             lastTitleAway = nil
             DispatchQueue.main.async { [weak self, weak view] in
                 guard let view else { return }
@@ -653,17 +665,31 @@ struct MarkdownEditor: UIViewRepresentable {
         func reportTitleAway(_ view: UITextView) {
             // **그려지기 전에는 재지 않는다** (빌드 167 아이패드 — 크기 0 에서 잰 값이 *밀려났다* 로 남았다). 크기가 잡히면 `onLayoutChanged` 로 다시 온다.
             guard view.window != nil, view.bounds.height > 0 else { return }
+            let whole = view.textStorage.string as NSString
+            if !repeatedTitleKnown, let head = titleHead {
+                let headLength = (head as NSString).length
+                if headLength <= whole.length, whole.substring(to: headLength) == head { repeatedTitleKnown = true }   // 352
+            }
             if !repeatedTitleKnown {
                 repeatedTitleKnown = true
-                repeatedTitleLine = titlePath.flatMap { FrontMatterParser.repeatedTitleLine(of: view.textStorage.string, fileName: $0) }
+                titleHead = nil
+                let text = view.textStorage.string
+                if let source = FrontMatterParser.titleSourceLine(of: text) {
+                    repeatedTitleLine = titlePath.flatMap { FrontMatterParser.repeatedTitleLine(of: text, fileName: $0) }
+                    let start = min(Self.utf16Offset(ofLine: source, in: whole), whole.length)
+                    let lineEnd = NSMaxRange(whole.lineRange(for: NSRange(location: start, length: 0)))
+                    var end = lineEnd
+                    while end > start, whole.character(at: end - 1) == 10 || whole.character(at: end - 1) == 13 { end -= 1 }
+                    titleEnd = end
+                    if lineEnd > end, whole.character(at: lineEnd - 1) == 10 { titleHead = whole.substring(to: lineEnd) }
+                } else {
+                    repeatedTitleLine = nil
+                }
             }
             var away = true
             var measured = ""
-            if let line = repeatedTitleLine {
-                let whole = view.textStorage.string as NSString
-                let start = min(Self.utf16Offset(ofLine: line, in: whole), whole.length)
-                var end = NSMaxRange(whole.lineRange(for: NSRange(location: start, length: 0)))
-                while end > start, whole.character(at: end - 1) == 10 || whole.character(at: end - 1) == 13 { end -= 1 }
+            if repeatedTitleLine != nil {
+                let end = min(titleEnd, whole.length)
                 // 줄 끝의 커서 자리 — 긴 제목이 두 줄로 접혀도 마지막 줄의 아래 끝이다. 잴 수 없으면 숨긴 채 둔다(본문에 제목이 있다).
                 if let position = view.position(from: view.beginningOfDocument, offset: end) {
                     let rect = view.caretRect(for: position)
@@ -776,7 +802,12 @@ struct MarkdownEditor: UIViewRepresentable {
                 if lastLinkQuery != nil { lastLinkQuery = nil; onLinkQuery(nil) }
                 return
             }
-            let found = NoteLinking.query(in: textView.textStorage.string, caret: selection.location)
+            // **352 — 커서가 선 줄만 넘긴다.** `query` 는 줄 하나 안(방아쇠 ~ 커서)만 보는데, 예전에는 커서가 움직일 때마다
+            // 문서 전체를 배열로 복사했다(큰 노트에서 치는 것이 무거워질 수 있었다). 결과 자리는 문서 기준으로 되돌린다.
+            let whole = textView.textStorage.string as NSString
+            let line = Self.lines(around: NSRange(location: selection.location, length: 0), in: whole)
+            let found = NoteLinking.query(in: whole.substring(with: line), caret: selection.location - line.location)
+                .map { NoteLinking.Query(start: $0.start + line.location, length: $0.length, text: $0.text, trigger: $0.trigger) }
             guard found != lastLinkQuery else { return }
             lastLinkQuery = found
             onLinkQuery(found)
@@ -825,8 +856,11 @@ struct MarkdownEditor: UIViewRepresentable {
         private func reportActiveFormats(_ textView: UITextView) {
             guard !isComposing, textView.markedTextRange == nil else { return }
             let selection = textView.selectedRange
-            let active = Formatting.active(in: textView.textStorage.string,
-                                           start: selection.location, length: selection.length)
+            // 352 — 고른 구간이 걸친 줄만. `active` 는 고른 글 양옆에 **붙어 있는** 표시만 세고 줄바꿈을 넘지 않는다 — 결과가 같다.
+            let whole = textView.textStorage.string as NSString
+            let span = Self.lines(around: selection, in: whole)
+            let active = Formatting.active(in: whole.substring(with: span),
+                                           start: selection.location - span.location, length: selection.length)
             guard active != lastActive else { return }
             lastActive = active
             onActive(active)
@@ -907,7 +941,7 @@ struct MarkdownEditor: UIViewRepresentable {
             let offset = view.contentOffset
             note("열린 노트의 글을 갈아 끼움 — \((view.text as NSString).length)자 → \((text as NSString).length)자")
             view.text = text
-            repeatedTitleKnown = false      // 347 — 다른 기기의 고침이 제목 줄을 바꿨을 수 있다
+            forgetTitle()      // 347 — 다른 기기의 고침이 제목 줄을 바꿨을 수 있다
             // 글을 통째로 갈아 끼웠다 — 옛 글의 자리를 가리키는 되돌리기 기록은 이제 틀린 자리다 (226).
             view.undoManager?.removeAllActions()
             let length = (text as NSString).length
@@ -1013,6 +1047,18 @@ struct MarkdownEditor: UIViewRepresentable {
                 index += 1
             }
             return count
+        }
+
+        /// **구간이 걸친 줄들** (352) — 앞의 `\n` 다음부터 뒤의 `\n` 앞까지. 줄은 `\n` 으로만 나눈다(Core 와 같은 셈).
+        static func lines(around range: NSRange, in whole: NSString) -> NSRange {
+            let length = whole.length
+            let low = min(max(range.location, 0), length)
+            let high = min(max(NSMaxRange(range), low), length)
+            let before = whole.range(of: "\n", options: [.literal, .backwards], range: NSRange(location: 0, length: low))
+            let start = before.location == NSNotFound ? 0 : NSMaxRange(before)
+            let after = whole.range(of: "\n", options: .literal, range: NSRange(location: high, length: length - high))
+            let end = after.location == NSNotFound ? length : after.location
+            return NSRange(location: start, length: max(0, end - start))
         }
 
         /// 줄 번호 → 그 줄 첫 글자의 자리(UTF-16). 줄이 모자라면 글 끝.
@@ -1219,8 +1265,11 @@ struct MarkdownEditor: UIViewRepresentable {
             let caret = view.isFirstResponder
                 ? min(max(view.selectedRange.location, 0), text.length) : nil
             isStyling = true
+            // 352 — 한 묶음으로. 예전에는 문단마다 따로 알려 글자 크기를 바꿀 때 큰 노트에서 길게 멈췄다.
+            storage.beginEditing()
             headerLength = MarkdownStyler.restyleAll(storage, with: sheet, fences: &fenceCount,
                                                      cursor: caret ?? MarkdownStyler.noCursor)
+            storage.endEditing()
             isStyling = false
             focus = MarkerFocus.afterWholeRepaint(cursor: caret.map { paragraph(at: $0, in: text) })
         }
