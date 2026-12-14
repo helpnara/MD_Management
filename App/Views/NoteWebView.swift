@@ -60,6 +60,12 @@ struct NoteWebView: UIViewRepresentable {
         webView.isFindInteractionEnabled = true
         // 347 — 스크롤을 지켜보며 제목 블록이 밀려났는지 잰다. 웹 화면의 스크롤 대리자는 웹 화면 것이라 갈아 끼우지 않는다 (스크롤 막대와 같은 길).
         let coordinator = context.coordinator
+        // 360 — **앞으로 돌아올 때 비었나 묻는다** (안전망). 웹 화면 프로세스가 끝났다는 알림이 늦거나 안 와도 다시 그린다.
+        coordinator.webView = webView
+        coordinator.activeObservation = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak coordinator] _ in
+            MainActor.assumeIsolated { coordinator?.checkStillDrawn() }
+        }
         coordinator.offsetObservation = webView.scrollView.observe(\.contentOffset, options: []) { [weak coordinator] scrollView, _ in
             MainActor.assumeIsolated { coordinator?.reportTitleAway(scrollView) }
         }
@@ -125,8 +131,19 @@ struct NoteWebView: UIViewRepresentable {
         webView.loadHTMLString(html, baseURL: URL(string: "\(MarkdownHTML.scheme)://note/"))
     }
 
+    static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
+        if let token = coordinator.activeObservation {
+            NotificationCenter.default.removeObserver(token)
+            coordinator.activeObservation = nil
+        }
+    }
+
     @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate {
+        /// 다시 그릴 때 쓸 웹 화면 (360).
+        weak var webView: WKWebView?
+        /// 앱이 앞으로 돌아올 때의 알림 (360).
+        var activeObservation: NSObjectProtocol?
         let schemeHandler = NoteSchemeHandler()
         var onOpen: (NoteLinkAction) -> Void
         var loadedHTML: String?
@@ -307,6 +324,40 @@ struct NoteWebView: UIViewRepresentable {
                 + scrollView.adjustedContentInset.top + scrollView.adjustedContentInset.bottom
             guard range > 0 else { return 0 }
             return min(1, max(0, Double(top / range)))
+        }
+
+        // MARK: 웹 화면이 비었을 때 (360)
+
+        /// **웹 화면을 그리던 프로세스가 끝났다** (360, 2026-12-14 사용자 — *다른 앱에서 작업하다 돌아오면 가장 최근에 읽은 노트의 내용이 안
+        /// 보이는 경우 · 다른 노트를 눌렀다 다시 고르면 나타난다*). 앱이 뒤로 가 있는 동안 iOS 가 메모리를 정리하며 이 프로세스를 끝내면 웹 화면이 빈다.
+        /// 예전에는 이 알림을 받지 않았고, 갱신은 *같은 HTML 이면 다시 싣지 않는다* 라 빈 채로 남았다. 들고 있는 페이지를 그 자리에서 다시 싣는다.
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            reloadAfterLoss(webView, why: "웹 화면 프로세스가 끝남")
+        }
+
+        /// 앞으로 돌아왔을 때 페이지가 그려져 있나 묻는다 — 비었거나 대답이 없으면 다시 싣는다 (안전망).
+        func checkStillDrawn() {
+            guard let webView, isLoaded, let html = loadedHTML, !html.isEmpty else { return }
+            webView.evaluateJavaScript("document.body ? document.body.childElementCount : 0") { [weak self, weak webView] value, error in
+                guard Thread.isMainThread else { return }
+                MainActor.assumeIsolated {
+                    guard let self, let webView else { return }
+                    let count = (value as? NSNumber)?.intValue ?? 0
+                    guard error != nil || count == 0 else { return }
+                    self.reloadAfterLoss(webView, why: "앞으로 돌아와 보니 비어 있음")
+                }
+            }
+        }
+
+        private func reloadAfterLoss(_ webView: WKWebView, why: String) {
+            guard let html = loadedHTML, !html.isEmpty else { return }
+            onLog("읽기 화면을 다시 그림 — \(why)")      // 최근 일 — 고친 뒤에도 생기면 기록으로 본다
+            let top = webView.scrollView.contentOffset.y + webView.scrollView.adjustedContentInset.top
+            keptOffset = top > 0 ? top : nil       // 보던 높이로 돌아간다 (다 뜬 뒤 `didFinish` 가)
+            isLoaded = false
+            titleBottom = nil
+            lastTitleAway = nil
+            webView.loadHTMLString(html, baseURL: URL(string: "\(MarkdownHTML.scheme)://note/"))
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
