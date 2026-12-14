@@ -393,7 +393,15 @@ final class MarkdownTextView: UITextView {
         let lineStart = targetStart + target.characterRange.location
         let lineEnd = targetStart + lineLength
         var result = min(max(targetStart + offset, lineStart), min(lineEnd, text.length))
-        if result > lineStart, result == lineEnd, text.character(at: result - 1) == 0x0A { result -= 1 }
+        if result > lineStart, result == lineEnd, text.character(at: result - 1) == 0x0A {
+            result -= 1
+        } else if result > lineStart, result == lineEnd, result < text.length {
+            // **359 — 화면 폭으로 접힌 줄의 끝은 다음 줄 첫머리와 같은 자리다** (2026-12-14 사용자 — *링크가 있는 개요에서 커서가 위가 끝인 것처럼
+            // 더 이상 위로 이동이 안 된다 · 좌우로 옮기다 보면 다시 올라간다*). 목표 줄이 커서 가로 자리보다 짧아 그 끝으로 보내면, 커서는 **지금 줄 맨 앞**에
+            // 그대로 서고 다음 ↑ 도 같은 계산을 되풀이했다(↓ 는 두 줄을 건너뛸 수 있었다). 링크 항목은 주소가 드러나 길게 접히고 개요의 접힌 줄은 들여 시작해
+            // 짧아 잘 났다. 그 줄의 **마지막 글자 앞**에 둔다 — 여러 칸 글자(한글 조합 · 이모지)는 통째로.
+            result = max(lineStart, text.rangeOfComposedCharacterSequence(at: result - 1).location)
+        }
         verticalGoal = (result, goalX)
         return result
     }
