@@ -1,0 +1,2 @@
+• Fixed the cursor getting stuck or skipping lines when moving with the ↑ and ↓ keys on a hardware keyboard through long, wrapped paragraphs (such as outline items with links).
+• Fixed the note you were reading sometimes appearing blank after returning from another app.
