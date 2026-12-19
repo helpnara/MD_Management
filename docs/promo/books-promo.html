@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>올해 읽을 책 12권 — 느린 여백 (2027 틀 첫 편)</title>
+<!-- 2027 틀 (People_mgmt docs/promo/template-2027 · 2026-12-19 사용자 *27년에 맞게 디자인 개편*) 첫 편.
+     첫 장면 = 큰 숫자 하나(명조 · 앱 색) + 물음 + 장면 칸 · 바탕은 앱 옅은 색 · 끝 장면은 세 앱 같은 꼴.
+     말은 코드로 확인: 쓰기 화면의 목록 표시(- [ ])는 본문 색으로 남고 링크 표시는 커서가 없는 줄에서 숨는다(MarkdownStyler 455~470) · 줄 앞 - [ ] = 할 일 상자 · 읽기 화면에서 눌러 체크([x]) · [[ 로 노트 링크(표준 마크다운 [이름](이름.md)) ·
+     ··· → 노트 정보 — 할 일 머리 아래 끝낸 일 n / m · 링크 · 사진 머리 아래 링크(RootView 2300~ · NoteStats).
+     책 제목 · 문장은 지어낸 것. 하루 10쪽 = 300쪽 × 12권 ÷ 365일 = 9.86 (파이썬 대조 · 예시). -->
+<style>
+@font-face{font-family:K;font-weight:500;src:url(fonts/NotoSansKR-500.ttf)}@font-face{font-family:K;font-weight:700;src:url(fonts/NotoSansKR-700.ttf)}@font-face{font-family:K;font-weight:900;src:url(fonts/NotoSansKR-900.ttf)}
+@font-face{font-family:S;font-weight:500;src:url(fonts/NotoSerifKR-500.ttf)}@font-face{font-family:S;font-weight:700;src:url(fonts/NotoSerifKR-700.ttf)}@font-face{font-family:S;font-weight:900;src:url(fonts/NotoSerifKR-900.ttf)}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--c:#4F8A3A;--s:#EAF2E4;--ink:#23201C;--paper:#F5F1E8;--mute:#6E675D;--faint:#8C8477;--line:#E4DCCD}
+body{width:1080px;height:1920px;overflow:hidden;font-family:K;color:var(--ink);background:var(--paper)}
+.sc{position:absolute;inset:0;opacity:0;overflow:hidden;background:var(--paper)}
+.bar{position:absolute;top:0;left:0;right:0;height:16px;background:var(--c);z-index:5}
+.kick{position:absolute;top:92px;left:84px;right:84px;display:flex;justify-content:space-between;align-items:center;font-size:36px;font-weight:700;color:var(--c)}
+.kick i{display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--c);margin-right:16px;vertical-align:middle}
+.kick span:last-child{font-family:S;font-weight:700;color:var(--faint)}
+/* 첫 장면 */
+#s0{background:var(--s)}
+.big{position:absolute;left:84px;right:84px;top:300px;font-family:S;font-weight:900;font-size:260px;line-height:1;letter-spacing:-8px;color:var(--c);white-space:nowrap}
+.q{position:absolute;left:84px;right:84px;top:620px;font-weight:900;font-size:80px;line-height:1.3;letter-spacing:-1.5px;word-break:keep-all}
+.rule{position:absolute;left:84px;width:120px;top:1000px;height:8px;background:var(--ink)}
+.hint{position:absolute;left:84px;right:84px;top:1050px;font-size:42px;font-weight:500;color:var(--mute);line-height:1.5;word-break:keep-all}
+.card{position:absolute;left:84px;right:84px;bottom:170px;background:#fff;border-radius:40px;border:3px solid var(--line);padding:54px 60px}
+.card h4{font-family:S;font-weight:900;font-size:50px;margin-bottom:26px}
+.task{font-size:44px;line-height:1.9;color:#3A3631;display:flex;align-items:center;gap:22px}
+.box{width:46px;height:46px;border:4px solid var(--c);border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.box.on{background:var(--c)}.box.on::after{content:"";width:12px;height:22px;border:solid #fff;border-width:0 6px 6px 0;transform:rotate(45deg) translate(-2px,-3px)}
+.lk{color:var(--c);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:8px}
+.more{font-size:36px;color:var(--faint);margin-top:12px}
+/* 셈 */
+.calc{position:absolute;left:84px;right:84px;top:330px}
+.calc .row{display:flex;align-items:baseline;gap:26px;font-size:60px;font-weight:700;margin-bottom:46px;opacity:0}
+.calc .row b{font-family:S;font-weight:900;font-size:130px;color:var(--c);letter-spacing:-3px}
+.calc .row small{font-size:44px;color:var(--mute);font-weight:500}
+.calc .res{margin-top:70px;padding-top:50px;border-top:8px solid var(--ink);font-weight:900;font-size:76px;line-height:1.35;opacity:0;word-break:keep-all}
+.calc .res em{font-style:normal;color:var(--c)}
+.calc .fine{font-size:34px;color:var(--faint);margin-top:30px;opacity:0}
+/* 앱 화면 장면 */
+.tcap{position:absolute;left:84px;right:84px;top:150px;font-family:S;font-weight:900;font-size:70px;line-height:1.3;word-break:keep-all}
+.tcap em{font-style:normal;color:var(--c)}
+.phone{position:absolute;left:150px;width:780px;top:430px;height:1240px;border-radius:72px;border:16px solid var(--ink);overflow:hidden;background:#FAF7F0}
+.st{height:92px;display:flex;justify-content:space-between;align-items:center;padding:0 48px;font-size:30px;font-weight:700}
+.nav{height:96px;display:flex;align-items:center;justify-content:space-between;padding:0 36px;border-bottom:2px solid #ECE6DB}
+.nav .seg{display:flex;background:#EFE9DE;border-radius:22px;padding:6px}
+.nav .seg span{font-size:30px;font-weight:700;padding:10px 30px;border-radius:18px;color:var(--mute)}
+.nav .seg span.on{background:#fff;color:var(--ink)}
+.nav .dots{font-size:44px;font-weight:900;color:var(--c);letter-spacing:2px}
+.doc{padding:40px 52px}
+.doc h3{font-family:S;font-weight:900;font-size:62px;margin-bottom:30px}
+.doc .task{font-size:40px;line-height:1.95}
+.doc p{font-size:40px;line-height:1.7;color:#3A3631;word-break:keep-all}
+.src{font-size:36px;line-height:1.95;color:#3A3631;font-family:K}
+.src .m{color:var(--ink)}
+.pop{position:absolute;left:90px;right:90px;top:520px;background:#fff;border-radius:26px;box-shadow:0 18px 50px rgba(0,0,0,.18);border:2px solid #E7E0D3;padding:18px 0;opacity:0}
+.pop div{font-size:36px;padding:16px 34px}.pop div.on{background:var(--s);color:var(--c);font-weight:700}
+.step{position:absolute;left:84px;bottom:110px;display:flex;align-items:center;gap:22px;font-size:42px;font-weight:700}
+.step b{width:74px;height:74px;border-radius:50%;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-family:S;font-size:42px;flex:none}
+.tap{position:absolute;width:110px;height:110px;border-radius:50%;background:rgba(79,138,58,.28);border:5px solid var(--c);opacity:0}
+.quote{margin-top:30px;border-left:10px solid var(--c);padding:10px 0 10px 34px;font-family:S;font-weight:700;font-size:44px;line-height:1.6}
+/* 노트 정보 시트 */
+.sheet{position:absolute;left:0;right:0;bottom:0;height:900px;background:#F3EEE5;border-radius:44px 44px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.12);padding:34px 40px}
+.sheet .grab{width:110px;height:12px;border-radius:6px;background:#CFC6B6;margin:0 auto 26px}
+.sheet h5{text-align:center;font-size:38px;font-weight:700;margin-bottom:30px}
+.sheet .hd{font-size:28px;font-weight:700;color:var(--faint);margin:26px 20px 12px}
+.sheet .grp{background:#fff;border-radius:24px}
+.sheet .r{display:flex;justify-content:space-between;font-size:38px;padding:26px 30px;border-bottom:2px solid #F0EBE2}
+.sheet .r:last-child{border:none}.sheet .r b{font-weight:700}
+.hl{position:absolute;border:7px solid var(--c);border-radius:26px;opacity:0}
+/* 메시지 */
+#s5{background:var(--ink)}
+.msg{position:absolute;left:84px;right:84px;top:600px;text-align:left}
+.msg div{font-family:S;font-weight:900;font-size:84px;line-height:1.3;color:var(--paper);opacity:0;letter-spacing:-1.5px}
+.msg div em{font-style:normal;color:#A9D58F}
+.msg p{font-size:46px;color:#B9B1A4;margin-top:70px;opacity:0;line-height:1.5}
+/* 끝 장면 */
+#s6{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#s6 img{width:280px;height:280px;border-radius:64px;box-shadow:0 20px 50px rgba(0,0,0,.15)}
+#s6 .nm{font-family:S;font-weight:900;font-size:128px;margin-top:56px;letter-spacing:-2px}
+#s6 .ms{font-size:44px;color:var(--mute);margin-top:24px;line-height:1.5}
+#s6 .pill{margin-top:80px;background:var(--ink);color:#fff;font-size:46px;font-weight:700;border-radius:999px;padding:30px 64px}
+#s6 .pill i{font-style:normal;color:#A9D58F}
+#s6 .fine{font-size:32px;color:var(--faint);margin-top:28px}
+.series{position:absolute;bottom:120px;left:0;right:0;display:flex;justify-content:center;gap:44px;font-size:32px;font-weight:700;color:#A79F92}
+.series span::before{content:"";display:inline-block;width:18px;height:18px;border-radius:50%;background:currentColor;margin-right:12px;vertical-align:middle}
+.series .on{color:var(--ink)}
+.foot{position:absolute;bottom:56px;left:84px;right:84px;font-size:26px;color:var(--faint);text-align:center}
+</style></head><body>
+
+<!-- 0 첫 장면 -->
+<section class="sc" id="s0"><div class="bar"></div>
+  <div class="kick"><span><i></i>느린 여백</span><span>2027</span></div>
+  <div class="big" id="n0">12권</div>
+  <div class="q" id="q0">올해 읽을 책 12권,<br>12월에 몇 권 남을까요?</div>
+  <div class="rule"></div>
+  <div class="hint" id="h0">작년 목록은 어디에 적어 두셨나요?</div>
+  <div class="card" id="k0"><h4>2027 독서</h4>
+    <div class="task"><span class="box"></span><span class="lk">느린 산책</span></div>
+    <div class="task"><span class="box"></span><span class="lk">바다의 문법</span></div>
+    <div class="task"><span class="box"></span><span class="lk">오래된 숲의 시간</span></div>
+    <div class="more">… 9권 더</div></div>
+</section>
+
+<!-- 1 셈 -->
+<section class="sc" id="s1"><div class="bar"></div>
+  <div class="kick"><span><i></i>느린 여백</span><span>2027</span></div>
+  <div class="calc">
+    <div class="row" id="r1"><b>300</b>쪽 <small>× 12권</small></div>
+    <div class="row" id="r2"><b>3,600</b>쪽 <small>÷ 365일</small></div>
+    <div class="row" id="r3"><b>10</b>쪽 <small>하루에 약</small></div>
+    <div class="res" id="r4">읽는 건 하루 10쪽,<br>남기는 건 <em>한 줄</em>이면 됩니다</div>
+    <div class="fine" id="r5">한 권 300쪽이라면 — 셈을 보이기 위한 예시</div>
+  </div>
+</section>
+
+<!-- 2 목록 노트 · [[ -->
+<section class="sc" id="s2"><div class="bar"></div>
+  <div class="tcap" id="c2">책 한 권에 노트 한 장<br>목록에서 <em>[[</em> 로 잇기</div>
+  <div class="phone"><div class="st"><span>9:41</span><span>●●●</span></div>
+    <div class="nav"><span style="font-size:40px;color:var(--c)">‹</span><div class="seg"><span>읽기</span><span class="on">쓰기</span></div><span class="dots">···</span></div>
+    <div class="doc"><h3>2027 독서</h3>
+      <div class="src"><span class="m">- [ ] </span><span class="lk">느린 산책</span></div>
+      <div class="src"><span class="m">- [ ] </span><span class="lk">바다의 문법</span></div>
+      <div class="src" id="ty"><span class="m">- [ ] </span><span id="tyt"></span></div>
+    </div>
+    <div class="pop" id="pop"><div class="on">오래된 숲의 시간</div><div>오래된 집</div><div>오래 걷기</div></div>
+  </div>
+  <div class="step" id="st2"><b>1</b>[[ 를 치면 노트 이름이 떠요</div>
+</section>
+
+<!-- 3 읽기 · 체크 · 한 줄 -->
+<section class="sc" id="s3"><div class="bar"></div>
+  <div class="tcap" id="c3">다 읽은 날은 <em>체크</em>,<br>책 노트엔 문장 한 줄</div>
+  <div class="phone"><div class="st"><span>9:41</span><span>●●●</span></div>
+    <div class="nav"><span style="font-size:40px;color:var(--c)">‹</span><div class="seg"><span class="on">읽기</span><span>쓰기</span></div><span class="dots">···</span></div>
+    <div class="doc" id="d3a"><h3>2027 독서</h3>
+      <div class="task"><span class="box on"></span><span class="lk">느린 산책</span></div>
+      <div class="task"><span class="box on"></span><span class="lk">바다의 문법</span></div>
+      <div class="task"><span class="box" id="b3"></span><span class="lk">오래된 숲의 시간</span></div>
+      <div class="task"><span class="box"></span><span class="lk">작은 부엌의 일 년</span></div>
+    </div>
+    <div class="doc" id="d3b" style="position:absolute;top:188px;left:0;right:0;opacity:0;background:#FAF7F0;bottom:0"><h3>오래된 숲의 시간</h3>
+      <p style="color:var(--faint);font-size:34px">1월 9일 다 읽음</p>
+      <div class="quote">나무는 서두르지 않는다. 그래도 해마다 한 겹씩 두꺼워진다.</div>
+    </div>
+    <div class="tap" id="tp3"></div>
+  </div>
+  <div class="step" id="st3"><b>2</b>읽기 화면에서 상자를 눌러 체크</div>
+</section>
+
+<!-- 4 노트 정보 -->
+<section class="sc" id="s4"><div class="bar"></div>
+  <div class="tcap" id="c4"><em>··· → 노트 정보</em><br>몇 권 읽었는지 숫자로</div>
+  <div class="phone"><div class="st"><span>9:41</span><span>●●●</span></div>
+    <div class="nav"><span style="font-size:40px;color:var(--c)">‹</span><div class="seg"><span class="on">읽기</span><span>쓰기</span></div><span class="dots">···</span></div>
+    <div class="doc" style="opacity:.45"><h3>2027 독서</h3>
+      <div class="task"><span class="box on"></span><span class="lk">느린 산책</span></div>
+      <div class="task"><span class="box on"></span><span class="lk">바다의 문법</span></div>
+      <div class="task"><span class="box on"></span><span class="lk">오래된 숲의 시간</span></div></div>
+    <div class="sheet" id="sh4"><div class="grab"></div><h5>노트 정보</h5>
+      <div class="hd">할 일</div><div class="grp"><div class="r" id="rk"><span>끝낸 일</span><b>3 / 12</b></div></div>
+      <div class="hd">링크 · 사진</div><div class="grp"><div class="r"><span>링크</span><b>12</b></div><div class="r"><span>사진 · 첨부</span><b>0</b></div></div>
+    </div>
+    <div class="hl" id="hl4" style="left:40px;right:40px;top:520px;height:116px"></div>
+  </div>
+  <div class="step" id="st4"><b>3</b>12월에 다시 열면, 몇 권 남았는지</div>
+</section>
+
+<!-- 5 메시지 -->
+<section class="sc" id="s5">
+  <div class="msg"><div id="m1">열두 권을 다 읽는 것보다</div><div id="m2"><em>열두 문장이 남는 것</em></div><p id="m3">올해 책 목록, 노트 한 장에서 시작하세요</p></div>
+</section>
+
+<!-- 6 끝 장면 (2027 틀 — 세 앱 같은 꼴) -->
+<section class="sc" id="s6"><div class="bar"></div>
+  <img src="icon.png" alt=""><div class="nm">느린 여백</div><div class="ms">노트는 내 폴더의<br>.md 파일 그대로</div>
+  <div class="pill">App Store 에서 <i>느린 여백</i></div><div class="fine">무료 · iPhone · iPad · 계정 없음</div>
+  <div class="series"><span>느린 부자</span><span class="on">느린 여백</span><span>느린 인연</span></div>
+  <div class="foot">책 제목 · 문장은 지어낸 예시입니다</div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (x,a=0,b=1) => Math.min(b, Math.max(a, x));
+const seg = (t,a,b) => clamp((t-a)/(b-a));
+const out = x => 1-Math.pow(1-x,3);
+const SC = { s0:[0,4.6], s1:[4.6,10.4], s2:[10.4,16.6], s3:[16.6,22.8], s4:[22.8,27.8], s5:[27.8,31.6], s6:[31.6,35.6] };
+const DURATION = 35.6;
+function rise(el,t,a,d=0.7,dy=60){ const p=out(seg(t,a,a+d)); el.style.opacity=p; el.style.transform=`translateY(${(1-p)*dy}px)`; }
+function render(t){
+  for (const [k,[a,b]] of Object.entries(SC)) {
+    const fin = k==='s0' ? 1 : seg(t,a,a+0.35), fo = k==='s6' ? 1 : 1-seg(t,b-0.3,b);
+    $(k).style.opacity = (t>=a-0.001 && t<b+0.001) ? Math.min(fin,fo) : 0;
+  }
+  // 0 — 첫 장면은 처음부터 다 보인다(표지)
+  // 장면 칸도 처음부터 — 표지 프레임에 빠지지 않게
+  // 1 셈
+  let s=SC.s1[0]; rise($('r1'),t,s+0.2); rise($('r2'),t,s+1.1); rise($('r3'),t,s+2.0); rise($('r4'),t,s+3.0,0.7,40); rise($('r5'),t,s+3.6,0.5,20);
+  // 2 목록 · [[
+  s=SC.s2[0]; rise($('c2'),t,s+0.1); rise($('st2'),t,s+0.5,0.6,30);
+  const str='[[오래', n=Math.floor(clamp((t-(s+1.2))*5,0,str.length));
+  $('tyt').innerHTML = t<s+3.6 ? str.slice(0,n)+'<span style="border-left:4px solid #4F8A3A;margin-left:2px"></span>' : '<span style="color:#B7AE9F">[</span>오래된 숲의 시간<span style="color:#B7AE9F">](오래된 숲의 시간.md)</span>';
+  $('pop').style.opacity = (t>s+2.4 && t<s+3.6) ? seg(t,s+2.4,s+2.7) : 0;
+  // 3 읽기 · 체크 · 한 줄
+  s=SC.s3[0]; rise($('c3'),t,s+0.1); rise($('st3'),t,s+0.5,0.6,30);
+  const tp=$('tp3'); tp.style.left='34px'; tp.style.top='480px';
+  tp.style.opacity = (t>s+1.4 && t<s+2.2) ? 1-seg(t,s+1.9,s+2.2) : 0;
+  $('b3').className = t>s+1.8 ? 'box on' : 'box';
+  $('d3b').style.opacity = seg(t,s+3.2,s+3.6);
+  // 4 노트 정보
+  s=SC.s4[0]; rise($('c4'),t,s+0.1); rise($('st4'),t,s+1.8,0.6,30);
+  const p=out(seg(t,s+0.4,s+1.0)); $('sh4').style.transform=`translateY(${(1-p)*900}px)`;
+  $('hl4').style.opacity = seg(t,s+1.3,s+1.6);
+  // 5 메시지
+  s=SC.s5[0]; rise($('m1'),t,s+0.2,0.6,30); rise($('m2'),t,s+0.9,0.6,30); rise($('m3'),t,s+1.9,0.6,20);
+}
+render(0);
+</script>
+</body></html>
