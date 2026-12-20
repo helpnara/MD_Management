@@ -1,0 +1,2 @@
+• When creating a folder, you can now choose where it goes — the top level or inside a top-level folder — along with its name. The folder you're viewing is selected to start.
+• When moving a note, you can create a new folder right there and move the note into it.
