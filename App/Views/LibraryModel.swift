@@ -208,31 +208,47 @@ final class LibraryModel: ObservableObject {
         folders.filter { FolderTree.isInside($0.relativePath, folder) }.reduce(0) { $0 + $1.noteCount }
     }
 
-    /// 새 폴더를 만들 자리 — 최상위면 빈 문자열 (203).
+    /// **새 폴더 화면이 처음 골라 둘 만들 곳** (203 · 361) — 최상위면 빈 문자열. 화면에서 바꿀 수 있다.
     @Published var newFolderParent = ""
 
-    /// 새 폴더 창에 보일 말 — **어디에 만드는지 늘 말한다** (218). 숨은 규칙이 되지 않게.
-    @Published private(set) var newFolderMessage = ""
-
+    /// **새 폴더 화면을 연다** (52 · 361). 처음 골라 둘 곳만 정한다 — 두 단계 원칙으로 가둔다(`FolderTree.creationParent`).
+    /// 예전에는 이름만 묻는 창이었고 자리는 입구가 정했다(아이폰 폴더 화면은 늘 맨 위 — 2026-12-20 사용자 *무조건 상위 폴더를 만드는데*).
     func beginCreateFolder(in parent: String = "") {
-        guard FolderTree.depth(of: parent) < FolderTree.creatableDepth else { return }
-        newFolderParent = parent
-        newFolderName = ""
-        // 맨 위는 **맨 위** 라고 말한다 (빌드 85 · 5번) — *<맨 위 폴더 이름> 안에* 는 하위 폴더를 만든다는 말로 읽혔다.
-        newFolderMessage = parent.isEmpty
-            ? String(localized: "맨 위에 폴더를 만듭니다. 같은 이름이 있으면 뒤에 번호를 붙입니다.")
-            : String(localized: "\(parent) 안에 폴더를 만듭니다. 같은 이름이 있으면 뒤에 번호를 붙입니다.")
-        creatingFolder = true
+        newFolderParent = FolderTree.creationParent(for: parent)
+        sheet = .newFolder
+    }
+
+    /// **새 폴더 화면이 고를 수 있는 만들 곳** (361) — 최상위 폴더들. 맨 위(빈 경로)는 화면이 따로 그린다.
+    /// 이 앱이 만드는 폴더는 두 단계에서 멈추므로(`FolderTree.creatableDepth`) 두 번째 단계 폴더는 만들 곳이 아니다.
+    var creatableParents: [FolderSummary] {
+        sidebarFolders.filter { $0.depth < FolderTree.creatableDepth }.map(\.folder)
+    }
+
+    /// **새 폴더를 만든다** (52 · 361 — 새 폴더 화면이 부른다). 자리는 `FolderTree.creationParent` 로 한 번 더 가둔다 — 두 단계 원칙.
+    /// `opensIt` 면 만든 폴더로 간다(예전 창과 같다). 옮기기 화면에서 왔으면 그 노트를 옮기는 쪽이 이어 받는다. 만든 경로를 준다 · 실패면 `nil`.
+    func createFolder(named raw: String, in parent: String, opensIt: Bool) async -> String? {
+        guard let store else { return nil }
+        let name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return nil }
+        let place = FolderTree.creationParent(for: parent)
+        await save()
+        do {
+            let path = try await store.createSubfolder(named: name, in: place)
+            await reloadFolders()
+            if opensIt { selectedFolder = path }
+            lastError = nil
+            log("새 폴더: \(path)")
+            return path
+        } catch {
+            lastError = String(localized: "폴더를 만들지 못했습니다: \(error.localizedDescription)")
+            return nil
+        }
     }
 
     /// **지금 고른 폴더 안에** 새 폴더 (218, 2026-10-07 사용자). 자리는 Core `FolderTree.creationParent` 하나가 정한다 —
     /// 고른 폴더가 이미 두 단계면 그 위 폴더 안(고른 폴더와 같은 줄)에 만들고 창이 그렇게 말한다.
     func beginCreateFolderHere() {
-        let parent = FolderTree.creationParent(for: selectedFolder)
-        beginCreateFolder(in: parent)
-        if FolderTree.depth(of: selectedFolder) >= FolderTree.creatableDepth {
-            newFolderMessage = String(localized: "폴더는 두 단계까지라 \(parent) 안에 만듭니다. 같은 이름이 있으면 뒤에 번호를 붙입니다.")
-        }
+        beginCreateFolder(in: selectedFolder)
     }
 
     /// **목록에 없는데 상세 칸에 떠 있는 노트** (T7). 링크를 따라온 것 — `assets/` 안의
@@ -1134,9 +1150,6 @@ final class LibraryModel: ObservableObject {
     @Published var trashingFolder: FolderSummary?
     /// 다른 폴더 안으로 옮기는 중인 폴더 (204). 폴더 화면이 고르는 창을 띄운다.
     @Published var movingFolder: FolderSummary?
-    /// 새 폴더 이름을 묻는 중인가 · 그 이름. 폴더 화면의 알림창이 이것을 본다 (52).
-    @Published var creatingFolder = false
-    @Published var newFolderName = ""
     /// 영구 삭제를 묻는 중인 대상 · 사용자가 친 확인 문구. **되돌릴 수 없는 유일한
     /// 삭제**라 설계서 §7.1 대로 `지우기` 를 그대로 쳐야만 지운다 (51).
     @Published var purging: Purge?
@@ -1196,6 +1209,8 @@ final class LibraryModel: ObservableObject {
         case noteMap
         /// **머리글로 건너뛰기** (345) — 지금 노트의 머리글 목록. 고르면 그 자리로.
         case headings
+        /// **새 폴더** (361) — 이름과 만들 곳(맨 위 · 최상위 폴더)을 고르는 화면. 모든 입구가 이 하나.
+        case newFolder
 
         var id: String {
             switch self {
@@ -1210,6 +1225,7 @@ final class LibraryModel: ObservableObject {
             case .noteInfo: return "noteInfo"
             case .noteMap: return "noteMap"
             case .headings: return "headings"
+            case .newFolder: return "newFolder"
             case .code(let index, _): return "code-\(index)"
             }
         }
@@ -1746,26 +1762,6 @@ final class LibraryModel: ObservableObject {
             lastError = nil
         } catch {
             lastError = String(localized: "노트를 만들지 못했습니다: \(error.localizedDescription)")
-        }
-    }
-
-    /// 폴더를 만들고 그 폴더로 간다 (52). 자리는 `newFolderParent` — 최상위거나 최상위 폴더 안 (203).
-    func finishCreateFolder() async {
-        guard let store else { return }
-        creatingFolder = false
-        let name = newFolderName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let parent = newFolderParent
-        newFolderName = ""
-        newFolderParent = ""
-        guard !name.isEmpty else { return }
-        await save()
-        do {
-            let path = try await store.createSubfolder(named: name, in: parent)
-            await reloadFolders()
-            selectedFolder = path
-            lastError = nil
-        } catch {
-            lastError = String(localized: "폴더를 만들지 못했습니다: \(error.localizedDescription)")
         }
     }
 

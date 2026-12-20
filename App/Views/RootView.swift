@@ -206,15 +206,7 @@ struct RootView: View {
         // **시트는 하나로 모은다.** 한 뷰에 `.sheet` 를 여러 개 걸면 마지막
         // 것만 뜬다 — 진단을 눌렀는데 설정이 뜨는 식으로 조용히 어긋난다.
         .modifier(NoteActionAlerts())
-        // 새 폴더 (52) — 최상위에, 또는 폴더 안에 (203 · 218). 두 단계에서 멈춘다. **바깥에 건다** (218) — 폴더 화면과 노트 목록
-        // 화면 둘 다 이 창을 띄운다. 폴더 화면에만 걸면 아이폰에서 노트 목록을 보는 동안 안 떴다.
-        .alert("새 폴더", isPresented: $library.creatingFolder) {
-            TextField("폴더 이름", text: $library.newFolderName)
-            Button("만들기") { Task { await library.finishCreateFolder() } }
-            Button("취소", role: .cancel) { library.creatingFolder = false }
-        } message: {
-            Text(library.newFolderMessage)
-        }
+        // 새 폴더 (52 · 361) — 이름만 묻던 창 대신 **시트 갈래의 새 폴더 화면**(`.newFolder`)이 뜬다. 만들 곳까지 고른다.
         .sheet(item: $library.sheet) { sheet in
             // **시트에 바깥 화면의 폭을 알려 준다.** 아이패드의 시트는 자기 폭이 compact 라
             // 자기 size class 만 보면 아이폰인 줄 안다 — 그래서 띠가 둘이 됐다 (빌드 24 · 13번).
@@ -244,6 +236,11 @@ struct RootView: View {
                 NoteMapView().environmentObject(library)
             case .headings:
                 HeadingsSheet().environmentObject(library)
+            case .newFolder:
+                NavigationStack {
+                    NewFolderForm(movingNote: nil, startParent: library.newFolderParent)
+                }
+                .environmentObject(library)
             case .code(_, let block):
                 CodeViewer(block: block)
             }
@@ -1536,6 +1533,19 @@ private struct FolderPickerView: View {
     var body: some View {
         NavigationStack {
             PaperList {
+                // **361 — 새 폴더를 만들어 그리로 옮긴다.** 같은 새 폴더 화면으로 밀어 들어간다(시트를 겹치지 않는다). 처음 골라 둘 곳은 이 노트가 든 폴더 기준.
+                Section {
+                    NavigationLink {
+                        NewFolderForm(movingNote: note, startParent: current)
+                    } label: {
+                        Label {
+                            Text("새 폴더 만들고 옮기기").font(.scaled(.body))
+                        } icon: {
+                            Image(systemName: "folder.badge.plus")
+                        }
+                        .foregroundStyle(Palette.accent)
+                    }
+                }
                 Section {
                     row(name: library.folderName, path: "")
                     // 폴더 화면과 같은 두 단계 (203).
@@ -2735,5 +2745,117 @@ private enum CursorPicture {
         let image = UIImage(data: data)
         last = (data, image)
         return image
+    }
+}
+
+/// **새 폴더** (361 · 2026-12-20 사용자 — *상위 폴더를 지정할 수 있게 화면 모양을 통일시키자. 현재 폴더 위치에 따라서*).
+/// 모든 입구(폴더 화면 · 노트 목록 · 길게 눌러 *안에 폴더 만들기* · 노트 옮기기)가 이 화면 하나를 연다. 폴더 이름과 **만들 곳**을 고른다.
+/// 만들 곳은 맨 위와 최상위 폴더뿐이다 — 이 앱이 만드는 폴더는 두 단계에서 멈춘다(`FolderTree.creatableDepth` · 203). 처음 골라 둘 곳은
+/// 입구가 준다(`startParent` → `FolderTree.creationParent`). 옮기기에서 왔으면(`movingNote`) 만든 뒤 그 노트를 그 안으로 옮긴다 — 옮기기 화면의
+/// 줄과 같은 길(`beginMove` — 링크가 있으면 묻는다).
+private struct NewFolderForm: View {
+    let movingNote: NoteSummary?
+    let startParent: String
+    @EnvironmentObject private var library: LibraryModel
+    @State private var name = ""
+    @State private var parent = ""
+    @State private var started = false
+    @State private var working = false
+    @FocusState private var nameFocused: Bool
+
+    private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        PaperList {
+            Section {
+                TextField("폴더 이름", text: $name)
+                    .font(.scaled(.body))
+                    .focused($nameFocused)
+                    .submitLabel(.done)
+                    .onSubmit { create() }
+            } header: {
+                Text("폴더 이름")
+            }
+            Section {
+                parentRow(name: library.folderName, path: "")
+                ForEach(library.creatableParents) { folder in
+                    parentRow(name: folder.name, path: folder.relativePath)
+                }
+            } header: {
+                Text("만들 곳")
+            } footer: {
+                Text(footer).font(.scaled(.caption))
+            }
+        }
+        .navigationTitle("새 폴더")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if movingNote == nil {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("취소") { library.sheet = nil }
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(movingNote == nil ? String(localized: "만들기") : String(localized: "만들고 옮기기")) { create() }
+                    .disabled(trimmed.isEmpty || working)
+            }
+        }
+        .onAppear {
+            guard !started else { return }
+            started = true
+            parent = FolderTree.creationParent(for: startParent)
+            nameFocused = true
+        }
+    }
+
+    private var footer: String {
+        let place = parent.isEmpty ? String(localized: "맨 위") : (parent.split(separator: "/").last.map(String.init) ?? parent)
+        if let note = movingNote {
+            return String(localized: "\(place) 에 새 폴더를 만들고 \(note.title) 을 그 안으로 옮깁니다. 폴더는 두 단계까지라 맨 위나 맨 위 폴더 안에만 만듭니다. 같은 이름이 있으면 뒤에 번호를 붙입니다.")
+        }
+        return String(localized: "\(place) 에 새 폴더를 만듭니다. 폴더는 두 단계까지라 맨 위나 맨 위 폴더 안에만 만듭니다. 같은 이름이 있으면 뒤에 번호를 붙입니다.")
+    }
+
+    @ViewBuilder
+    private func parentRow(name: String, path: String) -> some View {
+        Button {
+            parent = path
+        } label: {
+            HStack(spacing: Metrics.rowSpacing) {
+                Label {
+                    Text(name).font(.scaled(.body))
+                } icon: {
+                    Image(systemName: path.isEmpty ? "tray" : "folder")
+                }
+                .foregroundStyle(Palette.ink)
+                Spacer(minLength: 0)
+                if parent == path {
+                    Image(systemName: "checkmark")
+                        .font(.scaled(.body))
+                        .foregroundStyle(Palette.accent)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(parent == path ? .isSelected : [])
+    }
+
+    private func create() {
+        guard !working, !trimmed.isEmpty else { return }
+        working = true
+        let chosenName = trimmed
+        let chosenParent = parent
+        let note = movingNote
+        Task {
+            let made = await library.createFolder(named: chosenName, in: chosenParent, opensIt: note == nil)
+            working = false
+            guard let made else { return }
+            if let note {
+                await library.beginMove(note, to: made)
+            } else {
+                library.sheet = nil
+            }
+        }
     }
 }
