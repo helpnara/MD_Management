@@ -165,12 +165,22 @@
         }
       }
     },
-    "%@ 안에 폴더를 만듭니다. 같은 이름이 있으면 뒤에 번호를 붙입니다." : {
+    "%@ 에 새 폴더를 만들고 %@ 을 그 안으로 옮깁니다. 폴더는 두 단계까지라 맨 위나 맨 위 폴더 안에만 만듭니다. 같은 이름이 있으면 뒤에 번호를 붙입니다." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The folder will be created in %@. If the name is taken, a number is added."
+            "value" : "Creates a new folder in %1$@ and moves %2$@ into it. Folders go two levels deep, so you can create one only at the top or inside a top-level folder. If the name is taken, a number is added."
+          }
+        }
+      }
+    },
+    "%@ 에 새 폴더를 만듭니다. 폴더는 두 단계까지라 맨 위나 맨 위 폴더 안에만 만듭니다. 같은 이름이 있으면 뒤에 번호를 붙입니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creates a new folder in %@. Folders go two levels deep, so you can create one only at the top or inside a top-level folder. If the name is taken, a number is added."
           }
         }
       }
@@ -2353,6 +2363,26 @@
         }
       }
     },
+    "만들 곳" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Location"
+          }
+        }
+      }
+    },
+    "만들고 옮기기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create and Move"
+          }
+        }
+      }
+    },
     "만들기" : {
       "localizations" : {
         "en" : {
@@ -2383,12 +2413,12 @@
         }
       }
     },
-    "맨 위에 폴더를 만듭니다. 같은 이름이 있으면 뒤에 번호를 붙입니다." : {
+    "맨 위" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The folder will be created at the top level. If the name is taken, a number is added."
+            "value" : "Top Level"
           }
         }
       }
@@ -2867,6 +2897,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New Folder"
+          }
+        }
+      }
+    },
+    "새 폴더 만들고 옮기기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Folder and Move"
           }
         }
       }
@@ -4915,16 +4955,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tap **Note Map** at the top of the folder screen to see, as bars, the words you used most in notes edited over the last 4 weeks, 3 months, or year. Two-word phrases you often write together (like **book club**) are counted too. Sort by **Most Used** or **Standout** (words that stand out in this period compared with the previous period and your other notes). **↑** marks words that rose from the previous period, and **New** marks words that weren't there before. Tap a word to see the words that often appear with it and the notes that contain it; tap a note to open it with that word found. Touch and hold a word to **hide** it. Names with titles (like Manager Kim) are gathered separately at the bottom in **People**, for reference. Words like in progress, done, or review describe status rather than topics, so they aren't listed; instead they appear with note counts under **Status Words Used With It** at the top of a word's page."
-          }
-        }
-      }
-    },
-    "폴더는 두 단계까지라 %@ 안에 만듭니다. 같은 이름이 있으면 뒤에 번호를 붙입니다." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Folders can only go two levels deep, so it will be created in %@. If the name is taken, a number is added."
           }
         }
       }
