@@ -52,7 +52,7 @@ final class OutlineGoldenTests: XCTestCase {
     }
 
     func testSpansMatchGolden() throws {
-        let golden = try Self.load()
+        let golden: Golden = try Self.load()     // 형을 적는다 — 애플 쪽 NSObject.load() 와 겹친다
         for item in golden.spanCases {
             for (index, want) in item.spans.enumerated() {
                 let made = ListEditing.span(around: index, in: item.lines).map { [$0.lowerBound, $0.upperBound] } ?? []
