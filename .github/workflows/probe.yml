@@ -1,7 +1,8 @@
-name: 주소 제목 살펴보기
+name: 살펴보기
 
-# 240 — 공유 창의 제목 가져오기가 유튜브에서 채널 이름을 주는 까닭을 맥 러너에서 본다 (원격 세션은 유튜브에 못 닿는다).
-# `Tools/probe/urls.txt` 를 고쳐 올리면 돈다. 앱에는 들어가지 않는다.
+# 앱에 들어가지 않는 탐색. `Tools/probe/**` 를 고쳐 올리면 돈다.
+# 368 — 읽기 화면이 비는 것을 시뮬레이터에서 잰다 (`blank_reading.py`).
+# 240 — 유튜브 제목 창구는 손으로 돌릴 때만 (원격 세션은 유튜브에 못 닿는다).
 
 on:
   push:
@@ -15,10 +16,52 @@ permissions:
   contents: read
 
 jobs:
-  probe:
+  titles:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: 제목 창구 (oEmbed) — 앱과 같은 셈으로 주소를 만든다
         run: python3 Tools/probe/oembed.py Tools/probe/urls.txt
+
+  blank:
+    name: 읽기 화면이 비나 (368)
+    if: github.event_name == 'push'
+    runs-on: xcode-27
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: 프로젝트 · 빌드
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          brew install xcodegen && xcodegen generate
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,re,sys
+          best=None
+          for rt,ds in json.load(sys.stdin)['devices'].items():
+              m=re.search(r'iOS-(\d+)-(\d+)',rt)
+              if not m: continue
+              for d in ds:
+                  n=re.match(r'iPhone (\d+) Pro$',d['name'])
+                  if n:
+                      k=(int(m[1]),int(m[2]),int(n[1]))
+                      if best is None or k>best[0]: best=(k,d['udid'])
+          print(best[1])")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+          xcodebuild -project Notebook.xcodeproj -scheme Notebook -configuration Debug -destination "id=$UDID" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > /tmp/build.log 2>&1 || { grep "error" /tmp/build.log | head; exit 1; }
+          python3 -m venv .ci-venv && .ci-venv/bin/pip install --quiet pillow
+      - name: 재기
+        run: |
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -1)"
+          xcrun simctl launch "$UDID" com.helpnara.markdown -sampleFolder; sleep 10
+          .ci-venv/bin/python Tools/probe/blank_reading.py "$UDID"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe-shots
+          path: probe-shots/
