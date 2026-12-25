@@ -141,57 +141,6 @@ public enum ListEditing {
         return Shifted(text: shifted.joined(separator: "\n"), firstLineDelta: firstDelta)
     }
 
-    /// **탭이 붙을 자리 — 바로 위 형제** (148, 사용자 · 빌드 44 —
-    /// *두 단계가 한꺼번에 들어가 버린다*).
-    ///
-    /// 탭은 **한 단계만** 깊어진다. 바로 위 줄이 나보다 깊다고 그 줄의 자식이 되는 것이
-    /// 아니다 — 개요에서 항목을 한 칸 밀면 **앞 형제의 자식**이 된다.
-    ///
-    /// ```
-    /// 4. 과제 착수          ← 앞 형제. EDA 는 이 줄의 자식이 된다
-    ///    1. 데이터 수집
-    ///    2. 데이터 검증     ← 바로 위 줄. 여기 붙이면 두 단계가 들어간다
-    /// 5. EDA               ← 탭
-    /// ```
-    ///
-    /// 그래서 위로 올라가며 **나보다 깊지 않은 첫 줄**을 찾는다. 빈 줄은 건너뛴다.
-    /// 없으면 `nil` — 목록의 첫 항목이라 붙을 형제가 없다는 뜻이다.
-    public static func parentForIndent(of block: String, above lines: [String]) -> String? {
-        let first = block.components(separatedBy: "\n").first { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-        let here = leadingWidth(first ?? block)
-        for line in lines.reversed() {
-            if line.trimmingCharacters(in: .whitespaces).isEmpty { continue }
-            if leadingWidth(line) <= here { return line }
-        }
-        return nil
-    }
-
-    /// **이 줄에 딸린 아래 줄들이 어디까지인가** (148). 돌려주는 값은 **끝 다음 자리**다.
-    ///
-    /// 항목을 밀거나 당길 때 **딸린 줄도 함께 간다.** 안 그러면 부모만 움직여 자식이
-    /// 형제가 되어 버린다 — 사용자의 `EDA` 밑에 있던 `모델링 · 시스템화 · 현장적용` 이
-    /// 그럴 뻔했다.
-    ///
-    /// 나보다 깊은 줄과 그 사이의 빈 줄이 딸린 줄이다. 끝의 빈 줄은 빼고 돌려준다 —
-    /// 빈 줄까지 밀면 빈칸만 남은 줄이 생겨 문단이 끊긴다.
-    public static func subtreeEnd(from index: Int, in lines: [String]) -> Int {
-        guard lines.indices.contains(index) else { return index }
-        let here = leadingWidth(lines[index])
-        var end = index + 1
-        var lastInk = end
-        while end < lines.count {
-            let line = lines[end]
-            if line.trimmingCharacters(in: .whitespaces).isEmpty {
-                end += 1
-                continue
-            }
-            guard leadingWidth(line) > here else { break }
-            end += 1
-            lastInk = end
-        }
-        return lastInk
-    }
-
     /// **줄 차례가 덩이 안에서 시작하는 자리** (UTF-16, 150).
     ///
     /// 줄 하나마다 줄바꿈 한 칸을 더한다. `index` 가 줄 수와 같으면 덩이의 끝이다.
@@ -201,44 +150,6 @@ public enum ListEditing {
         return at
     }
 
-    /// **한 번 밀거나 당길 때 실제로 움직이는 것** (150).
-    ///
-    /// 고른 줄과 **딸린 줄**이 어디까지인지, 어디에 붙을지, 어디까지 나올지를 한 번에 정한다.
-    /// 예전에는 이 셈이 편집기 쪽에 흩어져 있었고 **시험이 닿지 못했다** — 딸린 줄을 한 줄
-    /// 덜 데려가는 흠이 거기 숨어 있었다 (사용자 · 빌드 45 — *모델링은 따라오는데 시스템화는
-    /// 못 따라온다*). 이제 규칙과 셈이 여기 한곳에 있다.
-    public struct Move: Equatable, Sendable {
-        /// 움직일 첫 줄 차례.
-        public let first: Int
-        /// **끝 다음** 차례. `first..<end` 가 함께 간다.
-        public let end: Int
-        /// 들여쓸 때 붙을 자리 (앞 형제).
-        public let parent: String?
-        /// 내어쓸 때 나올 자리 (더 얕은 위 줄).
-        public let shallower: String?
-
-        public init(first: Int, end: Int, parent: String?, shallower: String?) {
-            self.first = first
-            self.end = end
-            self.parent = parent
-            self.shallower = shallower
-        }
-    }
-
-    public static func plan(movingFrom first: Int, count: Int, in lines: [String]) -> Move {
-        let first = min(max(first, 0), max(lines.count - 1, 0))
-        let last = min(first + max(count, 1) - 1, max(lines.count - 1, 0))
-        let end = subtreeEnd(from: last, in: lines)
-        let above = Array(lines.prefix(first))
-        let block = lines.isEmpty ? "" : lines[first...min(last, lines.count - 1)].joined(separator: "\n")
-        let here = leadingWidth(lines.indices.contains(first) ? lines[first] : "")
-        let shallower = above.last {
-            !$0.trimmingCharacters(in: .whitespaces).isEmpty && leadingWidth($0) < here
-        }
-        return Move(first: first, end: max(end, last + 1),
-                    parent: parentForIndent(of: block, above: above), shallower: shallower)
-    }
-
     /// **줄마다 몇 단계인가** — 마크다운이 세는 대로 (141).
     ///
     /// 편집기는 오래도록 **앞 빈칸 ÷ 2** 로 단계를 그렸다. 마크다운은 그렇게 세지 않는다 —
@@ -246,27 +157,9 @@ public enum ListEditing {
     /// 갈렸고, 사용자는 *편집 모드는 맞는데 읽기 모드가 다르다* 를 두 번 겪었다.
     /// 이제 그리는 쪽도 읽는 쪽과 **같은 셈**을 쓴다.
     ///
-    /// 목록이 아닌 줄은 0. 빈 줄은 목록을 끊지 않으므로 앞 단계를 이어 준다.
+    /// 목록이 아닌 줄은 0. 빈 줄 · 항목 밑의 설명 줄은 목록을 끊지 않는다 (363).
     public static func depths(in lines: [String]) -> [Int] {
-        var columns: [Int] = []     // 지금 품고 있는 조상들의 **글칸**
-        var out: [Int] = []
-        out.reserveCapacity(lines.count)
-        for line in lines {
-            if line.trimmingCharacters(in: .whitespaces).isEmpty {
-                out.append(columns.count)
-                continue
-            }
-            guard isItem(line) else {
-                columns.removeAll()
-                out.append(0)
-                continue
-            }
-            let width = leadingWidth(line)
-            while let last = columns.last, last > width { columns.removeLast() }
-            out.append(columns.count + 1)
-            columns.append(contentColumn(line) ?? (width + step.count))
-        }
-        return out
+        slots(of: lines, items: lines.map { isItem($0) }).map { $0.kind == .text ? 0 : $0.depth }
     }
 
     /// **시프트 탭** — 한 단계 내어쓴다.
@@ -309,7 +202,7 @@ public enum ListEditing {
     }
 
     /// 줄 앞의 빈칸 너비 (탭은 네 칸).
-    private static func leadingWidth(_ line: String) -> Int {
+    static func leadingWidth(_ line: String) -> Int {
         line.prefix { $0 == " " || $0 == "\t" }.reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }
     }
 
@@ -381,7 +274,7 @@ public enum ListEditing {
     /// - 첫 항목의 번호는 **그대로 둔다.** `5.` 로 시작하는 목록은 5 · 6 · 7 이다 (CommonMark).
     /// - 겹친 단계는 따로 센다. 앞 빈칸 수가 곧 단계다.
     /// - 빈 줄은 목록을 끊지 않는다 — 항목 사이에 빈 줄을 두는 사람이 많다.
-    /// - 글줄(목록이 아닌 줄)이 나오면 그 단계부터 아래는 새 목록이다.
+    /// - 목록 밖의 글줄(목록이 아닌 줄)이 나오면 그 단계부터 아래는 새 목록이다.
     /// - 같은 단계에 글머리표(`- `)가 끼면 번호 목록이 거기서 끊긴다.
     ///
     /// - `start` 를 주면 **맨 바깥 첫 항목을 그 번호로** 시작한다 (192). 첫 항목을 지우면 아래 `2.` 가
@@ -390,7 +283,12 @@ public enum ListEditing {
     ///   첫 번호를 적어 두었다가 여기에 준다. 없으면 예전 그대로다.
     ///
     /// 고칠 것이 없으면 빈 배열. 돌려주는 자리는 **앞에서 뒤 순서**다 — 넣을 때는 **뒤에서부터**.
-    public static func renumber(_ block: String, start: Int? = nil) -> [Renumber] {
+    /// - `items` — 줄마다 항목인가. 없으면 앞뒤 줄을 보고 정한다 (글에 이어지는 `2. ` 는 항목이 아니다).
+    ///   항목 밑의 설명 줄은 목록을 끊지 않는다 (363).
+    public static func renumber(_ block: String, start: Int? = nil, items: [Bool]? = nil) -> [Renumber] {
+        let lines = block.components(separatedBy: "\n")
+        let flags = items ?? itemFlags(lines)
+        let slots = Self.slots(of: lines, items: flags)
         var fixes: [Renumber] = []
         /// 단계(앞 빈칸 수)마다 다음에 올 번호.
         var next: [Int: Int] = [:]
@@ -401,11 +299,12 @@ public enum ListEditing {
         /// (부모 깊이, 글 칸, 차이) — 글 칸 이상 들여쓴 줄을 차이만큼 옮기고, 부모 깊이 이하의 줄이 오면 끝난다. 겹칠 수 있다.
         var shifts: [(parent: Int, column: Int, delta: Int)] = []
 
-        for line in block.components(separatedBy: "\n") {
+        for (index, line) in lines.enumerated() {
             let length = line.utf16.count
             defer { offset += length + 1 }   // 줄바꿈 한 칸
 
-            if line.trimmingCharacters(in: .whitespaces).isEmpty { continue }
+            // 363 — 게으르게 이어진 설명 줄은 번호도 칸도 건드리지 않는다.
+            if slots[index].kind == .blank || slots[index].lazy { continue }
 
             let indent = line.prefix { $0 == " " || $0 == "\t" }
             let raw = indent.reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }
@@ -432,7 +331,7 @@ public enum ListEditing {
             // **아스키 숫자만** 센다 — 파이썬 심판과 한 글자도 어긋나지 않게.
             let digits = rest.prefix { $0.isASCII && $0.isNumber }
             let after = rest.dropFirst(digits.count)
-            guard !digits.isEmpty, digits.count <= 9,
+            guard flags[index], !digits.isEmpty, digits.count <= 9,
                   after.hasPrefix(". ") || after.hasPrefix(") "), let read = Int(digits) else {
                 // 목록이 아닌 글줄 — 이 단계와 그 아래를 끊는다.
                 next = next.filter { $0.key < depth }

@@ -51,7 +51,9 @@ public enum BlockContext {
         var inFence = insideFence
         var inComment = insideComment
         var container = false           // 바로 위가 목록 · 인용 — 글줄은 거기 딸린다
-        var list: Int? = nil            // 열린 목록 항목의 글이 시작하는 칸 — 빈 줄을 건너서도 산다
+        // 열린 목록 항목들의 글이 시작하는 칸, 바깥부터 — 빈 줄을 건너서도 산다 (363 — 예전에는 맨 안쪽 하나만 알아,
+        // 빈 줄 뒤에 온 깊은 항목의 형제를 코드로 봤다).
+        var lists: [Int] = []
         var afterBlank = true           // 첫 줄 위는 빈 줄로 본다
 
         for (index, line) in lines.enumerated() {
@@ -79,9 +81,10 @@ public enum BlockContext {
                 // 열린 목록 — 항목 줄이면 그 글 칸으로, 항목 글 칸보다 덜 들여쓴 줄이 오면 목록 밖이다.
                 let itemKind = kind == .container || kind == .weakItem || kind == .indented
                 if itemKind, roles[index] != .indentedCode, roles[index] != .continuation, let content = itemContent(line) {
-                    list = content
-                } else if roles[index] != .indentedCode, let open = list, width < open, !lazy {
-                    list = nil
+                    while let last = lists.last, last > width { lists.removeLast() }
+                    lists.append(content)
+                } else if roles[index] != .indentedCode, !lazy {
+                    while let last = lists.last, last > width { lists.removeLast() }
                 }
                 afterBlank = false
             }
@@ -110,7 +113,8 @@ public enum BlockContext {
                 // 282 — 열린 목록 항목 **안의 문단** 밑에 그 항목 글 칸보다 덜 들여쓴 항목 줄이 오면 **같은 목록의 다음 항목**이다
                 // (cmark: `1. 가 · 빈 줄 · ␣␣␣설명 · 2. 나` 는 둘째 항목). 예전에는 글 밑의 `2.` 처럼 이어지는 글로 봐서
                 // 엔터가 번호를 잇지 않고 번호 맞추기도 건너뛰었다. 항목 안에서 같은 깊이로 오는 `2.` 는 여전히 이어지는 글이다.
-                let sibling = kind == .weakItem && list.map { width < $0 } == true
+                var sibling = false
+                if kind == .weakItem, let open = lists.last { sibling = width < open }
                 switch kind {
                 case .plain:
                     continue
@@ -133,8 +137,9 @@ public enum BlockContext {
                 // 목록 · 인용 바로 밑이면 그 항목의 줄이다 — 어느 쪽도 문단이 아니다.
                 // 빈 줄 · 제목 · 울타리 뒤라면 열린 목록 항목 안인지 본다 (`indentedCode`).
                 if !container {
-                    if let open = list, width >= open {
-                        if width >= open + 4 { roles[index] = .indentedCode }
+                    if let open = lists.last(where: { $0 <= width }), width < open + 4 {
+                        // 항목 안의 줄이다. 그 줄이 항목이면 아래 글줄을 거느린다.
+                        if itemContent(line) != nil { container = true }
                     } else {
                         roles[index] = .indentedCode
                     }

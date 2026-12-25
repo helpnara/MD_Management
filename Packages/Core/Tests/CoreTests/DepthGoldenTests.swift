@@ -52,7 +52,7 @@ final class DepthGoldenTests: XCTestCase {
         for item in try Self.load().depthCases {
             var previous = 0
             for (line, depth) in zip(item.lines, ListEditing.depths(in: item.lines)) {
-                if line.trimmingCharacters(in: .whitespaces).isEmpty { continue }
+                if !ListEditing.isItem(line) { continue }     // 설명 줄은 0 이지만 목록을 끊지 않는다 (363)
                 XCTAssertLessThanOrEqual(depth, previous + 1,
                                          "한 번에 두 단계를 뛰었다 — [\(item.name)] \(line)")
                 previous = depth
