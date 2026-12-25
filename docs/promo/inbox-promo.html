@@ -1,0 +1,198 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>나한테 보낸 메시지 300개 — 느린 여백 (2027 틀)</title>
+<!-- 2027 틀 · 1-04 칸 (12-25). 말은 코드로 확인(ShareExtension/ShareViewController): 시트 이름 '느린 여백에 보내기' · '취소' · '보내기' · 칸 '글' · '주소' · '넣을 곳'(새 노트 · 고정한 노트 · 최근 고친 노트) ·
+     안내 '앱을 열면 받은 글 폴더에 새 노트로 들어갑니다.' / '앱을 열면 고른 노트의 맨 끝에 한 줄로 덧붙입니다.' · 받은 글 폴더(LibraryModel inboxFolder) · 목록 '새로 옴'(공유로 새로 온 노트 · 열면 사라짐 · RootView 311).
+     덧붙인 줄의 모양(글 + 주소)은 예시 — 다른 메신저 이름은 쓰지 않는다. 글 · 주소 · 노트 이름은 지어낸 것. -->
+<style>
+@font-face{font-family:K;font-weight:500;src:url(fonts/NotoSansKR-500.ttf)}@font-face{font-family:K;font-weight:700;src:url(fonts/NotoSansKR-700.ttf)}@font-face{font-family:K;font-weight:900;src:url(fonts/NotoSansKR-900.ttf)}
+@font-face{font-family:S;font-weight:500;src:url(fonts/NotoSerifKR-500.ttf)}@font-face{font-family:S;font-weight:700;src:url(fonts/NotoSerifKR-700.ttf)}@font-face{font-family:S;font-weight:900;src:url(fonts/NotoSerifKR-900.ttf)}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--c:#4F8A3A;--s:#EAF2E4;--ink:#23201C;--paper:#F5F1E8;--mute:#6E675D;--faint:#8C8477;--line:#E4DCCD}
+body{width:1080px;height:1920px;overflow:hidden;font-family:K;color:var(--ink);background:var(--paper)}
+.sc{position:absolute;inset:0;opacity:0;overflow:hidden;background:var(--paper)}
+.bar{position:absolute;top:0;left:0;right:0;height:16px;background:var(--c);z-index:5}
+.kick{position:absolute;top:92px;left:84px;right:84px;display:flex;justify-content:space-between;align-items:center;font-size:36px;font-weight:700;color:var(--c)}
+.kick i{display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--c);margin-right:16px;vertical-align:middle}
+.kick span:last-child{font-family:S;font-weight:700;color:var(--faint)}
+/* 첫 장면 */
+#s0{background:var(--s)}
+.big{position:absolute;left:84px;right:84px;top:300px;font-family:S;font-weight:900;font-size:260px;line-height:1;letter-spacing:-8px;color:var(--c);white-space:nowrap}
+.q{position:absolute;left:84px;right:84px;top:620px;font-weight:900;font-size:80px;line-height:1.3;letter-spacing:-1.5px;word-break:keep-all}
+.rule{position:absolute;left:84px;width:120px;top:1000px;height:8px;background:var(--ink)}
+.hint{position:absolute;left:84px;right:84px;top:1050px;font-size:42px;font-weight:500;color:var(--mute);line-height:1.5;word-break:keep-all}
+.card{position:absolute;left:84px;right:84px;bottom:170px;background:#fff;border-radius:40px;border:3px solid var(--line);padding:54px 60px}
+.card h4{font-family:S;font-weight:900;font-size:50px;margin-bottom:26px}
+.task{font-size:44px;line-height:1.9;color:#3A3631;display:flex;align-items:center;gap:22px}
+.box{width:46px;height:46px;border:4px solid var(--c);border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.box.on{background:var(--c)}.box.on::after{content:"";width:12px;height:22px;border:solid #fff;border-width:0 6px 6px 0;transform:rotate(45deg) translate(-2px,-3px)}
+.lk{color:var(--c);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:8px}
+.more{font-size:36px;color:var(--faint);margin-top:12px}
+/* 셈 */
+.calc{position:absolute;left:84px;right:84px;top:330px}
+.calc .row{display:flex;align-items:baseline;gap:26px;font-size:60px;font-weight:700;margin-bottom:46px;opacity:0}
+.calc .row b{font-family:S;font-weight:900;font-size:130px;color:var(--c);letter-spacing:-3px}
+.calc .row small{font-size:44px;color:var(--mute);font-weight:500}
+.calc .res{margin-top:70px;padding-top:50px;border-top:8px solid var(--ink);font-weight:900;font-size:76px;line-height:1.35;opacity:0;word-break:keep-all}
+.calc .res em{font-style:normal;color:var(--c)}
+.calc .fine{font-size:34px;color:var(--faint);margin-top:30px;opacity:0}
+/* 앱 화면 장면 */
+.tcap{position:absolute;left:84px;right:84px;top:150px;font-family:S;font-weight:900;font-size:70px;line-height:1.3;word-break:keep-all}
+.tcap em{font-style:normal;color:var(--c)}
+.phone{position:absolute;left:150px;width:780px;top:430px;height:1240px;border-radius:72px;border:16px solid var(--ink);overflow:hidden;background:#FAF7F0}
+.st{height:92px;display:flex;justify-content:space-between;align-items:center;padding:0 48px;font-size:30px;font-weight:700}
+.nav{height:96px;display:flex;align-items:center;justify-content:space-between;padding:0 36px;border-bottom:2px solid #ECE6DB}
+.nav .seg{display:flex;background:#EFE9DE;border-radius:22px;padding:6px}
+.nav .seg span{font-size:30px;font-weight:700;padding:10px 30px;border-radius:18px;color:var(--mute)}
+.nav .seg span.on{background:#fff;color:var(--ink)}
+.nav .dots{font-size:44px;font-weight:900;color:var(--c);letter-spacing:2px}
+.doc{padding:40px 52px}
+.doc h3{font-family:S;font-weight:900;font-size:62px;margin-bottom:30px}
+.doc .task{font-size:40px;line-height:1.95}
+.doc p{font-size:40px;line-height:1.7;color:#3A3631;word-break:keep-all}
+.src{font-size:36px;line-height:1.95;color:#3A3631;font-family:K}
+.src .m{color:var(--ink)}
+.pop{position:absolute;left:90px;right:90px;top:520px;background:#fff;border-radius:26px;box-shadow:0 18px 50px rgba(0,0,0,.18);border:2px solid #E7E0D3;padding:18px 0;opacity:0}
+.pop div{font-size:36px;padding:16px 34px}.pop div.on{background:var(--s);color:var(--c);font-weight:700}
+.step{position:absolute;left:84px;bottom:110px;display:flex;align-items:center;gap:22px;font-size:42px;font-weight:700}
+.step b{width:74px;height:74px;border-radius:50%;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-family:S;font-size:42px;flex:none}
+.tap{position:absolute;width:110px;height:110px;border-radius:50%;background:rgba(79,138,58,.28);border:5px solid var(--c);opacity:0}
+.quote{margin-top:30px;border-left:10px solid var(--c);padding:10px 0 10px 34px;font-family:S;font-weight:700;font-size:44px;line-height:1.6}
+/* 노트 정보 시트 */
+.sheet{position:absolute;left:0;right:0;bottom:0;height:900px;background:#F3EEE5;border-radius:44px 44px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.12);padding:34px 40px}
+.sheet .grab{width:110px;height:12px;border-radius:6px;background:#CFC6B6;margin:0 auto 26px}
+.sheet h5{text-align:center;font-size:38px;font-weight:700;margin-bottom:30px}
+.sheet .hd{font-size:28px;font-weight:700;color:var(--faint);margin:26px 20px 12px}
+.sheet .grp{background:#fff;border-radius:24px}
+.sheet .r{display:flex;justify-content:space-between;font-size:38px;padding:26px 30px;border-bottom:2px solid #F0EBE2}
+.sheet .r:last-child{border:none}.sheet .r b{font-weight:700}
+.hl{position:absolute;border:7px solid var(--c);border-radius:26px;opacity:0}
+/* 메시지 */
+#s5{background:var(--ink)}
+.msg{position:absolute;left:84px;right:84px;top:600px;text-align:left}
+.msg div{font-family:S;font-weight:900;font-size:84px;line-height:1.3;color:var(--paper);opacity:0;letter-spacing:-1.5px}
+.msg div em{font-style:normal;color:#A9D58F}
+.msg p{font-size:46px;color:#B9B1A4;margin-top:70px;opacity:0;line-height:1.5}
+/* 끝 장면 */
+#s6{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#s6 img{width:280px;height:280px;border-radius:64px;box-shadow:0 20px 50px rgba(0,0,0,.15)}
+#s6 .nm{font-family:S;font-weight:900;font-size:128px;margin-top:56px;letter-spacing:-2px}
+#s6 .ms{font-size:44px;color:var(--mute);margin-top:24px;line-height:1.5}
+#s6 .pill{margin-top:80px;background:var(--ink);color:#fff;font-size:46px;font-weight:700;border-radius:999px;padding:30px 64px}
+#s6 .pill i{font-style:normal;color:#A9D58F}
+#s6 .fine{font-size:32px;color:var(--faint);margin-top:28px}
+.series{position:absolute;bottom:120px;left:0;right:0;display:flex;justify-content:center;gap:44px;font-size:32px;font-weight:700;color:#A79F92}
+.series span::before{content:"";display:inline-block;width:18px;height:18px;border-radius:50%;background:currentColor;margin-right:12px;vertical-align:middle}
+.series .on{color:var(--ink)}
+.foot{position:absolute;bottom:56px;left:84px;right:84px;font-size:26px;color:var(--faint);text-align:center}
+
+#s0{background:var(--paper)}
+.chatc{position:absolute;left:84px;right:84px;bottom:150px;background:#fff;border-radius:40px;border:3px solid var(--line);padding:40px 44px}
+.chatc .h{font-size:32px;font-weight:700;color:var(--faint);margin-bottom:22px}
+.bb{background:#EFEAE0;border-radius:30px 30px 10px 30px;padding:22px 30px;font-size:38px;margin:0 0 20px auto;width:fit-content;max-width:86%;color:#3A3631}
+.bb small{display:block;font-size:26px;color:var(--faint)}
+.bb.lnk{color:#3D6896;text-decoration:underline;text-underline-offset:6px}
+.sheetv{position:absolute;left:0;right:0;top:92px;bottom:0;background:#F2F1F6}
+.sbar{height:100px;display:flex;justify-content:space-between;align-items:center;padding:0 34px;font-size:32px}
+.sbar b{font-size:34px}.sbar .ok{color:#2E6B4F;font-weight:700}
+.sh{font-size:26px;color:#8C8477;margin:22px 40px 10px}
+.sg{background:#fff;border-radius:26px;margin:0 26px;padding:24px 28px;font-size:34px;line-height:1.5}
+.sg .u{font-size:26px;color:#8C8477}
+.pk{display:flex;justify-content:space-between;align-items:center}.pk span:last-child{color:#2E6B4F;font-weight:700}
+.sf{font-size:26px;color:#8C8477;margin:18px 40px;line-height:1.5}
+.lst .row3{margin:0 26px 16px;background:#fff;border-radius:26px;padding:26px 30px}
+.row3 .t{font-family:S;font-weight:700;font-size:40px}.row3 .m{font-size:26px;color:#8C8477;margin-top:6px}
+.row3 .new{font-size:26px;font-weight:700;color:var(--c);margin-left:14px;font-family:K}
+.hlrow{outline:7px solid var(--c);outline-offset:-2px;border-radius:26px}
+</style></head><body>
+<section class="sc" id="s0"><div class="bar"></div>
+  <div class="kick"><span><i></i>느린 여백</span><span>2027</span></div>
+  <div class="big">300개</div>
+  <div class="q" style="font-size:72px">나한테 보낸 메시지 300개,<br>다시 본 적 있나요?</div>
+  <div class="rule"></div>
+  <div class="hint">링크 · 사진 · 메모 한 줄 — 보내 놓고 잊은 것들</div>
+  <div class="chatc"><div class="h">나한테 보낸 메시지</div>
+    <div class="bb lnk">겨울 캠핑 준비물 정리 글</div>
+    <div class="bb">회의 끝나고 물어볼 것: 예산 칸<small>3월 12일</small></div>
+    <div class="bb">이 책 나중에 읽기 — 「오래된 숲의 시간」</div></div>
+</section>
+<section class="sc" id="s1"><div class="bar"></div>
+  <div class="kick"><span><i></i>느린 여백</span><span>2027</span></div>
+  <div class="calc">
+    <div class="row" id="r1"><b>300</b>개 <small>보낸 날짜 순으로 쌓이기만</small></div>
+    <div class="row" id="r2"><b>1</b>개 <small>찾으려면 300개를 거슬러 위로</small></div>
+    <div class="res" id="r4">보내는 곳을<br><em>노트 한 장</em>으로 바꾸면</div>
+    <div class="fine" id="r5">300개는 셈을 보이기 위한 예시</div>
+  </div>
+</section>
+<section class="sc" id="s2"><div class="bar"></div>
+  <div class="tcap" id="c2">보던 화면에서 공유 →<br><em>느린 여백에 보내기</em></div>
+  <div class="phone"><div class="st"><span>9:41</span><span>●●●</span></div>
+    <div class="sheetv">
+      <div class="sbar"><span>취소</span><b>느린 여백에 보내기</b><span class="ok">보내기</span></div>
+      <div class="sh">글</div><div class="sg">주말에 이것부터 읽기</div>
+      <div class="sh">주소</div><div class="sg">겨울 캠핑 준비물 정리<div class="u">https://example.com/camping</div></div>
+      <div class="sh" style="margin-top:30px"></div><div class="sg pk" id="pk"><span>넣을 곳</span><span id="pkv">새 노트</span></div>
+      <div class="sf" id="sf">앱을 열면 받은 글 폴더에 새 노트로 들어갑니다.</div>
+    </div>
+    <div class="tap" id="tp2"></div>
+  </div>
+  <div class="step" id="st2"><b>1</b>넣을 곳 — 고정한 노트를 고르면</div>
+</section>
+<section class="sc" id="s3"><div class="bar"></div>
+  <div class="tcap" id="c3">앱을 열면 그 노트<br><em>맨 끝에 한 줄</em></div>
+  <div class="phone"><div class="st"><span>9:41</span><span>●●●</span></div>
+    <div class="nav"><span style="font-size:40px;color:var(--c)">‹</span><div class="seg"><span class="on">읽기</span><span>쓰기</span></div><span class="dots">···</span></div>
+    <div class="doc"><h3>읽을 것 모음</h3>
+      <p>· 오래된 숲의 시간 — 서점에서 본 책</p>
+      <p>· 겨울 이불 세탁법</p>
+      <p>· 회의 끝나고 물어볼 것: 예산 칸</p>
+      <p id="nl" style="padding:8px 14px;margin:6px -14px;border-radius:16px">· 주말에 이것부터 읽기 <span class="lk">겨울 캠핑 준비물 정리</span></p>
+    </div>
+  </div>
+  <div class="step" id="st3"><b>2</b>보낸 것이 한 노트에 모입니다</div>
+</section>
+<section class="sc" id="s4"><div class="bar"></div>
+  <div class="tcap" id="c4">넣을 곳을 비우면<br><em>받은 글</em> 폴더에 새 노트로</div>
+  <div class="phone"><div class="st"><span>9:41</span><span>●●●</span></div>
+    <div class="nav"><span style="font-size:40px;color:var(--c)">‹</span><span style="font-family:S;font-weight:900;font-size:40px">받은 글</span><span class="dots"> </span></div>
+    <div class="lst" style="padding-top:26px">
+      <div class="row3 hlrow"><div class="t">겨울 캠핑 준비물 정리<span class="new">새로 옴</span></div><div class="m">오늘</div></div>
+      <div class="row3"><div class="t">회의실 예약 바꾸는 법</div><div class="m">12월 20일</div></div>
+      <div class="row3"><div class="t">아이 방학 체험 목록</div><div class="m">12월 14일</div></div>
+    </div>
+  </div>
+  <div class="step" id="st4"><b>3</b>열면 '새로 옴' 표시가 사라집니다</div>
+</section>
+<section class="sc" id="s5">
+  <div class="msg"><div id="m1">나한테 보낸 건 쌓이고,</div><div id="m2"><em>노트에 보낸 건 남는다</em></div><p id="m3">오늘 보낼 한 줄, 갈 곳부터 정해 두세요</p></div>
+</section>
+<section class="sc" id="s6"><div class="bar"></div>
+  <img src="icon.png" alt=""><div class="nm">느린 여백</div><div class="ms">노트는 내 폴더의<br>.md 파일 그대로</div>
+  <div class="pill">App Store 에서 <i>느린 여백</i></div><div class="fine">무료 · iPhone · iPad · 계정 없음</div>
+  <div class="series"><span>느린 부자</span><span class="on">느린 여백</span><span>느린 인연</span></div>
+  <div class="foot">글 · 노트 이름 · 주소는 지어낸 예시입니다</div>
+</section><script>
+const $ = id => document.getElementById(id);
+const clamp = (x,a=0,b=1) => Math.min(b, Math.max(a, x));
+const seg = (t,a,b) => clamp((t-a)/(b-a));
+const out = x => 1-Math.pow(1-x,3);
+const SC = { s0:[0,4.6], s1:[4.6,9.6], s2:[9.6,16.0], s3:[16.0,21.0], s4:[21.0,25.8], s5:[25.8,29.6], s6:[29.6,33.6] };
+const DURATION = 33.6;
+function rise(el,t,a,d=0.7,dy=60){ const p=out(seg(t,a,a+d)); el.style.opacity=p; el.style.transform=`translateY(${(1-p)*dy}px)`; }
+function render(t){
+  for (const [k,[a,b]] of Object.entries(SC)) {
+    const fin = k==='s0' ? 1 : seg(t,a,a+0.35), fo = k==='s6' ? 1 : 1-seg(t,b-0.3,b);
+    $(k).style.opacity = (t>=a-0.001 && t<b+0.001) ? Math.min(fin,fo) : 0;
+  }
+  let s=SC.s1[0]; rise($('r1'),t,s+0.2); rise($('r2'),t,s+1.1); rise($('r4'),t,s+2.2,0.7,40); rise($('r5'),t,s+3.0,0.5,20);
+  s=SC.s2[0]; rise($('c2'),t,s+0.1); rise($('st2'),t,s+0.5,0.6,30);
+  const on=t>s+2.6, tp=$('tp2'); tp.style.left='560px'; tp.style.top='600px';
+  tp.style.opacity=(t>s+2.1&&t<s+3.0)?1-seg(t,s+2.6,s+3.0):0;
+  $('pkv').textContent = on ? '읽을 것 모음' : '새 노트';
+  $('sf').textContent = on ? '앱을 열면 고른 노트의 맨 끝에 한 줄로 덧붙입니다.' : '앱을 열면 받은 글 폴더에 새 노트로 들어갑니다.';
+  s=SC.s3[0]; rise($('c3'),t,s+0.1); rise($('st3'),t,s+0.6,0.6,30);
+  rise($('nl'),t,s+1.0,0.6,30); $('nl').style.background = t>s+1.4 ? '#EAF2E4' : 'transparent';
+  s=SC.s4[0]; rise($('c4'),t,s+0.1); rise($('st4'),t,s+0.7,0.6,30);
+  s=SC.s5[0]; rise($('m1'),t,s+0.2,0.6,30); rise($('m2'),t,s+0.9,0.6,30); rise($('m3'),t,s+1.9,0.6,20);
+}
+render(0);
+</script></body></html>
