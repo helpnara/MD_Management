@@ -110,6 +110,7 @@ struct RootView: View {
             await library.importShared()
             if library.launch.attachmentTest { await library.makeAttachmentTest() }
             if library.launch.newNote { await library.createNote() }
+            if library.launch.linkReturn { await library.rehearseLinkReturn() }
             if let term = library.launch.searchTerm { library.searchText = term }
             // **앱을 열면 마지막으로 보던 노트로** (302, 2026-11-06 사용자 — *같은 노트에 계속 업데이트가 많아*). **여기서 바로 연다** —
             // 빌드 148 은 폴더 목록 화면에 맡겼는데 아이폰은 그 화면이 덮여 있어 뒤로 가기를 눌러야 돌았다 (`LibraryModel.openLastNote`).

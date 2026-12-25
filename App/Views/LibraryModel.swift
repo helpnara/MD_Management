@@ -3795,6 +3795,7 @@ final class LibraryModel: ObservableObject {
         // (다른 기기) 읽는다 — 당겨서 새로 고침이 그 길이다.
         if note.relativePath == draftPath, let stamp = draftStamp,
            await store.stamp(of: note.relativePath) == stamp {
+            await redrawEmptiedPage()
             return
         }
         // **쓰는 중인 그 노트는 다시 읽지 않는다** (216). 위의 저장은 다른 저장이 도는 중이면 그냥 물러나고(`isWriting`), 그때
@@ -3803,6 +3804,7 @@ final class LibraryModel: ObservableObject {
         // (충돌 사본), 손을 멈추면 3초 지켜보기가 가져온다.
         if note.relativePath == draftPath, isDirty || isWriting {
             log("쓰는 중이라 열린 노트를 다시 읽지 않음: \(note.relativePath)")
+            await redrawEmptiedPage()
             return
         }
         // **커서가 튀면 여기를 의심한다.** 열려 있는 노트를 다시 읽으면 편집기가 글을
@@ -4091,6 +4093,31 @@ final class LibraryModel: ObservableObject {
         selectedNoteID = step.notePath
         linkTrail = trail       // `selectedNoteID` 의 `didSet` 이 접은 것을 되돌린다.
         isReading = step.wasReading
+        // 이미 들고 있는 노트로 돌아왔으면 새로 여는 일이 없다 — 위 표시가 남아 **다음 노트**가 설정(124)을 건너뛰지 않게 푼다 (369).
+        if step.notePath == draftPath { modeAlreadyChosen = false }
+        await redrawEmptiedPage()
+    }
+
+    /// **비워 둔 읽기 페이지를 다시 채운다** (369). 다른 노트를 열 때 `prepareOpen` 이 페이지를 먼저 비우는데, 그 노트가 열리기 전에
+    /// 되돌아오면 모델은 아직 앞 노트를 들고 있다 — `loadSelectedText` 는 *이미 든 노트* 라 물러나고(고른 것이 제자리면 불리지도 않고)
+    /// 읽기 화면이 빈 채로 남았다. 든 노트가 고른 노트일 때만 그린다. 쓰기 화면이면 낡았다고만 적어 읽기로 넘길 때 그린다.
+    private func redrawEmptiedPage() async {
+        guard pageHTML.isEmpty, let path = draftPath, path == selectedNoteID else { return }
+        guard isReading else {
+            pageIsStale = true
+            return
+        }
+        log("비워 둔 읽기 페이지를 다시 그림: \(path)")
+        await renderReading(path: path, text: isDirty ? draft : noteText)
+    }
+
+    /// CI — 링크로 다른 노트에 갔다가 **열리기 전에** 되돌아온다 (`-linkReturn` · 369).
+    func rehearseLinkReturn() async {
+        for _ in 0..<100 where pageHTML.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+        guard let here = draftPath, let other = notes.first(where: { $0.relativePath != here }),
+              let commit = await prepareOpen(relativePath: other.relativePath, followingLink: true) else { return }
+        commit()
+        await goBackAlongLink()
     }
 
     private func clearNote() {

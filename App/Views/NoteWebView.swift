@@ -125,6 +125,7 @@ struct NoteWebView: UIViewRepresentable {
         coordinator.loadedPageID = pageID
         coordinator.loadedHTML = html
         coordinator.isLoaded = false
+        coordinator.loadCount += 1
         coordinator.titleBottom = nil           // 347 — 새 페이지에서 다시 잰다
         coordinator.lastTitleAway = nil
         // `yb://` 를 기준 주소로 삼아야 상대 주소가 우리 스킴으로 풀린다.
@@ -157,6 +158,8 @@ struct NoteWebView: UIViewRepresentable {
         var restoring: LibraryModel.SpotRestore?
         var restoredID: UUID?
         var isLoaded = false
+        /// 페이지를 실은 횟수 (370) — 기다린 사이 새로 실었는지 가린다.
+        var loadCount = 0
         /// 찾기 (304 · 314) — 받은 말 · 페이지가 뜨면 할 일.
         var answeredFind: UUID?
         var pendingFind: LibraryModel.FindRequest.Kind?
@@ -337,7 +340,18 @@ struct NoteWebView: UIViewRepresentable {
 
         /// 앞으로 돌아왔을 때 페이지가 그려져 있나 묻는다 — 비었거나 대답이 없으면 다시 싣는다 (안전망).
         func checkStillDrawn() {
-            guard let webView, isLoaded, let html = loadedHTML, !html.isEmpty else { return }
+            guard let webView, let html = loadedHTML, !html.isEmpty else { return }
+            // 370 — **그리다 만 채로 돌아왔다.** 뒤에 있는 동안 다시 그리던 것이 끝나지 못하면 `isLoaded` 가 거짓이라 예전에는 그냥 지나쳤다.
+            // 막 그리는 중일 수도 있으니 5초를 기다려, 그동안 다 뜨지도 새로 싣지도 않았을 때만 다시 싣는다.
+            guard isLoaded else {
+                let waiting = loadCount
+                Task { [weak self, weak webView] in
+                    try? await Task.sleep(for: .seconds(5))
+                    guard let self, let webView, !self.isLoaded, self.loadCount == waiting else { return }
+                    self.reloadAfterLoss(webView, why: "돌아온 뒤에도 다 그려지지 않음")
+                }
+                return
+            }
             webView.evaluateJavaScript("document.body ? document.body.childElementCount : 0") { [weak self, weak webView] value, error in
                 guard Thread.isMainThread else { return }
                 MainActor.assumeIsolated {
@@ -353,8 +367,9 @@ struct NoteWebView: UIViewRepresentable {
             guard let html = loadedHTML, !html.isEmpty else { return }
             onLog("읽기 화면을 다시 그림 — \(why)")      // 최근 일 — 고친 뒤에도 생기면 기록으로 본다
             let top = webView.scrollView.contentOffset.y + webView.scrollView.adjustedContentInset.top
-            keptOffset = top > 0 ? top : nil       // 보던 높이로 돌아간다 (다 뜬 뒤 `didFinish` 가)
+            keptOffset = top > 0 ? top : keptOffset   // 보던 높이로 돌아간다 (다 뜬 뒤 `didFinish` 가). 그리다 만 것이면 붙들어 둔 높이 그대로 (370)
             isLoaded = false
+            loadCount += 1
             titleBottom = nil
             lastTitleAway = nil
             webView.loadHTMLString(html, baseURL: URL(string: "\(MarkdownHTML.scheme)://note/"))
