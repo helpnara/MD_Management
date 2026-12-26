@@ -1,0 +1,5 @@
+• Outlines with a description under an item now keep their levels and numbering.
+• When you outdent a numbered item, the items after it move under it and the numbers update to match.
+• Indenting or outdenting several lines at different depths now moves each of them by one level.
+• Indenting or outdenting an item that has nowhere to go no longer disrupts the outline.
+• Fixed the reading view sometimes appearing blank when you followed a link to another note and went straight back.

@@ -12,7 +12,7 @@ updated: 2026-10-22
 
 ---
 
-## 0. 지금 상태 (2026-12-20 — **1.1.38 (빌드 177 · 361 새 폴더 화면) 승인 · 배포 2026-12-21 · `main` = 1.1.38** · **1.1.37 (빌드 176 · 359 ↑↓ · 360 읽기 화면) 승인 · 배포 2026-12-16 · `main` = 1.1.37** · **1.1.36 (빌드 174 · 아이콘 둥근 창 판) 승인 · 배포 2026-12-14 · `main` = 1.1.36** · **1.1.35 (빌드 171 · 349 ~ 356) 승인 · 배포 2026-12-13 · `main` = 1.1.35** · **1.1.34 (빌드 168 · 347 제목 한 번만 · 348 아이패드 글줄 폭) 승인 · 배포 2026-12-11 · `main` = 1.1.34** · **1.1.33 (빌드 166 · 형광펜 · 본문 초성 · 머리글 · 단축어) 승인 · 배포 2026-12-05 · `main` = 1.1.33** · **1.1.32 (빌드 163 · 마지막 노트 한 번에) 승인 · 배포 2026-12-03 · `main` = 1.1.32** · **1.1.29 (빌드 160 · 노트 지도) 승인 · 배포 · `main` = 1.1.29** · **1.1.30 (빌드 161) 승인 · 배포 · `main` = 1.1.30** · **1.1.31 (빌드 162) 승인 · 배포 · `main` = 1.1.31** · **1.1.28 (빌드 156 · 제목 앞 주석) 승인 · 배포 · `main` = 1.1.28** · **1.1.27 (빌드 155 · iOS 27 SDK) 승인 · 배포** · **1.1.26 (빌드 152 · 디자인 묶음) 승인 · 배포 · 스토어 그림 모두 새로 · `main` = 1.1.26** · **1.1.25 (빌드 151) 승인 · 배포 · 설명 두 문장** · 1.1.24 (빌드 150) 배포 · 1.1.23 (빌드 147) 배포 · 1.1.22 (빌드 145) 배포 (1.1.21 거둠) · 1.1.19 (빌드 134) 배포 · 1.1.18 (빌드 133) 배포 · 1.1.21 · 1.1.17 · 1.1.13 건너뜀 · 한국어 + 영어(Slow Margin) · `main` = 1.1.23)
+## 0. 지금 상태 (2026-12-26 — **1.1.39 (빌드 179 · 362 ~ 366 개요 · 369 · 370 읽기 화면) 제출 준비 2026-12-26 · `main` = 1.1.39** · **1.1.38 (빌드 177 · 361 새 폴더 화면) 승인 · 배포 2026-12-21 · `main` = 1.1.38** · **1.1.37 (빌드 176 · 359 ↑↓ · 360 읽기 화면) 승인 · 배포 2026-12-16 · `main` = 1.1.37** · **1.1.36 (빌드 174 · 아이콘 둥근 창 판) 승인 · 배포 2026-12-14 · `main` = 1.1.36** · **1.1.35 (빌드 171 · 349 ~ 356) 승인 · 배포 2026-12-13 · `main` = 1.1.35** · **1.1.34 (빌드 168 · 347 제목 한 번만 · 348 아이패드 글줄 폭) 승인 · 배포 2026-12-11 · `main` = 1.1.34** · **1.1.33 (빌드 166 · 형광펜 · 본문 초성 · 머리글 · 단축어) 승인 · 배포 2026-12-05 · `main` = 1.1.33** · **1.1.32 (빌드 163 · 마지막 노트 한 번에) 승인 · 배포 2026-12-03 · `main` = 1.1.32** · **1.1.29 (빌드 160 · 노트 지도) 승인 · 배포 · `main` = 1.1.29** · **1.1.30 (빌드 161) 승인 · 배포 · `main` = 1.1.30** · **1.1.31 (빌드 162) 승인 · 배포 · `main` = 1.1.31** · **1.1.28 (빌드 156 · 제목 앞 주석) 승인 · 배포 · `main` = 1.1.28** · **1.1.27 (빌드 155 · iOS 27 SDK) 승인 · 배포** · **1.1.26 (빌드 152 · 디자인 묶음) 승인 · 배포 · 스토어 그림 모두 새로 · `main` = 1.1.26** · **1.1.25 (빌드 151) 승인 · 배포 · 설명 두 문장** · 1.1.24 (빌드 150) 배포 · 1.1.23 (빌드 147) 배포 · 1.1.22 (빌드 145) 배포 (1.1.21 거둠) · 1.1.19 (빌드 134) 배포 · 1.1.18 (빌드 133) 배포 · 1.1.21 · 1.1.17 · 1.1.13 건너뜀 · 한국어 + 영어(Slow Margin) · `main` = 1.1.23)
 
 | | |
 |---|---|
@@ -208,6 +208,33 @@ https://helpnara.github.io/MD_Management/privacy/
 4. **영어 스크린샷.** 영어 칸에 안 올리면 **한국어 스크린샷이 그대로 보인다.** 영어 견본 노트 `docs/samples/en/` 으로 한국어 때와 같은 차례로 찍는다
    (`docs/samples/README.md` — 이 앱만 English 로 바꾸고 견본 폴더를 골라 찍기 · 아이폰 3장 · 아이패드 4장 · `Tools/store/fit.py` 로 칸 크기)
 5. 출시 방식 **자동** · 단계적 출시 끔 (§6) → **심사에 제출**
+
+### 1.1.39 제출 순서 — 빌드 179 (2026-12-26 준비 · 빌드 179 확인 끝 — 사용자 *빌드 179 체크리스트 확인 완료* · *1.1.39 심사 제출 준비하자*)
+
+> 362 ~ 366 개요 다섯 가지 · 369 · 370 빈 읽기 화면 — `docs/112-build-178.md` · `docs/113-build-179.md`. 368 은 자동 검사만 고친 것이라 글에 안 적는다.
+> 설명 · 스토어 그림 · 키워드 · 부제 · 메모(Notes)는 그대로. §1 *이 버전의 새로운 기능* · §1-영어 *What’s New* 울타리는 아래 글로 갈아 끼웠다 (2026-12-26).
+
+1. App Store Connect → 앱 → **iOS 앱 +** → 버전 `1.1.39` → **빌드** 칸에서 **179** (`1.1.39 (179)` — 178 이 아니다)
+2. 한국어 칸 *이 버전의 새로운 기능* — 아래 다섯 줄 (`docs/store/1.1.39-새로운-기능.txt` · 글자 수는 `python3 Tools/store/count.py`)
+3. 오른쪽 위 언어 **English (U.S.)** → *What’s New* — 아래 영어 다섯 줄 → **저장**
+4. 출시 방식 **자동** · 단계적 출시 끔 · 평점 요약 초기화 고르지 않음 → **심사에 제출**
+5. 제출 → 승인 · 배포 기다림 (`main` 은 준비 때 병합 = 1.1.39)
+
+```
+• 항목 밑에 설명을 적은 개요에서도 단계와 번호가 끊기지 않고 이어집니다.
+• 번호 항목을 내어쓰면 뒤따르던 항목이 그 아래로 들어가고 번호가 맞게 다시 매겨집니다.
+• 깊이가 다른 여러 줄을 골라 들여쓰거나 내어쓰면 모두 한 단계씩 움직입니다.
+• 더 옮길 곳이 없는 항목에서 들여쓰기 · 내어쓰기를 눌러도 개요가 흐트러지지 않습니다.
+• 링크로 다른 노트에 갔다가 바로 되돌아오면 읽기 화면이 비어 보일 수 있던 것을 고쳤습니다.
+```
+
+```
+• Outlines with a description under an item now keep their levels and numbering.
+• When you outdent a numbered item, the items after it move under it and the numbers update to match.
+• Indenting or outdenting several lines at different depths now moves each of them by one level.
+• Indenting or outdenting an item that has nowhere to go no longer disrupts the outline.
+• Fixed the reading view sometimes appearing blank when you followed a link to another note and went straight back.
+```
 
 ### 1.1.38 제출 순서 — 빌드 177 (2026-12-20 준비 · 빌드 177 확인 끝 — 사용자 *빌드 177 체크리스트 확인 완료* · *어제가 아니니깐 심사 제출하자* · 1.1.37 배포(12-16) 뒤 나흘 · **제출함 2026-12-20** (사용자 — *1.1.38 심사 제출 완료*) · `main` 병합 = 1.1.38 · **승인 · 배포 2026-12-21** (사용자 — *배포 완료*))
 
@@ -1009,8 +1036,11 @@ https://helpnara.github.io/MD_Management/en/privacy/
 > **1.1.38** — 아래 한국어 *이 버전의 새로운 기능* 과 같은 것을 말한다. 지난 판의 글은 `docs/store/<판>-새로운-기능.txt` 끝.
 
 ```
-• When creating a folder, you can now choose where it goes — the top level or inside a top-level folder — along with its name. The folder you're viewing is selected to start.
-• When moving a note, you can create a new folder right there and move the note into it.
+• Outlines with a description under an item now keep their levels and numbering.
+• When you outdent a numbered item, the items after it move under it and the numbers update to match.
+• Indenting or outdenting several lines at different depths now moves each of them by one level.
+• Indenting or outdenting an item that has nowhere to go no longer disrupts the outline.
+• Fixed the reading view sometimes appearing blank when you followed a link to another note and went straight back.
 ```
 
 ---
@@ -1271,7 +1301,10 @@ python3 Tools/store/count.py
 > 앱이 **실제로 하는 일**만 적었다 (CLAUDE.md §6).
 
 ```
-• 새 폴더를 만들 때 이름과 함께 만들 곳(맨 위 또는 맨 위 폴더 안)을 고를 수 있습니다. 처음에는 지금 보고 있는 폴더 자리가 골라져 있습니다.
-• 노트를 옮기는 화면에서 바로 새 폴더를 만들고 그 안으로 옮길 수 있습니다.
+• 항목 밑에 설명을 적은 개요에서도 단계와 번호가 끊기지 않고 이어집니다.
+• 번호 항목을 내어쓰면 뒤따르던 항목이 그 아래로 들어가고 번호가 맞게 다시 매겨집니다.
+• 깊이가 다른 여러 줄을 골라 들여쓰거나 내어쓰면 모두 한 단계씩 움직입니다.
+• 더 옮길 곳이 없는 항목에서 들여쓰기 · 내어쓰기를 눌러도 개요가 흐트러지지 않습니다.
+• 링크로 다른 노트에 갔다가 바로 되돌아오면 읽기 화면이 비어 보일 수 있던 것을 고쳤습니다.
 ```
 
