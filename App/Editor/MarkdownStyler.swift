@@ -218,8 +218,8 @@ enum MarkdownStyler {
         var at = start
         while at > 0 {
             let above = text.paragraphRange(for: NSRange(location: at - 1, length: 0))
-            let line = lineText(text, above)
-            if !line.trimmingCharacters(in: .whitespaces).isEmpty, !ListEditing.isItem(line) { break }
+            // 항목 밑의 설명 줄은 목록을 끊지 않는다 (363) — 편집기 · Core 와 같은 잣대(`endsList`).
+            if ListEditing.endsList(lineText(text, above), afterBlank: followsBlank(text, above)) { break }
             if above.location == at { break }
             at = above.location
             start = at
@@ -229,8 +229,7 @@ enum MarkdownStyler {
         end = min(end, text.length)
         while end < text.length {
             let next = text.paragraphRange(for: NSRange(location: end, length: 0))
-            let line = lineText(text, next)
-            if !line.trimmingCharacters(in: .whitespaces).isEmpty, !ListEditing.isItem(line) { break }
+            if ListEditing.endsList(lineText(text, next), afterBlank: followsBlank(text, next)) { break }
             if NSMaxRange(next) <= end { break }
             end = NSMaxRange(next)
         }
@@ -245,6 +244,13 @@ enum MarkdownStyler {
         }
         guard sawItem else { return nil }
         return NSRange(location: start, length: end - start)
+    }
+
+    /// 이 문단 바로 위가 빈 줄(또는 글의 처음)인가.
+    private static func followsBlank(_ text: NSString, _ paragraph: NSRange) -> Bool {
+        guard paragraph.location > 0 else { return true }
+        let above = text.paragraphRange(for: NSRange(location: paragraph.location - 1, length: 0))
+        return lineText(text, above).trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     /// **목록 덩이의 단계를 미리 재어 둔다** (141).

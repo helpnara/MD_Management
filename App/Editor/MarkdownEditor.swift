@@ -1255,7 +1255,7 @@ struct MarkdownEditor: UIViewRepresentable {
             let below = region.location + restyled[..<min(first + count, restyled.count)]
                 .reduce(0) { $0 + ($1 as NSString).length + 1 }
             let anchor = after.length > 0 && !Self.isItemLine(after, after.paragraphRange(for: NSRange(location: here, length: 0)))
-                && below < after.length ? below : view.selectedRange.location
+                && below < after.length ? (Self.nextItem(after, from: below)?.location ?? below) : view.selectedRange.location
             // 번호를 넘길 때는 **고른 첫 줄부터**만 (284) — 빈 줄을 건너 묶음이 위 목록까지 이어지면(281) 그 목록의 첫 항목이 바뀐다.
             let firstStart = region.location + restyled[..<first].reduce(0) { $0 + ($1 as NSString).length + 1 }
             renumberList(around: anchor, in: view, start: lostNumber, from: lostNumber != nil ? firstStart : nil,
@@ -1418,9 +1418,22 @@ struct MarkdownEditor: UIViewRepresentable {
         /// 첫 항목을 글머리표로 바꿔도 아래가 1 부터가 안 됐다). 글에 이어지는 줄(198)은 항목으로 치지 않는다 — `listRun` 과 같은 판정.
         /// 첫 항목을 지울 때 번호 적어 두기(192) · 첫 번호를 손으로 고칠 때(195) · 목록 모양 바꾸기 · 마커를 뗀 뒤 번호 넘기기가 다 이 잣대를 쓴다.
         private static func isFirstItem(_ text: NSString, _ paragraph: NSRange) -> Bool {
-            guard paragraph.location > 0, let above = nonBlankLine(text, above: paragraph.location) else { return true }
-            guard isItemLine(text, above), !continuesText(text, above) else { return true }
-            return LineStyler.style(paragraph: line(text, above)).block != .orderedItem
+            let width = leadingWidth(line(text, paragraph))
+            var at = paragraph.location
+            // 363 — 윗항목 밑의 설명 줄과 딸린 (더 깊은) 항목은 건너뛴다. 예전에는 바로 윗줄이 설명이면 가운데 항목도 첫 항목으로 봤다.
+            while at > 0, let above = nonBlankLine(text, above: at) {
+                let string = line(text, above)
+                if isItemLine(text, above) {
+                    if leadingWidth(string) <= width {
+                        if continuesText(text, above) { return true }
+                        return LineStyler.style(paragraph: string).block != .orderedItem
+                    }
+                } else if ListEditing.endsList(string, afterBlank: followsBlank(text, above)) {
+                    return true
+                }
+                at = above.location
+            }
+            return true
         }
 
         func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange,
@@ -1502,6 +1515,8 @@ struct MarkdownEditor: UIViewRepresentable {
                 textView.replace(target, withText: marker)
                 textView.selectedRange = NSRange(location: line.location + offset + (marker as NSString).length, length: 0)
             case .replacePrefix(let length, let replacement):
+                // 겹친 항목이 한 단계 나오는 것은 내어쓰기와 같은 일이다 (364) — 딸린 줄 · 뒤 형제까지 같은 셈으로.
+                if !replacement.isEmpty, moveItems(in: textView, picked: line, selection: range, deeper: false) { return true }
                 let prefix = NSRange(location: line.location, length: min(length, line.length))
                 // **글을 바꾸기 전에 읽는다** (285, 빌드 126 · 128 아이패드 충돌). `text` 는 저장소의 **살아 있는** 문자열이라
                 // `replace` 뒤에는 옛 범위가 글 밖일 수 있다 — 문서 끝의 빈 항목에서 엔터를 치면 마커를 뗀 만큼 글이 줄어
@@ -1547,6 +1562,10 @@ struct MarkdownEditor: UIViewRepresentable {
             guard case .replacePrefix(let length, let replacement)? =
                     ListEditing.backspacePressed(in: string, caret: NSMaxRange(range) - line.location, outdentingTo: shallower),
                   let target = textRange(textView, NSRange(location: line.location, length: min(length, line.length))) else { return false }
+            if !replacement.isEmpty {
+                let caret = NSRange(location: NSMaxRange(range), length: 0)
+                if moveItems(in: textView, picked: line, selection: caret, deeper: false) { return true }
+            }
             let number = replacement.isEmpty ? ListEditing.orderedNumber(string) : nil
             textView.replace(target, withText: replacement)
             textView.selectedRange = NSRange(location: line.location + (replacement as NSString).length, length: 0)
@@ -1573,7 +1592,7 @@ struct MarkdownEditor: UIViewRepresentable {
             var from: Int?
             if text.length > 0 {
                 let caretLine = text.paragraphRange(for: NSRange(location: min(anchor, text.length - 1), length: 0))
-                if !Self.isItemLine(text, caretLine), let below = Self.nonBlankLine(text, below: NSMaxRange(caretLine)) {
+                if !Self.isItemLine(text, caretLine), let below = Self.nextItem(text, from: NSMaxRange(caretLine)) {
                     anchor = below.location
                     if let number, listRun(in: text, around: below.location, seedMayContinue: true) != nil,
                        Self.leadingWidth(Self.line(text, below)) <= here {
@@ -1633,7 +1652,12 @@ struct MarkdownEditor: UIViewRepresentable {
             guard text.length > 0 else { return }
             var at = min(max(location, 0), text.length - 1)
             let line = text.paragraphRange(for: NSRange(location: at, length: 0))
-            if !Self.isItemLine(text, line), NSMaxRange(line) < text.length { at = NSMaxRange(line) }
+            if !Self.isItemLine(text, line), NSMaxRange(line) < text.length {
+                at = NSMaxRange(line)
+                // 지운 항목의 설명 줄이 남았으면 그 아래 항목에서 (363).
+                let next = text.paragraphRange(for: NSRange(location: at, length: 0))
+                if !Self.isBlankLine(text, next), let item = Self.nextItem(text, from: at) { at = item.location }
+            }
             var start: Int?
             if let lost = lostStart, let run = listRun(in: text, around: at), lost.anchor <= run.location {
                 let gap = NSRange(location: lost.anchor, length: run.location - lost.anchor)
@@ -1646,38 +1670,59 @@ struct MarkdownEditor: UIViewRepresentable {
         }
 
         /// 커서가 있는 줄을 둘러싼 **목록 한 덩이**. 목록 줄이 아니면 `nil`.
-        /// 항목 사이의 빈 줄 하나는 목록을 끊지 않는다 — 그렇게 쓰는 사람이 많다.
+        /// 빈 줄 · 항목 밑의 설명 줄은 목록을 끊지 않는다 (281 · 363). 어디서 끊기는지는 Core 의 `ListEditing.span` 이 정하고,
+        /// 여기서는 그 셈에 줄 만큼만 위아래 줄을 모은다.
         private func listRun(in text: NSString, around location: Int, seedMayContinue: Bool = false) -> NSRange? {
             let seed = text.paragraphRange(for: NSRange(location: min(location, text.length - 1), length: 0))
             // **글에 이어지는 줄은 목록이 아니다** (198, 빌드 70 · 2번) — `가나다` 밑의 `2. 나` 를 목록에 넣으면 빈 줄 아래
             // 새로 친 `1. 가` 가 그 뒤를 이어 `3.` 이 됐다. 읽기 화면은 `2. 나` 를 글로, `1. 가` 를 새 목록의 첫 항목으로 그린다.
             guard Self.isItemLine(text, seed), seedMayContinue || !Self.continuesText(text, seed) else { return nil }
-            var start = seed.location
-            var end = NSMaxRange(seed)
-            while start > 0 {
-                let previous = text.paragraphRange(for: NSRange(location: start - 1, length: 0))
-                if Self.isItemLine(text, previous) {
-                    if Self.continuesText(text, previous) { break }
-                    start = previous.location
-                    continue
-                }
-                // 빈 줄은 **몇 줄이든** 건너뛴다 — 그 위가 항목일 때만 (281 — 표준은 빈 줄 수로 목록을 끊지 않는다.
-                // 예전에는 한 줄만 건너 두 줄 비운 목록이 둘로 갈려 아래 번호가 안 따라왔다).
-                guard Self.isBlankLine(text, previous), let above = Self.nonBlankLine(text, above: previous.location),
-                      Self.isItemLine(text, above), !Self.continuesText(text, above) else { break }
-                start = above.location
+
+            var above: [NSRange] = []
+            var at = seed.location
+            while at > 0 {
+                let previous = text.paragraphRange(for: NSRange(location: at - 1, length: 0))
+                let string = Self.line(text, previous)
+                if ListEditing.endsList(string, afterBlank: false) { break }
+                above.append(previous)
+                at = previous.location
+                if ListEditing.endsList(string, afterBlank: Self.followsBlank(text, previous)) { break }
             }
+            var paragraphs = Array(above.reversed())
+            let index = paragraphs.count
+            paragraphs.append(seed)
+            var end = NSMaxRange(seed)
+            var afterBlank = false
             while end < text.length {
                 let next = text.paragraphRange(for: NSRange(location: end, length: 0))
-                if Self.isItemLine(text, next) {
-                    end = NSMaxRange(next)
-                    continue
-                }
-                guard Self.isBlankLine(text, next), let below = Self.nonBlankLine(text, below: NSMaxRange(next)),
-                      Self.isItemLine(text, below) else { break }
-                end = NSMaxRange(below)
+                if NSMaxRange(next) <= end || ListEditing.endsList(Self.line(text, next), afterBlank: afterBlank) { break }
+                afterBlank = Self.isBlankLine(text, next)
+                paragraphs.append(next)
+                end = NSMaxRange(next)
             }
-            return NSRange(location: start, length: end - start)
+            let lines = paragraphs.map { Self.line(text, $0) }
+            guard let span = ListEditing.span(around: index, in: lines, seedMayContinue: seedMayContinue) else { return nil }
+            let start = paragraphs[span.lowerBound].location
+            return NSRange(location: start, length: NSMaxRange(paragraphs[span.upperBound - 1]) - start)
+        }
+
+        /// 이 문단 바로 위가 빈 줄(또는 글의 처음)인가.
+        private static func followsBlank(_ text: NSString, _ paragraph: NSRange) -> Bool {
+            guard paragraph.location > 0 else { return true }
+            return isBlankLine(text, text.paragraphRange(for: NSRange(location: paragraph.location - 1, length: 0)))
+        }
+
+        /// `location` 부터 아래로 **같은 목록 안에서** 만나는 첫 항목 줄 (363) — 빈 줄 · 설명 줄은 건너뛴다. 없으면 `nil`.
+        private static func nextItem(_ text: NSString, from location: Int) -> NSRange? {
+            var at = location
+            while at < text.length {
+                let paragraph = text.paragraphRange(for: NSRange(location: at, length: 0))
+                if isItemLine(text, paragraph) { return paragraph }
+                if ListEditing.endsList(line(text, paragraph), afterBlank: followsBlank(text, paragraph)) { return nil }
+                guard NSMaxRange(paragraph) > at else { return nil }
+                at = NSMaxRange(paragraph)
+            }
+            return nil
         }
 
         /// `location` 위로 올라가며 만나는 **빈 줄이 아닌 첫 문단**의 범위 (281). 없으면 `nil`.
@@ -1687,18 +1732,6 @@ struct MarkdownEditor: UIViewRepresentable {
                 let paragraph = text.paragraphRange(for: NSRange(location: at - 1, length: 0))
                 if !isBlankLine(text, paragraph) { return paragraph }
                 at = paragraph.location
-            }
-            return nil
-        }
-
-        /// `location` 아래로 내려가며 만나는 **빈 줄이 아닌 첫 문단**의 범위 (281). 없으면 `nil`.
-        private static func nonBlankLine(_ text: NSString, below location: Int) -> NSRange? {
-            var at = location
-            while at < text.length {
-                let paragraph = text.paragraphRange(for: NSRange(location: at, length: 0))
-                if !isBlankLine(text, paragraph) { return paragraph }
-                guard NSMaxRange(paragraph) > at else { return nil }
-                at = NSMaxRange(paragraph)
             }
             return nil
         }
@@ -1798,48 +1831,20 @@ struct MarkdownEditor: UIViewRepresentable {
             let clamped = NSRange(location: start, length: min(selection.length, text.length - start))
             var block = text.paragraphRange(for: clamped)
             if block.length > 0, text.character(at: NSMaxRange(block) - 1) == 0x0A { block.length -= 1 }
+            // **목록이면 Core 가 한다** (`ListEditing.move` · 362 ~ 366) — 딸린 줄 · 뒤 형제 · 번호까지 한 번에 정해 온다.
+            if moveItems(in: view, picked: block, selection: selection, deeper: deeper) { return }
+            if firstItemRun(in: text, picked: block) != nil { return }      // 목록인데 갈 데가 없다 — 아무 일도 없다
+
             let before = text.substring(with: block)
-
-            // **딸린 줄까지 함께 옮기고, 붙을 자리는 앞 형제로** (148 · 150).
-            // **셈까지 Core 가 한다** (`plan`) — 여기서는 줄 차례를 글자 자리로 바꾸기만 한다.
-            // 예전에는 문단을 하나씩 걸어 구간을 넓혔는데, 시작 자리가 **줄바꿈 글자**를
-            // 가리켜 첫 바퀴가 같은 문단을 다시 집었다. 그래서 딸린 줄을 **한 줄 덜**
-            // 데려갔다 (사용자 · 빌드 45 — *모델링은 따라오는데 시스템화는 못 따라온다*).
-            var parent: String?
-            var shallower: String?
-            let run = listRun(in: text, around: block.location)
-            if let run {
-                let runLines = text.substring(with: run).components(separatedBy: "\n")
-                let head = text.substring(with: NSRange(location: run.location,
-                                                        length: block.location - run.location))
-                let first = head.isEmpty ? 0 : head.components(separatedBy: "\n").count - 1
-                let selected = before.components(separatedBy: "\n").count
-                let move = ListEditing.plan(movingFrom: first, count: selected, in: runLines)
-                parent = move.parent
-                shallower = move.shallower
-
-                let from = run.location + ListEditing.offset(ofLine: move.first, in: runLines)
-                let to = min(run.location + ListEditing.offset(ofLine: move.end, in: runLines),
-                             NSMaxRange(run))
-                var moved = NSRange(location: from, length: max(0, to - from))
-                // 마지막 줄바꿈은 빼고 바꾼다 — 넣으면 줄이 하나 사라진다.
-                if moved.length > 0, NSMaxRange(moved) <= text.length,
-                   text.character(at: NSMaxRange(moved) - 1) == 0x0A { moved.length -= 1 }
-                if moved.length > 0 { block = moved }
-            } else {
-                parent = Self.line(text, above: block.location)
-                shallower = Self.line(text, above: block.location,
-                                      shallowerThan: Self.leadingWidth(before))
-            }
-            let moving = text.substring(with: block)
+            let parent = Self.line(text, above: block.location)
+            let shallower = Self.line(text, above: block.location, shallowerThan: Self.leadingWidth(before))
             guard let shifted = deeper
-                    ? ListEditing.indent(moving, under: parent)
-                    : ListEditing.outdent(moving, to: shallower) else {
+                    ? ListEditing.indent(before, under: parent)
+                    : ListEditing.outdent(before, to: shallower) else {
                 // 목록이 아니고 **고른 글이 없을 때만** 줄 맨 앞에 빈칸 둘 (190). 시프트 탭은 아무 일도 없다.
                 // 예전에는 여기서 **고른 글을 빈칸 둘로 바꿨다** — 표를 넣으면 `제목 1` 이 골라진 채라
-                // 곧바로 들여쓰기를 누르면 그 글이 사라졌다 (185, 빌드 60 · 2번). 목록이 이미 천장에
-                // 닿았을 때도 글 한복판에 빈칸이 들어갔다 — `ListEditing.indent` 의 약속은 *아무 일도 없다* 다.
-                if deeper, run == nil, selection.length == 0 { indentPlainLine(in: view, caret: selection.location) }
+                // 곧바로 들여쓰기를 누르면 그 글이 사라졌다 (185, 빌드 60 · 2번).
+                if deeper, selection.length == 0 { indentPlainLine(in: view, caret: selection.location) }
                 return
             }
             guard let target = textRange(view, block) else { return }
@@ -1858,6 +1863,60 @@ struct MarkdownEditor: UIViewRepresentable {
             renumberList(around: view.selectedRange.location, in: view)
             keepCaretVisible(view)
             reportEdit(view.text)
+        }
+
+        /// 고른 줄들에서 **첫 항목 줄이 든 목록 덩이**. 항목이 없으면 `nil`.
+        private func firstItemRun(in text: NSString, picked: NSRange) -> NSRange? {
+            var at = picked.location
+            repeat {
+                guard at < text.length else { return nil }
+                let paragraph = text.paragraphRange(for: NSRange(location: at, length: 0))
+                if Self.isItemLine(text, paragraph), let run = listRun(in: text, around: paragraph.location) { return run }
+                guard NSMaxRange(paragraph) > at else { return nil }
+                at = NSMaxRange(paragraph)
+            } while at < NSMaxRange(picked)
+            return nil
+        }
+
+        /// **고른 항목들을 한 단계 옮긴다** (362 ~ 366). 규칙은 Core 의 `ListEditing.move` 가 정하고, 여기서는 **달라진 줄만**
+        /// 한 번에 바꿔 넣고 커서를 옮긴다 — 되돌리기에 한 번의 편집으로 남는다. 옮긴 것이 없으면 `false`.
+        private func moveItems(in view: UITextView, picked: NSRange, selection: NSRange, deeper: Bool) -> Bool {
+            // `NSString` 다리는 저장소의 살아 있는 글일 수 있다 (285) — 바꾸기 전에 필요한 값을 다 셈해 둔다.
+            let text = view.textStorage.string as NSString
+            guard text.length > 0, let run = firstItemRun(in: text, picked: picked) else { return false }
+            let lines = text.substring(with: run).components(separatedBy: "\n")
+            let runLine = Self.line(atUTF16: run.location, in: text)
+            let first = max(0, Self.line(atUTF16: picked.location, in: text) - runLine)
+            let last = min(lines.count - 1, Self.line(atUTF16: NSMaxRange(picked), in: text) - runLine)
+            guard last >= first,
+                  let moved = ListEditing.move(lines: lines, first: first, count: last - first + 1, deeper: deeper),
+                  moved.count == lines.count,
+                  let top = lines.indices.first(where: { lines[$0] != moved[$0] }),
+                  let bottom = lines.indices.last(where: { lines[$0] != moved[$0] }) else { return false }
+
+            let from = run.location + ListEditing.offset(ofLine: top, in: lines)
+            let to = run.location + ListEditing.offset(ofLine: bottom, in: lines) + lines[bottom].utf16.count
+            var after = NSRange(location: 0, length: 0)
+            if selection.length == 0 {
+                // 줄 끝에서 잰 거리를 지킨다 — 앞 빈칸 · 번호가 달라져도 글 안의 자리는 그대로다.
+                let row = min(max(0, Self.line(atUTF16: selection.location, in: text) - runLine), lines.count - 1)
+                let tail = run.location + ListEditing.offset(ofLine: row, in: lines) + lines[row].utf16.count - selection.location
+                let column = max(0, moved[row].utf16.count - max(0, tail))
+                after.location = run.location + ListEditing.offset(ofLine: row, in: moved) + column
+            } else {
+                after.location = run.location + ListEditing.offset(ofLine: first, in: moved)
+                let end = run.location + ListEditing.offset(ofLine: last, in: moved) + moved[last].utf16.count
+                after.length = end - after.location
+            }
+            guard let target = textRange(view, NSRange(location: from, length: to - from)) else { return false }
+            view.replace(target, withText: moved[top...bottom].joined(separator: "\n"))
+            let length = (view.textStorage.string as NSString).length
+            let safe = min(after.location, length)
+            view.selectedRange = NSRange(location: safe, length: min(after.length, length - safe))
+            lostStart = nil
+            keepCaretVisible(view)
+            reportEdit(view.text)
+            return true
         }
 
         /// **목록이 아닌 줄의 들여쓰기 — 줄 맨 앞에 빈칸 둘** (190). 목록 들여쓰기와 같은 자리다.

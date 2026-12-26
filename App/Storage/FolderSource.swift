@@ -342,6 +342,8 @@ struct LaunchOptions: Sendable {
     var showFolders = false
     /// **머리글로 건너뛰기 시트를 띄우고 시작한다** (345) — CI 가 찍는다. `-openFirstNote` 와 같이 준다.
     var headingsSheet = false
+    /// **링크로 갔다가 그 노트가 열리기 전에 되돌아온다** (369) — CI 가 되돌아온 읽기 화면이 비지 않는지 본다. `-readingMode` 와 같이 준다.
+    var linkReturn = false
 
     static func fromProcess(_ arguments: [String] = ProcessInfo.processInfo.arguments) -> LaunchOptions {
         LaunchOptions(
@@ -368,7 +370,8 @@ struct LaunchOptions: Sendable {
             noteMap: arguments.contains("-noteMap") || arguments.contains("-noteMapKeyword"),
             noteMapKeyword: arguments.contains("-noteMapKeyword"),
             showFolders: arguments.contains("-showFolders"),
-            headingsSheet: arguments.contains("-headingsSheet")
+            headingsSheet: arguments.contains("-headingsSheet"),
+            linkReturn: arguments.contains("-linkReturn")
         )
     }
 }

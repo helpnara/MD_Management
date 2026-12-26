@@ -52,6 +52,7 @@ LINEBREAK_CASES = ROOT / "Tools" / "golden" / "linebreak-cases.json"
 NOTES_EXPORT_CASES = ROOT / "Tools" / "golden" / "notes-export-cases.json"
 LINK_TRIGGER_CASES = ROOT / "Tools" / "golden" / "link-trigger-cases.json"
 OUTLINE_CASES = ROOT / "Tools" / "golden" / "outline-cases.json"
+SPAN_CASES = ROOT / "Tools" / "golden" / "span-cases.json"
 PASTE_CASES = ROOT / "Tools" / "golden" / "paste-cases.json"
 BROKEN_CASES = ROOT / "Tools" / "golden" / "broken-link-cases.json"
 WRAP_CASES = ROOT / "Tools" / "golden" / "wrap-link-cases.json"
@@ -762,7 +763,7 @@ def context_roles(lines: list[str], editor: bool = True, inside_comment: bool = 
     in_fence = False
     in_comment = inside_comment
     container = False
-    open_list = None
+    open_lists: list[int] = []      # 열린 항목들의 글 칸, 바깥부터 (363 — 예전에는 맨 안쪽 하나만 알아 깊은 형제를 코드로 봤다)
     after_blank = True
     for i, line in enumerate(lines):
         kind = context_kind(line)
@@ -809,7 +810,7 @@ def context_roles(lines: list[str], editor: bool = True, inside_comment: bool = 
                 # 282 — 열린 목록 항목 **안의 문단** 밑에 그 항목 글 칸보다 덜 들여쓴 항목 줄이 오면 **같은 목록의 다음 항목**이다
                 # (cmark: `1. 가 · 빈 줄 · ␣␣␣설명 · 2. 나` 는 둘째 항목). 예전에는 글 밑의 `2.` 처럼 이어지는 글로 봐서
                 # 엔터가 번호를 잇지 않고 번호 맞추기도 건너뛰었다. 항목 안에서 같은 깊이로 오는 `2.` 는 여전히 이어지는 글이다.
-                sibling = kind == "weakItem" and open_list is not None and width < open_list
+                sibling = kind == "weakItem" and bool(open_lists) and width < open_lists[-1]
                 if kind in ("weakItem", "indented") and not sibling:
                     roles[i] = "continuation"
                     continue
@@ -824,19 +825,22 @@ def context_roles(lines: list[str], editor: bool = True, inside_comment: bool = 
                 container = True
             elif kind == "indented":
                 if not container:
-                    if open_list is not None and width >= open_list:
-                        if width >= open_list + 4:
-                            roles[i] = "indentedCode"
-                    else:
+                    inside = next((column for column in reversed(open_lists) if column <= width), None)
+                    if inside is None or width >= inside + 4:
                         roles[i] = "indentedCode"
+                    elif item_content(line) is not None:
+                        container = True
             elif kind == "other":
                 container = False
         finally:
             content = item_content(line) if kind in ("container", "weakItem", "indented") else None
             if roles[i] not in ("indentedCode", "continuation") and content is not None:
-                open_list = content
-            elif roles[i] != "indentedCode" and open_list is not None and width < open_list and not lazy:
-                open_list = None
+                while open_lists and open_lists[-1] > width:
+                    open_lists.pop()
+                open_lists.append(content)
+            elif roles[i] != "indentedCode" and not lazy:
+                while open_lists and open_lists[-1] > width:
+                    open_lists.pop()
             after_blank = False
     return roles
 
@@ -1335,63 +1339,201 @@ def indent_block(block: str, under: str | None = None):
     return {"text": "\n".join(out), "firstLineDelta": first_delta}
 
 
-def parent_for_indent(block: str, above: list[str]):
-    """탭이 붙을 자리 — **바로 위 형제** (148).
+def ends_list(line: str, after_blank: bool) -> bool:
+    """**이 줄이 목록을 끝내나** (363). 항목 · 빈 줄은 아니다. 항목 밑의 설명 줄은 목록 안이다 — 빈 줄 없이 붙은 글, 빈 줄 뒤라도
+    들여쓴 글. 제목 · 인용 · 표 · 울타리 · 수평선 · 주석은 (들여썼어도) 예전처럼 거기서 끊는다."""
+    if not line.strip() or is_list_item(line):
+        return False
+    rest = line.strip()
+    if context_kind(rest) != "plain" or rest.startswith("<!--"):
+        return True
+    return after_blank and leading_width(line) == 0
 
-    바로 위 줄이 나보다 깊으면 그 줄의 자식이 되는 것이 아니다. 위로 올라가며
-    **나보다 깊지 않은 첫 줄**을 찾는다.
-    """
-    first = next((l for l in block.split("\n") if l.strip()), block)
-    here = leading_width(first)
-    for line in reversed(above):
+
+def list_slots(lines: list[str], items: list[bool]) -> list[dict]:
+    """줄마다 (무엇 · 단계 · 게으른 이음인가). 항목의 단계는 1 부터, 글줄의 단계는 그 글을 품은 항목의 단계(0 은 목록 밖).
+
+    게으른 이음(`lazy`) — 빈 줄 없이 붙었는데 항목 글 칸보다 덜 들여쓴 글. 칸을 옮기지 않는다."""
+    columns: list[int] = []
+    out: list[dict] = []
+    after_blank = True
+    for line, item in zip(lines, items):
         if not line.strip():
+            out.append({"kind": "blank", "depth": len(columns), "lazy": False})
+            after_blank = True
             continue
-        if leading_width(line) <= here:
-            return line
-    return None
+        width = leading_width(line)
+        if item:
+            while columns and columns[-1] > width:
+                columns.pop()
+            column = content_column(line)
+            columns.append(column if column is not None else width + len(INDENT_STEP))
+            out.append({"kind": "item", "depth": len(columns), "lazy": False})
+        else:
+            lazy = False
+            if not is_list_item(line) and ends_list(line, after_blank):
+                columns = []
+            elif after_blank:
+                while columns and columns[-1] > width:
+                    columns.pop()
+            else:
+                lazy = bool(columns) and width < columns[-1]
+            out.append({"kind": "text", "depth": len(columns), "lazy": lazy})
+        after_blank = False
+    return out
+
+
+def item_flags(lines: list[str]) -> list[bool]:
+    """항목 줄인가 — 글에 이어지는 `2. ` · 울타리 · 주석 안의 `- ` 는 항목이 아니다. 네 칸 들여쓴 줄은 항목으로 둔다 (112)."""
+    return [is_list_item(line) and role not in ("continuation", "code", "comment")
+            for line, role in zip(lines, context_roles(lines))]
+
+
+def list_span(at: int, lines: list[str], seed_may_continue: bool = False):
+    """`at` 줄이 든 **목록 한 덩이** (처음, 끝 다음). 목록이 아니면 None. 끝의 빈 줄은 뺀다."""
+    if not (0 <= at < len(lines)):
+        return None
+    items = item_flags(lines)
+    if not items[at]:
+        if not (seed_may_continue and is_list_item(lines[at])):
+            return None
+        rest = list_span(0, lines[at:])
+        return (at, at + rest[1]) if rest else None
+    start = None
+    end = 0
+    for i, slot in enumerate(list_slots(lines, items)):
+        if slot["kind"] == "blank":
+            continue
+        if slot["depth"] == 0:
+            if i > at:
+                break
+            start = None
+            continue
+        if start is None:
+            start = i
+        end = i + 1
+    return (start, end) if start is not None else None
+
+
+def slots_subtree_end(index: int, slots: list[dict]) -> int:
+    depth = slots[index]["depth"]
+    last = index + 1
+    for i in range(index + 1, len(slots)):
+        slot = slots[i]
+        if slot["kind"] == "blank":
+            continue
+        if slot["kind"] == "item" and slot["depth"] <= depth:
+            break
+        if slot["kind"] == "text" and slot["depth"] < depth:
+            break
+        last = i + 1
+    return last
 
 
 def subtree_end(index: int, lines: list[str]) -> int:
-    """이 줄에 딸린 아래 줄들의 **끝 다음 자리** (148)."""
+    """이 항목에 딸린 아래 줄들의 **끝 다음 자리** (148). 설명 줄도 딸린 줄이다 (363)."""
     if not (0 <= index < len(lines)):
         return index
-    here = leading_width(lines[index])
-    end = index + 1
-    last_ink = end
-    while end < len(lines):
-        line = lines[end]
-        if not line.strip():
-            end += 1
-            continue
-        if leading_width(line) <= here:
-            break
-        end += 1
-        last_ink = end
-    return last_ink
+    slots = list_slots(lines, item_flags(lines))
+    return slots_subtree_end(index, slots) if slots[index]["kind"] == "item" else index + 1
+
+
+def reindented(line: str, delta: int) -> str:
+    """앞 빈칸을 `delta` 만큼. 탭만으로 들여쓴 줄은 네 칸 자리에 서는 동안 탭으로 둔다."""
+    rest = line.lstrip(" \t")
+    lead = line[:len(line) - len(rest)]
+    width = max(0, leading_width(line) + delta)
+    if lead and lead.strip("\t") == "" and width % 4 == 0:
+        return "\t" * (width // 4) + rest
+    return " " * width + rest
+
+
+def move_items(lines: list[str], first: int, count: int, deeper: bool):
+    """**고른 항목들을 한 단계씩** 밀거나 당긴다 (362 · 364 ~ 366). `lines` 는 목록 한 덩이. 할 일이 없으면 None.
+
+    - 딸린 줄은 함께 간다. 고른 줄이 이미 다른 고른 항목에 딸렸으면 따로 움직이지 않는다.
+    - 밀기: 바로 위 **형제**의 자식이 된다 — 그 형제에게 자식이 있으면 마지막 자식과 같은 칸. 붙을 형제가 없으면 아무 일도 없다.
+    - 당기기: 부모와 같은 칸으로. 뒤에 남은 형제들은 당긴 항목의 자식이 되므로 그 글 칸에 맞춘다. 맨 바깥이면 앞 빈칸만 없앤다.
+    """
+    items = item_flags(lines)
+    out = list(lines)
+
+    def shift(start, end, delta, slots):
+        for i in range(start, end):
+            if out[i].strip() and not slots[i]["lazy"]:
+                out[i] = reindented(out[i], delta)
+
+    slots = list_slots(out, items)
+    roots, covered = [], 0
+    for i in range(max(first, 0), min(first + max(count, 1), len(lines))):
+        if items[i] and i >= covered:
+            roots.append(i)
+            covered = slots_subtree_end(i, slots)
+
+    for order, root in enumerate(roots):
+        slots = list_slots(out, items)
+        depth, here = slots[root]["depth"], leading_width(out[root])
+        end = slots_subtree_end(root, slots)
+        if deeper:
+            sibling = last_child = None
+            for i in range(root - 1, -1, -1):
+                slot = slots[i]
+                if slot["kind"] == "blank" or slot["lazy"]:
+                    continue
+                if slot["depth"] < depth:
+                    break
+                if slot["kind"] == "item" and slot["depth"] == depth:
+                    sibling = i
+                    break
+                if slot["kind"] == "item" and slot["depth"] == depth + 1 and last_child is None:
+                    last_child = i
+            if sibling is None:
+                if order == 0:
+                    return None
+                continue
+            target = leading_width(out[last_child]) if last_child is not None else content_column(out[sibling])
+            shift(root, end, target - here, slots)
+        elif depth <= 1:
+            if here == 0:
+                continue
+            shift(root, end, -here, slots)
+            # 같이 들여써 있던 아래 형제는 그대로 두면 이 항목의 자식이 된다 — 함께 나온다.
+            while end < len(out):
+                while end < len(out) and slots[end]["kind"] == "blank":
+                    end += 1
+                if end >= len(out) or slots[end]["kind"] != "item" or slots[end]["depth"] != 1:
+                    break
+                width = leading_width(out[end])
+                if width < content_column(out[root]):
+                    break
+                stop = slots_subtree_end(end, slots)
+                shift(end, stop, -width, slots)
+                end = stop
+        else:
+            parent = next(i for i in range(root - 1, -1, -1)
+                          if slots[i]["kind"] == "item" and slots[i]["depth"] == depth - 1)
+            stop = slots_subtree_end(parent, slots)
+            shift(root, end, leading_width(out[parent]) - here, slots)
+            column = content_column(out[root])
+            solid = [i for i in range(end, stop) if slots[i]["kind"] != "blank" and not slots[i]["lazy"]]
+            lead = next((i for i in solid if slots[i]["kind"] == "item"), solid[0] if solid else None)
+            if lead is not None:
+                width = leading_width(out[lead])
+                children = [i for i in range(root + 1, end)
+                            if slots[i]["kind"] == "item" and slots[i]["depth"] == depth + 1]
+                want = leading_width(out[children[-1]]) if children else min(max(width, column), column + 3)
+                shift(end, stop, want - width, slots)
+    if out == lines:
+        return None
+    return renumbered("\n".join(out), items).split("\n")
 
 
 def depths_in(lines: list[str]) -> list[int]:
-    """줄마다 몇 단계인가 — **마크다운이 세는 대로** (141).
+    """줄마다 몇 단계인가 — **마크다운이 세는 대로** (141). 목록이 아닌 줄은 0.
 
-    편집기는 오래도록 앞 빈칸 ÷ 2 로 그렸다. 두 잣대가 달라 화면과 파일이 갈렸다.
-    """
-    columns: list[int] = []
-    out: list[int] = []
-    for line in lines:
-        if not line.strip():
-            out.append(len(columns))
-            continue
-        if not is_list_item(line):
-            columns = []
-            out.append(0)
-            continue
-        width = leading_width(line)
-        while columns and columns[-1] > width:
-            columns.pop()
-        out.append(len(columns) + 1)
-        columns.append(content_column(line) if content_column(line) is not None
-                       else width + len(INDENT_STEP))
-    return out
+    설명 줄은 목록을 끊지 않는다 (363). 편집기는 오래도록 앞 빈칸 ÷ 2 로 그렸다. 두 잣대가 달라 화면과 파일이 갈렸다."""
+    slots = list_slots(lines, [is_list_item(line) for line in lines])
+    return [0 if slot["kind"] == "text" else slot["depth"] for slot in slots]
 
 
 def check_depths(case: str, lines: list[str]) -> None:
@@ -1449,9 +1591,9 @@ def outdent_block(block: str, to: str | None = None):
     return {"text": "\n".join(out), "firstLineDelta": first_delta}
 
 
-def renumbered(block: str) -> str:
+def renumbered(block: str, items: list[bool] | None = None) -> str:
     """**앱이 하는 그대로** — 들여쓴 직후에 번호를 다시 매긴다 (129)."""
-    for fix in reversed(renumber_block(block)):
+    for fix in reversed(renumber_block(block, items=items)):
         units = to_units(block)
         head = from_units(units[:fix["start"]])
         tail = from_units(units[fix["start"] + fix["length"]:])
@@ -1468,7 +1610,8 @@ def check_nesting(case: str, parent: str, indented: str) -> None:
     # **앱이 하는 그대로 본다** — 들여쓴 **직후에 번호를 다시 매긴다** (129). 그 둘을
     # 따로 보면 헛것을 잡는다: `1. 하나` 아래의 `2. 둘` 은 마크다운이 겹치지 않는 것으로
     # 읽지만(번호가 1이 아닌 목록은 문단을 못 끊는다), 앱에서는 곧바로 `1.` 이 된다.
-    block = renumbered(parent + "\n" + indented)
+    block = parent + "\n" + indented
+    block = renumbered(block, [is_list_item(line) for line in block.split("\n")])
 
     # `<ol start="10">` 처럼 **속성이 붙은 태그**도 센다 — `<ol>` 만 찾으면 못 잡는다.
     # **심판 둘에게 함께 묻는다** — markdown-it 과 cmark-gfm (앱의 읽기 모드 계열).
@@ -1492,7 +1635,9 @@ def build_indent_cases() -> list[dict]:
         if under and indented:
             check_nesting(case["name"], under, indented["text"])
             # 그리고 **화면이 그릴 단계**가 파서와 같은지도 (141).
-            check_depths(case["name"], renumbered(under + "\n" + indented["text"]).split("\n"))
+            joined = under + "\n" + indented["text"]
+            joined = renumbered(joined, [is_list_item(line) for line in joined.split("\n")])
+            check_depths(case["name"], joined.split("\n"))
         # **한 번 더 눌러도 안 깊어진다** (141). 천장이 없으면 목록에서 튕겨 나간다.
         if indented and indent_block(indented["text"], under) is not None:
             raise SystemExit(
@@ -1513,75 +1658,151 @@ def offset_of_line(index: int, lines: list[str]) -> int:
     return sum(u16len(line) + 1 for line in lines[:max(0, index)])
 
 
-def plan_move(first: int, count: int, lines: list[str]) -> dict:
-    """한 번 밀거나 당길 때 **실제로 움직이는 것** (150)."""
-    first = min(max(first, 0), max(len(lines) - 1, 0))
-    last = min(first + max(count, 1) - 1, max(len(lines) - 1, 0))
-    end = subtree_end(last, lines)
-    above = lines[:first]
-    block = "\n".join(lines[first:last + 1]) if lines else ""
-    here = leading_width(lines[first]) if 0 <= first < len(lines) else 0
-    shallower = next((l for l in reversed(above)
-                      if l.strip() and leading_width(l) < here), None)
-    return {"first": first, "end": max(end, last + 1),
-            "parent": parent_for_indent(block, above), "shallower": shallower}
+def list_reading(lines: list[str]) -> dict:
+    """**표준이 읽는 목록** — 항목 줄마다 (단계, 보이는 번호). 글머리표는 번호가 None."""
+    out, stack = {}, []
+    text = "\n".join(lines) + "\n"
+    nesting_count(text)
+    for token in make_parser().parse(text):
+        if token.type == "bullet_list_open":
+            stack.append(None)
+        elif token.type == "ordered_list_open":
+            start = token.attrGet("start")
+            stack.append(1 if start is None else int(start))
+        elif token.type in ("bullet_list_close", "ordered_list_close"):
+            stack.pop()
+        elif token.type == "list_item_open":
+            out[token.map[0]] = (len(stack), stack[-1])
+            if stack[-1] is not None:
+                stack[-1] += 1
+    return out
 
 
-def apply_move(lines: list[str], first: int, count: int, deeper: bool):
-    """앱이 하는 그대로 — 옮기고 번호를 다시 매긴다. 못 옮기면 None."""
-    move = plan_move(first, count, lines)
-    block = "\n".join(lines[move["first"]:move["end"]])
-    shifted = (indent_block(block, move["parent"]) if deeper
-               else outdent_block(block, move["shallower"]))
-    if shifted is None:
-        return None
-    joined = "\n".join(lines[:move["first"]] + shifted["text"].split("\n") + lines[move["end"]:])
-    return renumbered(joined).split("\n")
+def list_written(lines: list[str]) -> dict:
+    """**편집 화면이 그리는 목록** — `list_reading` 과 같은 꼴."""
+    out = {}
+    for i, (line, depth, item) in enumerate(zip(lines, depths_in(lines), item_flags(lines))):
+        if item:
+            digits = re.match(r"[ \t]*([0-9]{1,9})[.)] ", line)
+            out[i] = (depth, int(digits.group(1)) if digits else None)
+    return out
+
+
+def check_moved(case: str, lines: list[str], first: int, count: int, deeper: bool, moved) -> None:
+    """옮긴 결과가 약속대로인가 — 파서에게 묻는다 (362 ~ 366)."""
+    def fail(why):
+        raise SystemExit(f"::error::[{case}] {why}:\n" + "\n".join(lines) + "\n→\n" + "\n".join(moved or []))
+    if moved is None:
+        return
+    before, after = list_reading(lines), list_reading(moved)
+    if list_written(moved) != after:
+        fail(f"화면과 읽기가 다르다 — {list_written(moved)} · {after}")
+    if [l.strip() for l in lines if not is_list_item(l)] != [l.strip() for l in moved if not is_list_item(l)]:
+        fail("설명 글이 바뀌었다")
+    if set(before) != set(after):
+        fail("항목이 생기거나 없어졌다")
+    step = 1 if deeper else -1
+    # 고른 줄 — 움직일 수 있는 것은 저마다 딱 한 단계. 맨 바깥은 더 나올 데가 없다.
+    covered = 0
+    for i in range(first, min(first + count, len(lines))):
+        if i not in before or i < covered:
+            continue
+        covered = subtree_end(i, lines)
+        want = max(before[i][0] + step, 1)
+        for j in range(i, covered):
+            if j in before and after[j][0] - before[j][0] != want - before[i][0]:
+                fail(f"{j}번째 줄이 {after[j][0] - before[j][0]} 단계 움직였다")
+    for i in before:
+        if (i < first or i >= max(covered, first + count)) and after[i][0] != before[i][0]:
+            fail(f"고르지 않은 {i}번째 줄의 단계가 바뀌었다")
+
+
+def random_outline(rnd) -> list[str]:
+    """설명 줄 · 문단 · 두 자리 번호 · 네 칸/탭 들여쓰기가 섞인 개요 하나."""
+    lines: list[str] = []
+    unit = rnd.choice(["fit", "fit", "fit", "    ", "\t"])
+
+    def grow(lead, depth):
+        kind = rnd.choice(["n", "b", "c"])
+        start = rnd.choice([1, 1, 1, 9]) if depth == 1 else 1
+        for number in range(start, start + rnd.randint(1, 4)):
+            if len(lines) > 11:
+                return
+            mark = {"n": f"{number}. ", "b": "- ", "c": "- [ ] "}[kind]
+            wide = len(mark) if kind == "n" else 2
+            inner = lead + (" " * wide if unit == "fit" else unit)
+            if unit != "fit" and wide > 4:
+                return
+            lines.append(lead + mark + rnd.choice(["가", "나나", "다 라"]))
+            dice = rnd.random()
+            if dice < .15:
+                lines.append(inner + "설명")
+            elif dice < .22:
+                lines.extend(["", inner + "문단", ""])
+            elif dice < .27:
+                lines.append("이어진 글")
+            if depth < 4 and rnd.random() < .45:
+                grow(inner, depth + 1)
+    grow("", 1)
+    while not lines[-1].strip():
+        lines.pop()
+    return lines
+
+
+def check_random_moves(rounds: int = 1500) -> None:
+    """**마구 만든 개요를 마구 밀고 당긴다** (362 ~ 366) — 사람이 떠올린 사례만으로는 설명 줄 · 맨 바깥 · 여러 줄을 놓쳤다."""
+    import random
+    rnd = random.Random(362)
+    for index in range(rounds):
+        lines = random_outline(rnd)
+        if list_written(lines) != list_reading(lines):
+            raise SystemExit("::error::[무작위] 화면과 읽기가 다르다:\n" + "\n".join(lines))
+        first = rnd.randrange(len(lines))
+        count = rnd.choice([1, 1, 2, 3])
+        for deeper in (True, False):
+            check_moved(f"무작위 {index}", lines, first, count, deeper, move_items(lines, first, count, deeper))
 
 
 def build_outline_cases() -> list[dict]:
-    """개요에서 항목 하나를 한 칸 미는 일 (148 · 150).
-
-    딸린 줄까지 옮기고, 심판 둘에게 물어 **딱 한 단계만** 깊어졌는지,
-    **딸린 줄이 함께** 갔는지, **딸린 줄이 아닌 것은 그대로**인지,
-    그리고 **밀었다 당기면 제자리**인지 본다.
-    """
+    """개요에서 고른 항목을 한 칸 밀거나 당기는 일 (148 · 150 · 362 ~ 366). 심판은 `check_moved`."""
     spec = json.loads(OUTLINE_CASES.read_text(encoding="utf-8"))
+    check_random_moves()
     out = []
     for case in spec["cases"]:
-        lines, at = case["lines"], case["at"]
+        lines, at, count = case["lines"], case["at"], case.get("count", 1)
         deeper = case.get("deeper", True)
-        move = plan_move(at, 1, lines)
-        applied = apply_move(lines, at, 1, deeper)
+        applied = move_items(lines, at, count, deeper)
+        check_moved(case["name"], lines, at, count, deeper, applied)
+        if (applied is None) != case.get("still", False):
+            raise SystemExit(f"::error::[{case['name']}] 움직여야 할지가 사례의 뜻과 다르다: {applied}")
         round_trip = None
-        if applied:
-            before, after = depths_in(lines), depths_in(applied)
-            step = after[at] - before[at]
-            if deeper and step != 1:
-                raise SystemExit(f"::error::[{case['name']}] 한 단계가 아니라 {step} 단계 움직였다:\n"
-                                 + "\n".join(applied))
-            for index in range(at + 1, move["end"]):
-                if after[index] - before[index] != step:
-                    raise SystemExit(f"::error::[{case['name']}] 딸린 줄이 따라오지 않았다:\n"
-                                     + "\n".join(applied))
-            # **딸린 줄 밖은 건드리지 않는다** — 한 줄 더 데려가면 남의 자식을 훔친다.
-            for index in range(move["end"], len(lines)):
-                if after[index] != before[index]:
-                    raise SystemExit(f"::error::[{case['name']}] 딸린 줄이 아닌 것까지 움직였다:\n"
-                                     + "\n".join(applied))
-            # **밀었다 당기면 제자리다** (150, 사용자 — 시스템화가 못 따라왔다).
-            back = apply_move(applied, at, 1, not deeper)
-            if back is not None:
+        if applied and count == 1:
+            # **밀었다 당기면 제자리다** (150, 사용자 — 시스템화가 못 따라왔다). 당긴 뒤 미는 쪽은 뒤 형제를 데려가므로 아니다.
+            back = move_items(applied, at, 1, not deeper)
+            if deeper:
+                if back is None or depths_in(back) != depths_in(lines):
+                    raise SystemExit(f"::error::[{case['name']}] 도로 당겼더니 제자리가 아니다:\n{back}")
                 round_trip = "\n".join(back)
-                if depths_in(back) != before:
-                    raise SystemExit(f"::error::[{case['name']}] 도로 당겼더니 제자리가 아니다:\n"
-                                     + round_trip)
-            nesting_count("\n".join(applied) + "\n")
-        out.append({"name": case["name"], "lines": lines, "at": at,
-                    "subtreeEnd": move["end"], "parent": move["parent"],
-                    "offsets": [offset_of_line(i, lines) for i in range(len(lines) + 1)],
+        out.append({"name": case["name"], "lines": lines, "at": at, "count": count, "deeper": deeper,
+                    "subtreeEnd": subtree_end(at, lines), "span": list(list_span(at, lines) or []),
                     "applied": "\n".join(applied) if applied else None,
                     "roundTrip": round_trip})
+    return out
+
+
+def build_span_cases() -> list[dict]:
+    """목록 한 덩이가 어디서 어디까지인가 (363) — 줄마다. 기댓값은 셈하고, 덩이의 항목들이 파서의 한 목록과 같은지 본다."""
+    spec = json.loads(SPAN_CASES.read_text(encoding="utf-8"))
+    out = []
+    for case in spec["cases"]:
+        lines = case["lines"]
+        spans = [list_span(i, lines) for i in range(len(lines))]
+        for span in {x for x in spans if x}:
+            cut = lines[span[0]:span[1]]
+            whole = {k - span[0]: v[0] for k, v in list_reading(lines).items() if span[0] <= k < span[1]}
+            if whole != {k: v[0] for k, v in list_reading(cut).items()}:
+                raise SystemExit(f"::error::[{case['name']}] 덩이만 떼니 단계가 달라진다: {cut}")
+        out.append({"name": case["name"], "lines": lines, "spans": [list(x) if x else [] for x in spans]})
     return out
 
 
@@ -1885,7 +2106,7 @@ def build_link_trigger_cases() -> list[dict]:
 # ── 번호 다시 매기기 — 설계서의 규칙을 파이썬으로 다시 (빌드 32 · 104) ─────────
 
 
-def renumber_block(block: str, start: int | None = None) -> list[dict]:
+def renumber_block(block: str, start: int | None = None, items: list[bool] | None = None) -> list[dict]:
     """번호 목록을 1 · 2 · 3 으로. 고칠 자리만 돌려준다 (UTF-16 오프셋).
 
     - 첫 항목의 번호는 그대로 (CommonMark 는 `5.` 로 시작하는 목록을 허용한다)
@@ -1903,13 +2124,18 @@ def renumber_block(block: str, start: int | None = None) -> list[dict]:
     # 세 칸 들여쓴 자식은 표준이 더는 자식으로 읽지 않는다 (cmark: `10. 아홉 · ␣␣␣1. 자식 · 11. 열` 은 평평한 10 · 11 · 12).
     # (부모 깊이, 글 칸, 차이) — 글 칸 이상 들여쓴 줄을 차이만큼 옮기고, 부모 깊이 이하의 줄이 오면 끝난다. 겹칠 수 있다.
     shifts: list[tuple[int, int, int]] = []
+    lines = block.split("\n")
+    if items is None:
+        items = item_flags(lines)
+    slots = list_slots(lines, items)
 
-    for line in block.split("\n"):
+    for line, item, slot in zip(lines, items, slots):
         length = len(line.encode("utf-16-le")) // 2
         here = offset
         offset += length + 1
 
-        if not line.strip():
+        # 363 — 게으르게 이어진 설명 줄은 번호도 칸도 건드리지 않는다.
+        if not line.strip() or slot["lazy"]:
             continue
 
         indent = line[:len(line) - len(line.lstrip(" \t"))]
@@ -1938,7 +2164,7 @@ def renumber_block(block: str, start: int | None = None) -> list[dict]:
             else:
                 break
         after = rest[len(digits):]
-        if not digits or len(digits) > 9 or after[:2] not in (". ", ") "):
+        if not item or not digits or len(digits) > 9 or after[:2] not in (". ", ") "):
             nxt = {k: v for k, v in nxt.items() if k < depth}
             continue
 
@@ -3061,6 +3287,7 @@ def build() -> dict:
         "indentCases": build_indent_cases(),
         "depthCases": build_depth_cases(),
         "outlineCases": build_outline_cases(),
+        "spanCases": build_span_cases(),
         "enterCases": build_enter_cases(),
         "backspaceCases": build_backspace_cases(),
         "lineBreakCases": build_linebreak_cases(),
@@ -5308,7 +5535,7 @@ def tally(loaded: dict) -> str:
     때마다 한쪽만 고쳐져 셈이 빠졌다."""
     parts = [
         ("사례", "cases"), ("줄 모양", "styleCases"), ("들여쓰기", "indentCases"),
-        ("단계", "depthCases"), ("개요", "outlineCases"), ("엔터", "enterCases"), ("지우기", "backspaceCases"), ("줄바꿈 고치기", "lineBreakCases"), ("메모 가져오기", "notesExportCases"), ("옮길 때 같이 갈 첨부", "moveAttachmentCases"), ("번호", "renumberCases"),
+        ("단계", "depthCases"), ("개요", "outlineCases"), ("목록 덩이", "spanCases"), ("엔터", "enterCases"), ("지우기", "backspaceCases"), ("줄바꿈 고치기", "lineBreakCases"), ("메모 가져오기", "notesExportCases"), ("옮길 때 같이 갈 첨부", "moveAttachmentCases"), ("번호", "renumberCases"),
         ("상대 링크", "linkCases"), ("태그", "tagCases"), ("옮기기", "rebaseCases"),
         ("고정", "pinCases"), ("편집 도구", "formatCases"), ("줄 지도", "lineMapCases"), ("첨부 셈", "attachmentCases"), ("폴더 이름 링크", "retargetCases"), ("겹침 깊이", "nestingCases"), ("강조 여닫기", "emphasisCases"), ("줄 문맥", "contextCases"), ("제목 앞 주석", "firstLineCases"), ("폴더 나무", "folderTreeCases"), ("스크롤 막대", "scrollGaugeCases"), ("목록 모양", "restyleCases"), ("공유로 받은 글", "shareCases"),
         ("노트 연결", "linkTriggerCases"), ("붙여넣기", "pasteCases"), ("깨진 링크", "brokenCases"), ("고른 글 감싸기", "wrapCases"), ("매달린 들여쓰기", "hangingCases"), ("노트 세기", "countCases"), ("받은 글 폴더", "inboxCases"), ("글로 온 주소", "sharedAddressCases"), ("제목 창구", "titleServiceCases"), ("덧붙일 항목", "shareEntryCases"), ("덧붙이기", "shareAppendCases"), ("평가 부탁", "reviewCases"), ("보이는 줄", "previewCases"),
