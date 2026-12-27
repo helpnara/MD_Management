@@ -53,6 +53,7 @@ NOTES_EXPORT_CASES = ROOT / "Tools" / "golden" / "notes-export-cases.json"
 LINK_TRIGGER_CASES = ROOT / "Tools" / "golden" / "link-trigger-cases.json"
 OUTLINE_CASES = ROOT / "Tools" / "golden" / "outline-cases.json"
 SPAN_CASES = ROOT / "Tools" / "golden" / "span-cases.json"
+ADOPT_CASES = ROOT / "Tools" / "golden" / "adopt-cases.json"
 PASTE_CASES = ROOT / "Tools" / "golden" / "paste-cases.json"
 BROKEN_CASES = ROOT / "Tools" / "golden" / "broken-link-cases.json"
 WRAP_CASES = ROOT / "Tools" / "golden" / "wrap-link-cases.json"
@@ -1528,6 +1529,71 @@ def move_items(lines: list[str], first: int, count: int, deeper: bool):
     return renumbered("\n".join(out), items).split("\n")
 
 
+def solid_rows(slots: list[dict], start: int, end: int) -> list[int]:
+    """빈 줄 · 게으르게 이어진 글을 뺀 줄 — 칸을 옮길 줄."""
+    return [i for i in range(start, end) if slots[i]["kind"] != "blank" and not slots[i]["lazy"]]
+
+
+def adopt_children(lines: list[str], row: int, marker: str):
+    """**엔터로 새 항목이 끼어들면 딸린 줄은 새 항목의 것이 된다** (367, 앱의 `ListEditing.adopt`).
+
+    새 마커의 글 칸이 옛 항목과 다르면(`9. ` → `10. `) 딸린 줄을 그만큼 옮긴다 — 안 옮기면 표준은 세 칸 들여쓴 줄을
+    `10. ` 의 자식으로 읽지 않는다. `lines` 는 엔터를 치기 **전**의 덩이, `marker` 는 새 줄의 앞머리. 옮길 것이 없으면 None."""
+    if not (0 <= row < len(lines)):
+        return None
+    slots = list_slots(lines, item_flags(lines))
+    if slots[row]["kind"] != "item":
+        return None
+    delta = content_column(marker + "가") - content_column(lines[row])
+    if delta == 0:
+        return None
+    out = list(lines)
+    for i in solid_rows(slots, row + 1, slots_subtree_end(row, slots)):
+        out[i] = reindented(out[i], delta)
+    return None if out == lines else out
+
+
+def release_children(lines: list[str], row: int):
+    """**맨 바깥 항목의 마커를 떼면 딸린 줄이 설 칸** (367, 앱의 `ListEditing.release`).
+
+    마커를 뗀 줄은 글이 된다. 딸린 줄을 그대로 두면 네 칸 넘게 들여쓴 자식은 코드나 이어지는 글로 읽힌다.
+    - 뗀 줄이 **위 형제 안의 글**로 남으면(빈 줄 없이 이어진다) 딸린 줄은 그 형제의 자식 칸으로.
+    - 아니면(첫 항목 · 빈 줄 뒤) 맨 앞으로 — 맨 바깥 항목이 된다.
+    돌려주는 것은 마커까지 뗀 덩이. 딸린 줄이 없거나 맨 바깥 항목이 아니면 None — 부른 쪽이 예전대로 마커만 뗀다."""
+    if not (0 <= row < len(lines)):
+        return None
+    items = item_flags(lines)
+    slots = list_slots(lines, items)
+    if slots[row]["kind"] != "item" or slots[row]["depth"] != 1:
+        return None
+    action = unlist(lines[row])
+    if action is None or action["text"] != "":
+        return None
+    rows = solid_rows(slots, row + 1, slots_subtree_end(row, slots))
+    if not rows:
+        return None
+    out = list(lines)
+    out[row] = from_units(to_units(lines[row])[action["length"]:])
+    flags = list(items)
+    flags[row] = False
+    target = 0
+    if list_slots(out, flags)[row]["depth"] >= 1:
+        last_child = None
+        for i in range(row - 1, -1, -1):
+            slot = slots[i]
+            if slot["kind"] == "blank" or slot["lazy"]:
+                continue
+            if slot["kind"] == "item" and slot["depth"] == 1:
+                target = leading_width(lines[last_child]) if last_child is not None else content_column(lines[i])
+                break
+            if slot["kind"] == "item" and slot["depth"] == 2 and last_child is None:
+                last_child = i
+    width = min(leading_width(lines[i]) for i in rows)
+    for i in rows:
+        out[i] = reindented(out[i], target - width)
+    return out
+
+
 def depths_in(lines: list[str]) -> list[int]:
     """줄마다 몇 단계인가 — **마크다운이 세는 대로** (141). 목록이 아닌 줄은 0.
 
@@ -1787,6 +1853,140 @@ def build_outline_cases() -> list[dict]:
                     "subtreeEnd": subtree_end(at, lines), "span": list(list_span(at, lines) or []),
                     "applied": "\n".join(applied) if applied else None,
                     "roundTrip": round_trip})
+    return out
+
+
+# ── 편집기의 차례 모형 (367) — 엔터 · 마커 떼기를 누른 뒤의 글. 무작위 검사만 쓴다 ─────────────
+#
+# 앱의 `continueList` · `unlistOnBackspace` · `renumberAfterUnlist` 가 Core 를 부르는 차례를 줄 배열 위에 옮긴 것이다.
+# Core 의 셈(`adopt` · `release` · `renumber` · `span`)은 쌍둥이를 그대로 부르고, 차례만 여기 있다.
+
+
+def press_renumber(lines, at, start=None, frm=None, seed=False):
+    span = list_span(at, lines, seed)
+    if not span:
+        return lines
+    first, end = span
+    if frm is not None and first < frm < end:
+        first = frm
+    block = "\n".join(lines[first:end])
+    for fix in reversed(renumber_block(block, start)):
+        units = to_units(block)
+        block = from_units(units[:fix["start"]]) + fix["number"] + from_units(units[fix["start"] + fix["length"]:])
+    return lines[:first] + block.split("\n") + lines[end:]
+
+
+def press_next_item(lines, i):
+    """`i` 부터 아래로 같은 목록 안의 첫 항목 (앱의 `nextItem`)."""
+    blank = i == 0 or not lines[i - 1].strip()
+    while i < len(lines):
+        if is_list_item(lines[i]):
+            return i
+        if ends_list(lines[i], blank):
+            return None
+        blank = not lines[i].strip()
+        i += 1
+    return None
+
+
+def press_first_item(lines, i):
+    """번호 목록의 첫 항목인가 (앱의 `isFirstItem`)."""
+    for j in range(i - 1, -1, -1):
+        if not lines[j].strip():
+            continue
+        if is_list_item(lines[j]):
+            if leading_width(lines[j]) <= leading_width(lines[i]):
+                return item_flags(lines[:j + 1])[j] is False or not re.match(r"\s*\d", lines[j])
+        elif ends_list(lines[j], j == 0 or not lines[j - 1].strip()):
+            return True
+    return True
+
+
+def press_return(lines, i):
+    """항목 끝에서 엔터 — 새 항목을 끼우고 딸린 줄을 맞춘 뒤 번호를 맞춘다."""
+    marker = return_pressed(lines[i])["text"][1:]
+    span = list_span(i, lines)
+    if span:
+        moved = adopt_children(lines[span[0]:span[1]], i - span[0], marker)
+        if moved:
+            lines = lines[:span[0]] + moved + lines[span[1]:]
+    return press_renumber(lines[:i + 1] + [marker + "새"] + lines[i + 1:], i + 1)
+
+
+def press_unlist(lines, i):
+    """글 맨 앞에서 지우기 · 빈 항목에서 엔터 — 마커를 떼거나 한 단계 나온다."""
+    line = lines[i]
+    shallower = next((l for l in reversed(lines[:i]) if l.strip() and leading_width(l) < leading_width(line)), None)
+    if unlist(line, shallower)["text"]:
+        span = list_span(i, lines)
+        moved = move_items(lines[span[0]:span[1]], i - span[0], 1, False) if span else None
+        if moved:
+            return lines[:span[0]] + moved + lines[span[1]:]
+        out = list(lines)
+        out[i] = unlist(line, shallower)["text"] + line[len(marker_prefix(line)):]
+        return press_renumber(out, i)
+    number = ordered_number(line)
+    out, kid = list(lines), None
+    span = list_span(i, lines)
+    freed = release_children(lines[span[0]:span[1]], i - span[0]) if span else None
+    if freed:
+        out = lines[:span[0]] + freed + lines[span[1]:]
+        kid = next((k for k in range(i + 1, len(out)) if out[k] != lines[k] and is_list_item(out[k])), None)
+    else:
+        out[i] = line[len(marker_prefix(line)):]
+    below = press_next_item(out, i + 1)
+    if below is None:
+        return press_renumber(out, kid) if kid is not None else out
+    start = None
+    if number is not None and leading_width(out[below]) <= leading_width(line) and press_first_item(out, below):
+        # 뗀 줄에 글이 남아 빈 줄 없이 이어지면 **1 로 시작해야** 목록이다 — 다른 번호는 문단을 못 끊는다.
+        start = 1 if all(out[k].strip() for k in range(i, below)) else number
+    return press_renumber(out, below, start, below if start is not None else None, start is not None)
+
+
+def check_random_presses(rounds: int = 500) -> None:
+    """**마구 만든 개요에서 엔터 · 지우기를 누른다** (367) — 누른 뒤에도 화면과 읽기가 같아야 한다."""
+    import random
+    rnd = random.Random(367)
+    for index in range(rounds):
+        lines = random_outline(rnd)
+        rows = [i for i, flag in enumerate(item_flags(lines)) if flag]
+        i = rnd.choice(rows)
+        made = {"엔터": press_return(lines, i), "지우기": press_unlist(lines, i)}
+        if not (i + 1 < len(lines) and lines[i + 1].strip() and not is_list_item(lines[i + 1])):
+            emptied = list(lines)
+            emptied[i] = marker_prefix(lines[i])
+            left = press_unlist(emptied, i)
+            if is_list_item(left[i]):
+                left[i] += "끝"      # 한 단계만 나온 빈 항목 — 표준은 빈 항목 밑의 빈 줄 뒤 글을 그 항목 밖으로 읽는다. 글을 친 것으로 본다
+            made["빈 항목에서 엔터"] = left
+        for name, after in made.items():
+            if list_written(after) != list_reading(after):
+                raise SystemExit(f"::error::[무작위 {index} · {name} · {i}번째 줄] 화면과 읽기가 다르다:\n"
+                                 + "\n".join(lines) + "\n→\n" + "\n".join(after))
+
+
+def build_adopt_cases() -> list[dict]:
+    """엔터 · 마커 떼기 뒤에 딸린 줄이 설 칸 (367). 누른 뒤의 글을 파서에 대어 본다."""
+    spec = json.loads(ADOPT_CASES.read_text(encoding="utf-8"))
+    check_random_presses()
+    out = []
+    for case in spec["cases"]:
+        lines, row, op = case["lines"], case["row"], case["op"]
+        if op == "return":
+            marker = return_pressed(lines[row])["text"][1:]
+            applied = adopt_children(lines, row, marker)
+            after = press_return(lines, row)
+        else:
+            marker = None
+            applied = release_children(lines, row)
+            after = press_unlist(lines, row)
+        if (applied is None) != case.get("still", False):
+            raise SystemExit(f"::error::[{case['name']}] 옮겨야 할지가 사례의 뜻과 다르다: {applied}")
+        if list_written(after) != list_reading(after):
+            raise SystemExit(f"::error::[{case['name']}] 누른 뒤 화면과 읽기가 다르다:\n" + "\n".join(after))
+        out.append({"name": case["name"], "op": op, "lines": lines, "row": row, "marker": marker,
+                    "applied": "\n".join(applied) if applied else None, "after": "\n".join(after)})
     return out
 
 
@@ -3288,6 +3488,7 @@ def build() -> dict:
         "depthCases": build_depth_cases(),
         "outlineCases": build_outline_cases(),
         "spanCases": build_span_cases(),
+        "adoptCases": build_adopt_cases(),
         "enterCases": build_enter_cases(),
         "backspaceCases": build_backspace_cases(),
         "lineBreakCases": build_linebreak_cases(),

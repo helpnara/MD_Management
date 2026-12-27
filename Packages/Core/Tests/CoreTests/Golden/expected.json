@@ -1,6 +1,243 @@
 {
   "_generator": "Tools/golden/generate.py (markdown-it-py + PyYAML)",
   "_warning": "손으로 고치지 마세요. generate.py 를 다시 돌리세요.",
+  "adoptCases": [
+    {
+      "after": "9. 아홉\n10. 새\n    1. 하나\n    2. 둘",
+      "applied": "9. 아홉\n    1. 하나\n    2. 둘",
+      "lines": [
+        "9. 아홉",
+        "   1. 하나",
+        "   2. 둘"
+      ],
+      "marker": "10. ",
+      "name": "아홉째 항목 끝에서 엔터 — 하위가 한 칸 들어간다",
+      "op": "return",
+      "row": 0
+    },
+    {
+      "after": "9. 아홉\n10. 새\n    설명\n    - 가\n      - 나\n11. 열",
+      "applied": "9. 아홉\n    설명\n    - 가\n      - 나\n10. 열",
+      "lines": [
+        "9. 아홉",
+        "   설명",
+        "   - 가",
+        "     - 나",
+        "10. 열"
+      ],
+      "marker": "10. ",
+      "name": "아홉째 — 설명 줄과 겹친 하위까지",
+      "op": "return",
+      "row": 0
+    },
+    {
+      "after": "8. 여덟\n9. 새\n   1. 하나",
+      "applied": null,
+      "lines": [
+        "8. 여덟",
+        "   1. 하나"
+      ],
+      "marker": "9. ",
+      "name": "여덟째는 그대로",
+      "op": "return",
+      "row": 0
+    },
+    {
+      "after": "- 가\n- 새\n  - 나",
+      "applied": null,
+      "lines": [
+        "- 가",
+        "  - 나"
+      ],
+      "marker": "- ",
+      "name": "글머리표는 그대로",
+      "op": "return",
+      "row": 0
+    },
+    {
+      "after": "9. 아홉\n10. 새\n11. 열",
+      "applied": null,
+      "lines": [
+        "9. 아홉",
+        "10. 열"
+      ],
+      "marker": "10. ",
+      "name": "하위가 없으면 그대로",
+      "op": "return",
+      "row": 0
+    },
+    {
+      "after": "- 위\n  1. a\n  2. b\n  3. c\n  4. d\n  5. e\n  6. f\n  7. g\n  8. h\n  9. i\n  10. 새\n      - 손자",
+      "applied": "- 위\n  1. a\n  2. b\n  3. c\n  4. d\n  5. e\n  6. f\n  7. g\n  8. h\n  9. i\n      - 손자",
+      "lines": [
+        "- 위",
+        "  1. a",
+        "  2. b",
+        "  3. c",
+        "  4. d",
+        "  5. e",
+        "  6. f",
+        "  7. g",
+        "  8. h",
+        "  9. i",
+        "     - 손자"
+      ],
+      "marker": "  10. ",
+      "name": "겹친 아홉째",
+      "op": "return",
+      "row": 9
+    },
+    {
+      "after": "9. 아홉\n10. 새\n이어진 글\n    - 가",
+      "applied": "9. 아홉\n이어진 글\n    - 가",
+      "lines": [
+        "9. 아홉",
+        "이어진 글",
+        "   - 가"
+      ],
+      "marker": "10. ",
+      "name": "게으르게 이어진 글은 안 옮긴다",
+      "op": "return",
+      "row": 0
+    },
+    {
+      "after": "장보기\n1. 우유\n2. 빵\n3. 청소",
+      "applied": "장보기\n1. 우유\n2. 빵\n2. 청소",
+      "lines": [
+        "1. 장보기",
+        "   1. 우유",
+        "   2. 빵",
+        "2. 청소"
+      ],
+      "marker": null,
+      "name": "첫 항목을 뗀다 — 하위가 맨 앞으로",
+      "op": "unlist",
+      "row": 0
+    },
+    {
+      "after": "가\n- 나\n    - 다",
+      "applied": "가\n- 나\n    - 다",
+      "lines": [
+        "- 가",
+        "    - 나",
+        "        - 다"
+      ],
+      "marker": null,
+      "name": "첫 항목 — 네 칸 들여쓴 하위",
+      "op": "unlist",
+      "row": 0
+    },
+    {
+      "after": "가\n1. 나\n2. 다",
+      "applied": "가\n1. 나\n2. 다",
+      "lines": [
+        "- 가",
+        "\t1. 나",
+        "\t2. 다"
+      ],
+      "marker": null,
+      "name": "첫 항목 — 탭 하위",
+      "op": "unlist",
+      "row": 0
+    },
+    {
+      "after": "가\n설명\n\n문단\n\n- 나",
+      "applied": "가\n설명\n\n문단\n\n- 나",
+      "lines": [
+        "1. 가",
+        "   설명",
+        "",
+        "   문단",
+        "",
+        "   - 나"
+      ],
+      "marker": null,
+      "name": "첫 항목 — 설명 줄과 문단",
+      "op": "unlist",
+      "row": 0
+    },
+    {
+      "after": "1. 가\n나\n   - 다\n2. 라",
+      "applied": "1. 가\n나\n   - 다\n3. 라",
+      "lines": [
+        "1. 가",
+        "2. 나",
+        "   - 다",
+        "3. 라"
+      ],
+      "marker": null,
+      "name": "가운데 항목 — 하위는 위 형제의 것이 된다",
+      "op": "unlist",
+      "row": 1
+    },
+    {
+      "after": "9. 아홉\n열\n   - 자식\n10. 열하나",
+      "applied": "9. 아홉\n열\n   - 자식\n11. 열하나",
+      "lines": [
+        "9. 아홉",
+        "10. 열",
+        "    - 자식",
+        "11. 열하나"
+      ],
+      "marker": null,
+      "name": "열째를 뗀다 — 하위가 아홉째의 글 칸으로",
+      "op": "unlist",
+      "row": 1
+    },
+    {
+      "after": "- 가\n    - 가의 하위\n나\n    - 나의 하위",
+      "applied": "- 가\n    - 가의 하위\n나\n    - 나의 하위",
+      "lines": [
+        "- 가",
+        "    - 가의 하위",
+        "- 나",
+        "  - 나의 하위"
+      ],
+      "marker": null,
+      "name": "위 형제에게 하위가 있으면 그 칸으로",
+      "op": "unlist",
+      "row": 2
+    },
+    {
+      "after": "1. 가\n\n나\n- 다",
+      "applied": "1. 가\n\n나\n- 다",
+      "lines": [
+        "1. 가",
+        "",
+        "2. 나",
+        "   - 다"
+      ],
+      "marker": null,
+      "name": "빈 줄 뒤의 항목 — 목록 밖 글이 되므로 하위는 맨 앞으로",
+      "op": "unlist",
+      "row": 2
+    },
+    {
+      "after": "가\n1. 나",
+      "applied": null,
+      "lines": [
+        "1. 가",
+        "2. 나"
+      ],
+      "marker": null,
+      "name": "하위가 없으면 할 일이 없다",
+      "op": "unlist",
+      "row": 0
+    },
+    {
+      "after": "- 가\n- 나\n  - 다",
+      "applied": null,
+      "lines": [
+        "- 가",
+        "  - 나",
+        "    - 다"
+      ],
+      "marker": null,
+      "name": "겹친 항목은 여기 일이 아니다",
+      "op": "unlist",
+      "row": 1
+    }
+  ],
   "attachmentCases": [
     {
       "delete": "회의/B.md",

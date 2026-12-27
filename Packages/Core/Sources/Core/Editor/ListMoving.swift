@@ -242,6 +242,61 @@ extension ListEditing {
         shift(&lines, end..<stop, by: want - width, slots: slots)
     }
 
+    // MARK: - 엔터 · 마커 떼기 뒤의 딸린 줄 (367)
+
+    /// **엔터로 새 항목이 끼어들면 딸린 줄은 새 항목의 것이 된다** (367). 새 마커의 글 칸이 옛 항목과 다르면(`9. ` → `10. `)
+    /// 딸린 줄을 그만큼 옮긴다 — 안 옮기면 표준은 세 칸 들여쓴 줄을 `10. ` 의 자식으로 읽지 않아 하위 항목이 형제가 됐다.
+    /// `lines` 는 엔터를 치기 **전**의 덩이, `marker` 는 새 줄의 앞머리(앞 빈칸까지). 옮길 것이 없으면 `nil`.
+    public static func adopt(lines: [String], row: Int, marker: String) -> [String]? {
+        guard lines.indices.contains(row) else { return nil }
+        let slots = Self.slots(of: lines, items: itemFlags(lines))
+        guard slots[row].kind == .item,
+              let before = contentColumn(lines[row]), let after = contentColumn(marker + "가"),
+              before != after else { return nil }
+        var out = lines
+        shift(&out, (row + 1)..<subtreeEnd(from: row, slots: slots), by: after - before, slots: slots)
+        return out == lines ? nil : out
+    }
+
+    /// **맨 바깥 항목의 마커를 떼면 딸린 줄이 설 칸** (367). 마커를 뗀 줄은 글이 된다 — 딸린 줄을 그대로 두면 네 칸 넘게
+    /// 들여쓴 자식은 코드나 이어지는 글로 읽혔다.
+    /// - 뗀 줄이 **위 형제 안의 글**로 남으면(빈 줄 없이 이어진다) 딸린 줄은 그 형제의 자식 칸으로.
+    /// - 아니면(첫 항목 · 빈 줄 뒤) 맨 앞으로 — 맨 바깥 항목이 된다.
+    ///
+    /// 돌려주는 것은 **마커까지 뗀** 덩이다. 딸린 줄이 없거나 맨 바깥 항목이 아니면 `nil` — 부른 쪽이 예전대로 마커만 뗀다.
+    public static func release(lines: [String], row: Int) -> [String]? {
+        guard lines.indices.contains(row) else { return nil }
+        let items = itemFlags(lines)
+        let slots = Self.slots(of: lines, items: items)
+        guard slots[row].kind == .item, slots[row].depth == 1,
+              case .replacePrefix(let length, let replacement)? = unlist(lines[row]), replacement.isEmpty else { return nil }
+        let rows = (row + 1..<subtreeEnd(from: row, slots: slots)).filter { slots[$0].kind != .blank && !slots[$0].lazy }
+        guard let width = rows.map({ leadingWidth(lines[$0]) }).min() else { return nil }
+
+        var out = lines
+        out[row] = String(decoding: Array(lines[row].utf16).dropFirst(length), as: UTF16.self)
+        var flags = items
+        flags[row] = false
+        var target = 0
+        if Self.slots(of: out, items: flags)[row].depth >= 1 {
+            var lastChild: Int?
+            var above = row - 1
+            while above >= 0 {
+                let slot = slots[above]
+                if slot.kind == .item, !slot.lazy {
+                    if slot.depth == 1 {
+                        target = lastChild.map { leadingWidth(lines[$0]) } ?? contentColumn(lines[above]) ?? 0
+                        break
+                    }
+                    if slot.depth == 2, lastChild == nil { lastChild = above }
+                }
+                above -= 1
+            }
+        }
+        for index in rows { out[index] = reindented(out[index], by: target - width) }
+        return out
+    }
+
     private static func renumbered(_ lines: [String], items: [Bool]) -> [String] {
         let block = lines.joined(separator: "\n")
         var units = Array(block.utf16)

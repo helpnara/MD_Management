@@ -11,6 +11,9 @@
 # 여기 없는 스크린샷은 안 본다 (가로는 덤이고, 큰 글씨 몇 장은 크기로 충분하다).
 # **읽기 화면을 찍는 장은 빠짐없이 적는다** — 08 · 16 · 18 이 빠져 빈 채로 커밋됐다 (368).
 # 16 · 18 · 24 는 도구 줄 아래에 출처 줄이 서므로 그 아래(0.17)부터 본다.
+#
+# **셋째 칸 — 넘어가기 전 화면** (371). 노트를 여는 장은 느린 기계에서 넘어가기 전 화면(찾기 결과 · 최근 고친 노트)이
+# 찍혀도 글이 있어 통과했다. 그 화면은 바로 앞 장에 찍혀 있다 — 맨 위 띠가 그것과 같으면 아직 안 넘어간 것이다 (`not-same.py`).
 
 01-list.png            0,0.12,1,0.75
 02-note.png            0,0.15,1,0.75
@@ -19,8 +22,9 @@
 05-reading.png         0,0.15,1,0.75
 06-reading-large-text.png 0,0.15,1,0.75
 08-attachment-test.png 0,0.15,1,0.75
-16-folder-search-open.png 0,0.17,1,0.75
-18-folder-recent-open.png 0,0.17,1,0.75
+16-folder-search-open.png 0,0.17,1,0.75 15-folder-search.png
+17-folder-search-open-write.png 0,0.17,1,0.75 15-folder-search.png
+18-folder-recent-open.png 0,0.17,1,0.75 14-folder-recent.png
 24-link-return.png     0,0.17,1,0.75
 dark/03-reading.png    0,0.15,1,0.75
 07-diagnostics.png     0,0.15,1,0.80

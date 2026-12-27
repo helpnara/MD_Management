@@ -10,6 +10,17 @@ region_is_blank() {
   ! .ci-venv/bin/python Tools/ci/not-blank.py "screenshots/$1:$region" >/dev/null 2>&1
 }
 
+# **넘어가기 전 화면이 찍혔나** (371) — 표의 셋째 칸에 적힌 앞 장과 맨 위 띠가 같으면 아직 안 넘어간 것이다.
+still_before() {
+  local before
+  before=$(awk -v f="$1" '$1 == f { print $3 }' Tools/ci/screens.txt)
+  [ -n "$before" ] && [ -f "screenshots/$before" ] || return 1
+  ! .ci-venv/bin/python Tools/ci/not-same.py "screenshots/$1" "screenshots/$before" >/dev/null 2>&1
+}
+
+# 아직 볼 것이 안 찍혔나 — 비었거나, 넘어가기 전 화면이거나.
+not_ready() { region_is_blank "$1" || still_before "$1"; }
+
 # 못 찍은 것보다 **못 찍은 줄 모르는 것**이 훨씬 나쁘다.
 # 그래서 두 가지를 확인하고 아니면 다시 찍는다.
 shoot() {
@@ -48,14 +59,14 @@ shoot() {
       # 읽기 화면은 11 ~ 38초에 그려졌다 (실험 51814404340). 그래도 비면 그때 새로 켠다.
       local more
       for more in 1 2 3 4 5 6; do
-        region_is_blank "$file" || break
-        echo "  내용 칸이 아직 비어 있습니다. 켜 둔 채 기다립니다 ($more/6)"
+        not_ready "$file" || break
+        echo "  아직 비었거나 넘어가기 전 화면입니다. 켜 둔 채 기다립니다 ($more/6)"
         sleep 5
         xcrun simctl io "$UDID" screenshot "screenshots/$file"
         size=$(stat -f%z "screenshots/$file")
       done
-      if region_is_blank "$file"; then
-        echo "  내용 칸이 비어 있습니다. 다시 ($attempt/${SHOOT_ATTEMPTS:-3})"
+      if not_ready "$file"; then
+        echo "  내용 칸이 비었거나 넘어가기 전 화면입니다. 다시 ($attempt/${SHOOT_ATTEMPTS:-3})"
         sleep 3
         continue
       fi

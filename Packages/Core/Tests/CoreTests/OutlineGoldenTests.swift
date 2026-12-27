@@ -32,8 +32,17 @@ final class OutlineGoldenTests: XCTestCase {
             let lines: [String]
             let spans: [[Int]]
         }
+        struct AdoptCase: Decodable {
+            let name: String
+            let op: String
+            let lines: [String]
+            let row: Int
+            let marker: String?
+            let applied: String?
+        }
         let outlineCases: [Case]
         let spanCases: [SpanCase]
+        let adoptCases: [AdoptCase]
     }
 
     static func load() throws -> Golden {
@@ -62,6 +71,27 @@ final class OutlineGoldenTests: XCTestCase {
         for item in golden.outlineCases {
             let made = ListEditing.span(around: item.at, in: item.lines).map { [$0.lowerBound, $0.upperBound] } ?? []
             XCTAssertEqual(made, item.span, "[\(item.name)]")
+        }
+    }
+
+    /// 엔터 · 마커 떼기 뒤에 딸린 줄이 설 칸 (367).
+    func testAdoptAndReleaseMatchGolden() throws {
+        let golden: Golden = try Self.load()
+        for item in golden.adoptCases {
+            let made: [String]?
+            if item.op == "return" {
+                // 새 줄의 앞머리는 엔터의 셈이 준다 — 두 셈이 같은 마커를 보는지도 함께 본다.
+                guard case .insert(let inserted)? = ListEditing.returnPressed(in: item.lines[item.row]) else {
+                    XCTFail("엔터가 새 항목을 안 만든다 — [\(item.name)]")
+                    continue
+                }
+                let marker = String(inserted.dropFirst())
+                XCTAssertEqual(marker, item.marker, "새 줄의 앞머리 — [\(item.name)]")
+                made = ListEditing.adopt(lines: item.lines, row: item.row, marker: marker)
+            } else {
+                made = ListEditing.release(lines: item.lines, row: item.row)
+            }
+            XCTAssertEqual(made?.joined(separator: "\n"), item.applied, "[\(item.name)]")
         }
     }
 
