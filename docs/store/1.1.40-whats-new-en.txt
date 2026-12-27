@@ -1,0 +1,3 @@
+• Pressing Return on a ninth item that has sub-items now keeps those sub-items nested under the new tenth item.
+• Removing the number or bullet from an item that has sub-items now moves the sub-items out one level and renumbers them correctly.
+• Removing the number from the first item of a list that doesn't start at 1 now keeps the items below it as a list.

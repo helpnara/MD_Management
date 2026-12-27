@@ -1505,18 +1505,25 @@ struct MarkdownEditor: UIViewRepresentable {
             }
             switch action {
             case .insert(let marker):
+                // 367 — 딸린 줄이 설 칸은 **글을 바꾸기 전에** 셈해 둔다 (285).
+                let adopted = range.length == 0 ? adoptedChildren(in: text, line: line, marker: marker) : nil
                 guard let target = textRange(textView, range) else { return false }
                 textView.replace(target, withText: marker)
                 textView.selectedRange = NSRange(location: range.location + (marker as NSString).length, length: 0)
+                moveAdopted(adopted, in: textView, pushedBy: (marker as NSString).length)
             case .insertAt(let offset, let marker):
                 // 고른 글이 있으면 그 글을 바꾸는 것이 먼저다 — 시스템에 맡긴다.
-                guard range.length == 0,
-                      let target = textRange(textView, NSRange(location: line.location + offset, length: 0)) else { return false }
+                guard range.length == 0 else { return false }
+                let adopted = adoptedChildren(in: text, line: line, marker: marker)
+                guard let target = textRange(textView, NSRange(location: line.location + offset, length: 0)) else { return false }
                 textView.replace(target, withText: marker)
                 textView.selectedRange = NSRange(location: line.location + offset + (marker as NSString).length, length: 0)
+                moveAdopted(adopted, in: textView, pushedBy: (marker as NSString).length)
             case .replacePrefix(let length, let replacement):
                 // 겹친 항목이 한 단계 나오는 것은 내어쓰기와 같은 일이다 (364) — 딸린 줄 · 뒤 형제까지 같은 셈으로.
                 if !replacement.isEmpty, moveItems(in: textView, picked: line, selection: range, deeper: false) { return true }
+                // 딸린 줄이 있는 맨 바깥 항목 — 마커를 떼며 딸린 줄도 제 칸으로 (367).
+                if replacement.isEmpty, releaseItem(in: textView, line: line, width: here) { return true }
                 let prefix = NSRange(location: line.location, length: min(length, line.length))
                 // **글을 바꾸기 전에 읽는다** (285, 빌드 126 · 128 아이패드 충돌). `text` 는 저장소의 **살아 있는** 문자열이라
                 // `replace` 뒤에는 옛 범위가 글 밖일 수 있다 — 문서 끝의 빈 항목에서 엔터를 치면 마커를 뗀 만큼 글이 줄어
@@ -1566,6 +1573,7 @@ struct MarkdownEditor: UIViewRepresentable {
                 let caret = NSRange(location: NSMaxRange(range), length: 0)
                 if moveItems(in: textView, picked: line, selection: caret, deeper: false) { return true }
             }
+            if replacement.isEmpty, releaseItem(in: textView, line: line, width: here) { return true }     // 367
             let number = replacement.isEmpty ? ListEditing.orderedNumber(string) : nil
             textView.replace(target, withText: replacement)
             textView.selectedRange = NSRange(location: line.location + (replacement as NSString).length, length: 0)
@@ -1585,14 +1593,17 @@ struct MarkdownEditor: UIViewRepresentable {
         /// 이어진다 — 그때 번호를 넘기면 **위 목록의 첫 항목이 그 번호로 바뀐다** (283, 빌드 125 사용자 녹화 — 마지막 빈 항목 `9. ` 을
         /// 지웠더니 몇 줄 아래 `- 사과` 를 기준으로 잡은 묶음이 위까지 이어져 `1. 가` 가 `9. 가` 로). 묶음이 아래 줄에서 시작할 때만 넘긴다.
         /// 아래 줄이 더 깊으면(뗀 항목의 자식) 넘기지 않는다 — 그 목록의 첫 항목이 된다.
-        private func renumberAfterUnlist(in textView: UITextView, lineWidth here: Int, number: Int?) {
+        /// `fallback` — 아래에서 목록을 못 찾았을 때 대신 맞출 자리 (367). 뗀 항목의 설명 문단이 목록을 끊으면 그 뒤로 나온 자식들이 여기다.
+        private func renumberAfterUnlist(in textView: UITextView, lineWidth here: Int, number: Int?, fallback: Int? = nil) {
             let text = textView.textStorage.string as NSString
             var anchor = textView.selectedRange.location
             var start: Int?
             var from: Int?
             if text.length > 0 {
                 let caretLine = text.paragraphRange(for: NSRange(location: min(anchor, text.length - 1), length: 0))
-                if !Self.isItemLine(text, caretLine), let below = Self.nextItem(text, from: NSMaxRange(caretLine)) {
+                let below = Self.isItemLine(text, caretLine) ? nil : Self.nextItem(text, from: NSMaxRange(caretLine))
+                if below == nil, !Self.isItemLine(text, caretLine), let fallback { anchor = min(fallback, text.length - 1) }
+                if let below {
                     anchor = below.location
                     if let number, listRun(in: text, around: below.location, seedMayContinue: true) != nil,
                        Self.leadingWidth(Self.line(text, below)) <= here {
@@ -1600,11 +1611,89 @@ struct MarkdownEditor: UIViewRepresentable {
                         // 아래가 1 부터가 안 됐다). 빈 줄을 건너 위로 올라가 만나는 첫 줄이 **번호 항목**이면 한 묶음 — 번호가 저절로
                         // 이어진다(283). 글머리표거나 묶음의 시작이면 **따로 시작하는 목록** — 그 줄부터 뗀 번호로 (`from`).
                         // 같은 잣대 하나 — `isFirstItem` (284). 아래 줄이 번호 목록의 첫 항목이면 따로 시작하는 목록이다.
-                        if Self.isFirstItem(text, below) { start = number; from = below.location }
+                        if Self.isFirstItem(text, below) {
+                            start = number
+                            from = below.location
+                            // **뗀 줄에 글이 남아 빈 줄 없이 이어지면 1 부터** (367). 표준에서 문단을 끊고 시작할 수 있는 번호 목록은
+                            // 1 로 시작하는 것뿐이다 — `9.` 로 두면 아래 목록이 통째로 윗글에 이어지는 글이 됐다.
+                            let gap = NSRange(location: caretLine.location, length: below.location - caretLine.location)
+                            let joined = text.substring(with: gap).components(separatedBy: "\n").dropLast()
+                            if joined.allSatisfy({ !$0.trimmingCharacters(in: .whitespaces).isEmpty }) { start = 1 }
+                        }
                     }
                 }
             }
             renumberList(around: anchor, in: textView, start: start, from: from, seedMayContinue: start != nil)
+        }
+
+        // MARK: 엔터 · 마커 떼기 뒤의 딸린 줄 (367)
+
+        /// 바꿔 넣을 딸린 줄 — 옛 글에서의 범위와 새 글.
+        private struct Rehomed {
+            var range: NSRange
+            var text: String
+            /// 칸이 바뀐 첫 항목이 새 글에서 시작하는 자리 (바꿔 넣은 글 안에서).
+            var kid: Int?
+        }
+
+        /// 덩이의 줄 가운데 달라진 것만 추린다 — `top` 은 반드시 넣을 첫 줄(없으면 처음 달라진 줄).
+        private func rehomed(_ moved: [String], from lines: [String], run: NSRange, top forced: Int? = nil) -> Rehomed? {
+            guard moved.count == lines.count,
+                  let changed = lines.indices.first(where: { lines[$0] != moved[$0] }),
+                  let bottom = lines.indices.last(where: { lines[$0] != moved[$0] }) else { return nil }
+            let top = min(forced ?? changed, changed)
+            let from = run.location + ListEditing.offset(ofLine: top, in: lines)
+            let to = run.location + ListEditing.offset(ofLine: bottom, in: lines) + lines[bottom].utf16.count
+            var kid: Int?
+            if let row = (top...bottom).first(where: { $0 > top && lines[$0] != moved[$0] && ListEditing.isItem(moved[$0]) }) {
+                kid = ListEditing.offset(ofLine: row, in: moved) - ListEditing.offset(ofLine: top, in: moved)
+            }
+            return Rehomed(range: NSRange(location: from, length: to - from),
+                           text: moved[top...bottom].joined(separator: "\n"), kid: kid)
+        }
+
+        /// **엔터로 새 항목이 끼어들 때 딸린 줄이 설 칸** (367) — `9. ` 끝에서 엔터를 치면 새 항목은 `10. ` 이라 글 칸이 한 칸 밀린다.
+        /// 규칙은 Core 의 `ListEditing.adopt`. 옮길 것이 없으면 `nil`.
+        private func adoptedChildren(in text: NSString, line: NSRange, marker: String) -> Rehomed? {
+            guard text.length > 0, let run = listRun(in: text, around: line.location) else { return nil }
+            let lines = text.substring(with: run).components(separatedBy: "\n")
+            let row = Self.line(atUTF16: line.location, in: text) - Self.line(atUTF16: run.location, in: text)
+            guard lines.indices.contains(row),
+                  let moved = ListEditing.adopt(lines: lines, row: row, marker: String(marker.drop { $0 == "\n" })) else { return nil }
+            return rehomed(moved, from: lines, run: run)
+        }
+
+        /// 셈해 둔 딸린 줄을 바꿔 넣는다. 딸린 줄은 커서 아래에 있다 — 방금 넣은 마커 길이만큼 밀려 있고, 커서는 그대로다.
+        private func moveAdopted(_ adopted: Rehomed?, in textView: UITextView, pushedBy length: Int) {
+            guard var range = adopted?.range, let replacement = adopted?.text else { return }
+            range.location += length
+            guard NSMaxRange(range) <= (textView.textStorage.string as NSString).length,
+                  let target = textRange(textView, range) else { return }
+            let caret = textView.selectedRange
+            textView.replace(target, withText: replacement)
+            textView.selectedRange = caret
+        }
+
+        /// **딸린 줄이 있는 맨 바깥 항목의 마커를 뗀다** (367) — 마커와 딸린 줄의 칸을 한 번에 바꾸고 번호를 맞춘다.
+        /// 규칙은 Core 의 `ListEditing.release`. 딸린 줄이 없으면 `false` — 부른 쪽이 예전대로 마커만 뗀다.
+        private func releaseItem(in textView: UITextView, line: NSRange, width here: Int) -> Bool {
+            let text = textView.textStorage.string as NSString
+            guard text.length > 0, let run = listRun(in: text, around: line.location) else { return false }
+            let lines = text.substring(with: run).components(separatedBy: "\n")
+            let row = Self.line(atUTF16: line.location, in: text) - Self.line(atUTF16: run.location, in: text)
+            guard lines.indices.contains(row),
+                  let moved = ListEditing.release(lines: lines, row: row),
+                  let freed = rehomed(moved, from: lines, run: run, top: row),
+                  freed.range.location == line.location,
+                  let target = textRange(textView, freed.range) else { return false }
+            let number = ListEditing.orderedNumber(lines[row])
+            textView.replace(target, withText: freed.text)
+            textView.selectedRange = NSRange(location: line.location, length: 0)
+            renumberAfterUnlist(in: textView, lineWidth: here, number: number, fallback: freed.kid.map { line.location + $0 })
+            lostStart = nil
+            keepCaretVisible(textView)
+            reportEdit(textView.text)
+            return true
         }
 
         /// **번호 목록을 1 · 2 · 3 으로 맞춘다** (104, 사용자 요청).
